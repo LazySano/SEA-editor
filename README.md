@@ -25,6 +25,6 @@ A native Kotlin + Jetpack Compose Android subtitle editor inspired by **Subtitle
 - **Autosave**: Automatic `<name>_autosave.<ext>` backups to `Documents/SubtitleEdit/`.
 
 ## Contributors
-- **Jawad** ([@narutojawad](https://github.com/narutojawad)) — Creator & Maintainer
-- **Antigravity** (Google Deepmind AI) — Co-developer & Implementation Contributor
+- **Jawad** ([@narutojawad](https://github.com/narutojawad)) — Creator & Maintainer with **Antigravity** (Google Deepmind AI) — Co-developer & Implementation Contributor
+- SEA editor An application built upon the previous foundation, but with new features By **LazySano** ([@LazySano](https://github.com/LazySano))
 
