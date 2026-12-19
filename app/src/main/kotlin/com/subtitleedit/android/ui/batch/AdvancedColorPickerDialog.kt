@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.batch
 
+import com.subtitleedit.android.ui.theme.tr
+
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -213,7 +215,7 @@ fun AdvancedColorPickerDialog(
               }
             }
           },
-          label = { Text("Hex (#RRGGBB)") },
+          label = { Text(tr("Hex (#RRGGBB)","لون سداسي (#RRGGBB)")) },
           textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
@@ -227,7 +229,7 @@ fun AdvancedColorPickerDialog(
               rText = it
               it.toIntOrNull()?.let { nr -> updateFromRgb(nr, g, b) }
             },
-            label = { Text("Red") },
+            label = { Text(tr("Red","أحمر")) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f),
@@ -238,7 +240,7 @@ fun AdvancedColorPickerDialog(
               gText = it
               it.toIntOrNull()?.let { ng -> updateFromRgb(r, ng, b) }
             },
-            label = { Text("Green") },
+            label = { Text(tr("Green","أخضر")) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f),
@@ -249,7 +251,7 @@ fun AdvancedColorPickerDialog(
               bText = it
               it.toIntOrNull()?.let { nb -> updateFromRgb(r, g, nb) }
             },
-            label = { Text("Blue") },
+            label = { Text(tr("Blue","أزرق")) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f),
@@ -270,12 +272,12 @@ fun AdvancedColorPickerDialog(
     },
     confirmButton = {
       TextButton(onClick = { onConfirm(currentArgb()) }) {
-        Text("OK")
+        Text(tr("OK","موافق"))
       }
     },
     dismissButton = {
       TextButton(onClick = onDismiss) {
-        Text("Cancel")
+        Text(tr("Cancel","إلغاء"))
       }
     },
   )

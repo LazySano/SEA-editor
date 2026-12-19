@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.batch
 
+import com.subtitleedit.android.ui.theme.tr
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -118,14 +120,14 @@ fun BatchConvertScreen(
       TopAppBar(
         navigationIcon = {
           IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back","رجوع"))
           }
         },
-        title = { Text("Batch Convert") },
+        title = { Text(tr("Batch Convert","تحويل جماعي")) },
         actions = {
           if (state.files.isNotEmpty()) {
             IconButton(onClick = { viewModel.clearFiles() }) {
-              Icon(Icons.Default.DeleteSweep, contentDescription = "Clear files")
+              Icon(Icons.Default.DeleteSweep, contentDescription = tr("Clear files","مسح القائمة"))
             }
           }
         },
@@ -156,11 +158,11 @@ fun BatchConvertScreen(
                 color = MaterialTheme.colorScheme.onPrimary,
               )
               Spacer(Modifier.width(8.dp))
-              Text("Converting...")
+              Text(tr("Converting...","جارٍ التحويل…"))
             } else {
               Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
               Spacer(Modifier.width(6.dp))
-              Text("Convert")
+              Text(tr("Convert","تحويل"))
             }
           }
         }
@@ -176,7 +178,7 @@ fun BatchConvertScreen(
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       // Input section
-      SectionCard(title = "Input") {
+      SectionCard(title = tr("Input","الإدخال")) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -187,7 +189,7 @@ fun BatchConvertScreen(
           ) {
             Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Add Files")
+            Text(tr("Add Files","إضافة ملفات"))
           }
           OutlinedButton(
             onClick = { scanFolderLauncher.launch(null) },
@@ -195,7 +197,7 @@ fun BatchConvertScreen(
           ) {
             Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Scan Folder")
+            Text(tr("Scan Folder","فحص مجلد"))
           }
         }
 
@@ -209,7 +211,7 @@ fun BatchConvertScreen(
               checked = state.includeSubFolders,
               onCheckedChange = { viewModel.setIncludeSubFolders(it) },
             )
-            Text("Include sub folders", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Include sub folders","تضمين المجلدات الفرعية"), style = MaterialTheme.typography.bodySmall)
           }
           DropdownSelector(
             label = "Filter: ${state.filter.label}",
@@ -220,7 +222,7 @@ fun BatchConvertScreen(
 
         if (state.filteredFiles.isEmpty()) {
           Text(
-            text = "No subtitle files queued. Tap Add Files or Scan Folder.",
+            text = tr("No subtitle files queued. Tap Add Files or Scan Folder.","أضف ملفات الترجمة أو اختر مجلدًا لفحصه."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 8.dp),
@@ -242,7 +244,7 @@ fun BatchConvertScreen(
                   )
                   Text(
                     text = buildString {
-                      append(item.detectedFormat?.extension?.uppercase() ?: "UNKNOWN")
+                      append(item.detectedFormat?.extension?.uppercase() ?: tr("UNKNOWN","غير معروف"))
                       append(" • ${formatSize(item.sizeBytes)}")
                       append(" • ${item.status.label}")
                       if (item.errorMessage != null) append(" (${item.errorMessage})")
@@ -259,7 +261,7 @@ fun BatchConvertScreen(
                   onClick = { viewModel.removeFile(item.uri) },
                   modifier = Modifier.size(32.dp),
                 ) {
-                  Icon(Icons.Default.Close, contentDescription = "Remove", modifier = Modifier.size(16.dp))
+                  Icon(Icons.Default.Close, contentDescription = tr("Remove","إزالة"), modifier = Modifier.size(16.dp))
                 }
               }
               HorizontalDivider()
@@ -269,7 +271,7 @@ fun BatchConvertScreen(
       }
 
       // Output section
-      SectionCard(title = "Output") {
+      SectionCard(title = tr("Output","الإخراج")) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
@@ -280,7 +282,7 @@ fun BatchConvertScreen(
             selected = state.saveInSourceFolder,
             onClick = { viewModel.setSaveInSourceFolder(true) },
           )
-          Text("Save in source folder (when scanned)", style = MaterialTheme.typography.bodyMedium)
+          Text(tr("Save in source folder (when scanned)","الحفظ في مجلد المصدر بعد الفحص"), style = MaterialTheme.typography.bodyMedium)
         }
         Row(
           modifier = Modifier
@@ -304,7 +306,7 @@ fun BatchConvertScreen(
           OutlinedButton(onClick = { pickOutputFolderLauncher.launch(null) }) {
             Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Browse")
+            Text(tr("Browse","تصفّح"))
           }
         }
 
@@ -313,7 +315,7 @@ fun BatchConvertScreen(
             checked = state.overwriteFiles,
             onCheckedChange = { viewModel.setOverwriteFiles(it) },
           )
-          Text("Overwrite existing files", style = MaterialTheme.typography.bodyMedium)
+          Text(tr("Overwrite existing files","استبدال الملفات الموجودة"), style = MaterialTheme.typography.bodyMedium)
         }
 
         Row(
@@ -347,7 +349,7 @@ fun BatchConvertScreen(
                 checked = state.useStyleFromSource,
                 onCheckedChange = { viewModel.setUseStyleFromSource(it) },
               )
-              Text("Use style from source", style = MaterialTheme.typography.bodySmall)
+              Text(tr("Use style from source","استخدام نمط المصدر"), style = MaterialTheme.typography.bodySmall)
             }
             OutlinedButton(
               onClick = { showAssStyleDialog = true },
@@ -355,7 +357,7 @@ fun BatchConvertScreen(
             ) {
               Icon(Icons.Default.Palette, contentDescription = null, modifier = Modifier.size(16.dp))
               Spacer(Modifier.width(4.dp))
-              Text("Style...")
+              Text(tr("Style...","النمط…"))
             }
           }
         }
@@ -363,7 +365,7 @@ fun BatchConvertScreen(
 
       // Convert options section
       SectionCard(
-        title = "Convert options",
+        title = tr("Convert options","خيارات التحويل"),
         badgeCount = state.selectedOptions.size,
       ) {
         BatchConvertOption.entries.forEach { option ->
@@ -382,7 +384,7 @@ fun BatchConvertScreen(
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-        Text("Optional Batch Replace & Time Shift", style = MaterialTheme.typography.labelLarge)
+        Text(tr("Optional Batch Replace & Time Shift","استبدال جماعي وإزاحة التوقيت"), style = MaterialTheme.typography.labelLarge)
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -390,14 +392,14 @@ fun BatchConvertScreen(
           OutlinedTextField(
             value = state.replaceFind,
             onValueChange = { viewModel.setReplaceFind(it) },
-            label = { Text("Find") },
+            label = { Text(tr("Find","بحث")) },
             singleLine = true,
             modifier = Modifier.weight(1f),
           )
           OutlinedTextField(
             value = state.replaceWith,
             onValueChange = { viewModel.setReplaceWith(it) },
-            label = { Text("Replace") },
+            label = { Text(tr("Replace","استبدال")) },
             singleLine = true,
             modifier = Modifier.weight(1f),
           )
@@ -405,7 +407,7 @@ fun BatchConvertScreen(
         OutlinedTextField(
           value = state.shiftMsText,
           onValueChange = { viewModel.setShiftMsText(it) },
-          label = { Text("Offset time codes (ms, e.g. -500 or 1000)") },
+          label = { Text(tr("Offset time codes (ms, e.g. -500 or 1000)","الإزاحة بالمللي ثانية، مثل ‎-500 أو 1000")) },
           singleLine = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
           modifier = Modifier.fillMaxWidth(),
@@ -416,7 +418,7 @@ fun BatchConvertScreen(
             OutlinedTextField(
               value = state.fromFpsText,
               onValueChange = { viewModel.setFromFpsText(it) },
-              label = { Text("From FPS") },
+              label = { Text(tr("From FPS","معدل الإطارات الأصلي")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               modifier = Modifier.weight(1f),
@@ -424,7 +426,7 @@ fun BatchConvertScreen(
             OutlinedTextField(
               value = state.toFpsText,
               onValueChange = { viewModel.setToFpsText(it) },
-              label = { Text("To FPS") },
+              label = { Text(tr("To FPS","معدل الإطارات المطلوب")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               modifier = Modifier.weight(1f),
@@ -436,7 +438,7 @@ fun BatchConvertScreen(
           OutlinedTextField(
             value = state.speedPercentText,
             onValueChange = { viewModel.setSpeedPercentText(it) },
-            label = { Text("Speed % (e.g. 100 = normal, 104.27 = 24->25fps)") },
+            label = { Text(tr("Speed % (e.g. 100 = normal, 104.27 = 24->25fps)","السرعة بالنسبة المئوية (100 هي السرعة العادية)")) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
@@ -447,7 +449,7 @@ fun BatchConvertScreen(
           OutlinedTextField(
             value = state.durationDeltaMsText,
             onValueChange = { viewModel.setDurationDeltaMsText(it) },
-            label = { Text("Adjust durations by (ms)") },
+            label = { Text(tr("Adjust durations by (ms)","تعديل المدة بالمللي ثانية")) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
@@ -459,7 +461,7 @@ fun BatchConvertScreen(
             OutlinedTextField(
               value = state.minDurationMsText,
               onValueChange = { viewModel.setMinDurationMsText(it) },
-              label = { Text("Min duration (ms)") },
+              label = { Text(tr("Min duration (ms)","أقصر مدة بالمللي ثانية")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -467,7 +469,7 @@ fun BatchConvertScreen(
             OutlinedTextField(
               value = state.maxDurationMsText,
               onValueChange = { viewModel.setMaxDurationMsText(it) },
-              label = { Text("Max duration (ms)") },
+              label = { Text(tr("Max duration (ms)","أطول مدة بالمللي ثانية")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -479,7 +481,7 @@ fun BatchConvertScreen(
           OutlinedTextField(
             value = state.deleteMatchingText,
             onValueChange = { viewModel.setDeleteMatchingText(it) },
-            label = { Text("Delete lines containing (leave blank for empty lines)") },
+            label = { Text(tr("Delete lines containing (leave blank for empty lines)","احذف الأسطر المحتوية على النص، أو اتركه فارغًا لحذف الأسطر الفارغة")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
@@ -490,7 +492,7 @@ fun BatchConvertScreen(
             OutlinedTextField(
               value = state.assResXText,
               onValueChange = { viewModel.setAssResXText(it) },
-              label = { Text("ASS Width") },
+              label = { Text(tr("ASS Width","عرض ASS")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -498,7 +500,7 @@ fun BatchConvertScreen(
             OutlinedTextField(
               value = state.assResYText,
               onValueChange = { viewModel.setAssResYText(it) },
-              label = { Text("ASS Height") },
+              label = { Text(tr("ASS Height","ارتفاع ASS")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -587,5 +589,5 @@ private fun <T> DropdownSelector(
 private fun formatSize(bytes: Long): String {
   if (bytes < 1024L) return "$bytes B"
   val kb = bytes / 1024.0
-  return if (kb < 1024.0) String.format("%.1f KB", kb) else String.format("%.1f MB", kb / 1024.0)
+  return if (kb < 1024.0) String.format(tr("%.1f KB","%.1f كيلوبايت"), kb) else String.format(tr("%.1f MB","%.1f ميجابايت"), kb / 1024.0)
 }

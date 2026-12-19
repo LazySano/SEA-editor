@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
@@ -101,11 +103,11 @@ fun VideoPreviewPanel(
       ) {
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "Video Preview",
+            text = tr("Video Preview","معاينة الفيديو"),
             style = MaterialTheme.typography.titleSmall,
           )
           Text(
-            text = "Load a video to preview styled subtitles and sync timings",
+            text = tr("Load a video to preview styled subtitles and sync timings","حمّل فيديو لمعاينة الترجمة ومزامنة التوقيت"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -113,7 +115,7 @@ fun VideoPreviewPanel(
         FilledTonalButton(onClick = onPickVideo) {
           Icon(Icons.Default.VideoFile, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text("Load Video")
+          Text(tr("Load Video","تحميل فيديو"))
         }
       }
     }
@@ -209,24 +211,24 @@ fun VideoPreviewPanel(
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
       Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { repeatLine = !repeatLine }) { Text(if (repeatLine) "Loop ✓" else "Loop") }
+        TextButton(onClick = { repeatLine = !repeatLine }) { Text(if (repeatLine) tr("Loop ✓","تكرار ✓") else tr("Loop","تكرار")) }
         Text("libass", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        if (useEmbedded && tracks == null) Text("  Reading MKV tracks…")
+        if (useEmbedded && tracks == null) Text(tr("  Reading MKV tracks…","  جارٍ فحص المسارات…"))
         if (useEmbedded && tracks?.isEmpty() == true) {
-          Text(if (scanError) "  Failed to read MKV" else "  No supported MKV text tracks")
-          TextButton(onClick = { tracks = null; retryScan++ }) { Text("Retry") }
-          TextButton(onClick = onToggleBuiltInSubtitles) { Text("Use editor") }
+          Text(if (scanError) tr("  Failed to read MKV","  تعذّرت قراءة MKV") else tr("  No supported MKV text tracks","  لا يوجد مسار نصي مدعوم"))
+          TextButton(onClick = { tracks = null; retryScan++ }) { Text(tr("Retry","إعادة المحاولة")) }
+          TextButton(onClick = onToggleBuiltInSubtitles) { Text(tr("Use editor","استخدام المحرّر")) }
         }
         if (useEmbedded && !tracks.isNullOrEmpty()) Box {
           TextButton(onClick = { menuOpen = true }) {
-            Text(embedded?.let { "${it.format.name} #${it.trackNumber} ${it.language.orEmpty()}" } ?: "Select track")
+            Text(embedded?.let { "${it.format.name} #${it.trackNumber} ${it.language.orEmpty()}" } ?: tr("Select track","اختر مسارًا"))
           }
           DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             tracks.orEmpty().forEachIndexed { i, track ->
               DropdownMenuItem(text = { Text("#${track.trackNumber} ${track.language.orEmpty()} ${track.name.orEmpty()}") },
                 onClick = { trackIndex = i; menuOpen = false })
             }
-            DropdownMenuItem(text = { Text("Use editor") },
+            DropdownMenuItem(text = { Text(tr("Use editor","استخدام المحرّر")) },
               onClick = { menuOpen = false; onToggleBuiltInSubtitles() })
           }
         }
@@ -280,7 +282,7 @@ fun VideoPreviewPanel(
           playRangeEndMs = null
           player.seekTo((player.currentPosition - 1000L).coerceAtLeast(0L))
         }, modifier = Modifier.size(34.dp)) {
-          Icon(Icons.Default.Replay10, contentDescription = "Back 1s", modifier = Modifier.size(18.dp))
+          Icon(Icons.Default.Replay10, contentDescription = tr("Back 1s","رجوع ثانية"), modifier = Modifier.size(18.dp))
         }
         TextButton(
           onClick = {
@@ -290,7 +292,7 @@ fun VideoPreviewPanel(
           contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
           modifier = Modifier.height(30.dp),
         ) {
-          Text("-1f", style = MaterialTheme.typography.labelSmall)
+          Text(tr("-1f","‎-1 إطار"), style = MaterialTheme.typography.labelSmall)
         }
         IconButton(onClick = {
           playRangeEndMs = null
@@ -298,7 +300,7 @@ fun VideoPreviewPanel(
         }, modifier = Modifier.size(34.dp)) {
           Icon(
             if (player.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            contentDescription = if (player.isPlaying) "Pause" else "Play",
+            contentDescription = if (player.isPlaying) tr("Pause","إيقاف مؤقت") else tr("Play","تشغيل"),
             modifier = Modifier.size(20.dp),
           )
         }
@@ -313,7 +315,7 @@ fun VideoPreviewPanel(
           enabled = selectedCue != null,
           modifier = Modifier.size(34.dp),
         ) {
-          Icon(Icons.Default.PlaylistPlay, contentDescription = "Play Current Line", modifier = Modifier.size(20.dp))
+          Icon(Icons.Default.PlaylistPlay, contentDescription = tr("Play Current Line","تشغيل السطر الحالي"), modifier = Modifier.size(20.dp))
         }
         TextButton(
           onClick = {
@@ -323,13 +325,13 @@ fun VideoPreviewPanel(
           contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
           modifier = Modifier.height(30.dp),
         ) {
-          Text("+1f", style = MaterialTheme.typography.labelSmall)
+          Text(tr("+1f","‎+1 إطار"), style = MaterialTheme.typography.labelSmall)
         }
         IconButton(onClick = {
           playRangeEndMs = null
           player.seekTo(player.currentPosition + 1000L)
         }, modifier = Modifier.size(34.dp)) {
-          Icon(Icons.Default.Forward10, contentDescription = "Forward 1s", modifier = Modifier.size(18.dp))
+          Icon(Icons.Default.Forward10, contentDescription = tr("Forward 1s","تقديم ثانية"), modifier = Modifier.size(18.dp))
         }
         Text(
           text = TimeUtils.formatCompact(player.currentPosition),
@@ -360,7 +362,7 @@ fun VideoPreviewPanel(
         IconButton(onClick = onToggleBuiltInSubtitles, modifier = Modifier.size(34.dp)) {
           Icon(
             imageVector = if (showBuiltInSubtitles) Icons.Default.Subtitles else Icons.Default.SubtitlesOff,
-            contentDescription = if (showBuiltInSubtitles) "Hide built-in subtitles" else "Show built-in subtitles",
+            contentDescription = if (showBuiltInSubtitles) tr("Hide built-in subtitles","إخفاء الترجمة المدمجة") else tr("Show built-in subtitles","إظهار الترجمة المدمجة"),
             modifier = Modifier.size(18.dp),
           )
         }
@@ -370,7 +372,7 @@ fun VideoPreviewPanel(
           contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
           modifier = Modifier.height(30.dp),
         ) {
-          Text("Start", style = MaterialTheme.typography.labelSmall)
+          Text(tr("Start","البداية"), style = MaterialTheme.typography.labelSmall)
         }
         OutlinedButton(
           onClick = onSetEndFromVideo,
@@ -378,7 +380,7 @@ fun VideoPreviewPanel(
           contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
           modifier = Modifier.height(30.dp),
         ) {
-          Text("End", style = MaterialTheme.typography.labelSmall)
+          Text(tr("End","النهاية"), style = MaterialTheme.typography.labelSmall)
         }
       }
     }

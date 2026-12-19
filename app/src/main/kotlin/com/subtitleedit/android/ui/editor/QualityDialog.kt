@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,7 +19,7 @@ internal fun QualityDialog(doc: SubtitleDocument, cps: Int, close: () -> Unit, s
   val findings by produceState<List<Finding>?>(null, doc, cps) {
     value = withContext(Dispatchers.Default) { QualityCheck.inspect(doc, cps) }
   }
-  AlertDialog(onDismissRequest = close, title = { Text("Quality check") },
+  AlertDialog(onDismissRequest = close, title = { Text(tr("Quality check","فحص الجودة")) },
     text = {
       val rows = findings
       if (rows == null) LinearProgressIndicator()
@@ -33,5 +35,5 @@ internal fun QualityDialog(doc: SubtitleDocument, cps: Int, close: () -> Unit, s
           }
         }
       }
-    }, confirmButton = { TextButton(onClick = close) { Text("Close") } })
+    }, confirmButton = { TextButton(onClick = close) { Text(tr("Close","إغلاق")) } })
 }

@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,7 +77,7 @@ fun StylesManagerDialog(
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-          text = "Styles Manager (Current Script)",
+          text = tr("Styles Manager (Current Script)","إدارة أنماط الملف الحالي"),
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.SemiBold,
           modifier = Modifier.padding(16.dp),
@@ -146,7 +148,7 @@ fun StylesManagerDialog(
             editingOldName = null
             editingConfig = AssStyleConfig(name = "Style $nextNum")
           }) {
-            Text("New")
+            Text(tr("New","جديد"))
           }
           OutlinedButton(
             onClick = {
@@ -157,7 +159,7 @@ fun StylesManagerDialog(
             },
             enabled = selectedStyle != null,
           ) {
-            Text("Edit")
+            Text(tr("Edit","تعديل"))
           }
           OutlinedButton(
             onClick = {
@@ -168,7 +170,7 @@ fun StylesManagerDialog(
             },
             enabled = selectedStyle != null,
           ) {
-            Text("Copy")
+            Text(tr("Copy","نسخ"))
           }
           OutlinedButton(
             onClick = {
@@ -178,7 +180,7 @@ fun StylesManagerDialog(
             },
             enabled = selectedStyle != null && styles.size > 1,
           ) {
-            Text("Delete")
+            Text(tr("Delete","حذف"))
           }
           if (selectedCueIndex != null && selectedStyle != null) {
             Button(onClick = {
@@ -193,7 +195,7 @@ fun StylesManagerDialog(
               onApplyToAllCues(selectedStyle.name)
               onDismiss()
             }) {
-              Text("Apply to All")
+              Text(tr("Apply to All","تطبيق على الكل"))
             }
           }
         }
@@ -205,7 +207,7 @@ fun StylesManagerDialog(
             .padding(horizontal = 12.dp, vertical = 6.dp),
           horizontalArrangement = Arrangement.End,
         ) {
-          TextButton(onClick = onDismiss) { Text("Close") }
+          TextButton(onClick = onDismiss) { Text(tr("Close","إغلاق")) }
         }
       }
     }

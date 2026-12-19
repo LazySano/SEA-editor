@@ -12,8 +12,8 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     minSdk = 26
     targetSdk = 36
-    versionCode = 19
-    versionName = "0.16.0-alpha.4"
+    versionCode = 20
+    versionName = "0.17.0-alpha.1"
   }
 
   buildTypes {
@@ -62,7 +62,7 @@ dependencies {
   // Compose
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling.preview)
-  implementation(libs.androidx.compose.material3)
+  implementation("androidx.compose.material3:material3:1.5.0-alpha15")
   implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.ui)

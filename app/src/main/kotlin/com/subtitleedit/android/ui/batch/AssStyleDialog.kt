@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.batch
 
+import com.subtitleedit.android.ui.theme.tr
+
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,10 +76,10 @@ private val PRESET_COLORS = listOf(
 
 private val FONT_PRESETS = listOf("Adobe Arabic", "Arial", "Roboto", "Noto Sans", "Segoe UI", "Times New Roman")
 private val WRAP_STYLES = listOf(
-  0 to "0: Smart wrapping, top wider",
-  1 to "1: End-of-line word wrapping",
+  0 to tr("0: Smart wrapping, top wider","0: التفاف ذكي، السطر العلوي أطول"),
+  1 to tr("1: End-of-line word wrapping","1: التفاف عند نهاية السطر"),
   2 to "2: No word wrapping, \\n & \\N break",
-  3 to "3: Smart wrapping, lower wider",
+  3 to tr("3: Smart wrapping, lower wider","3: التفاف ذكي، السطر السفلي أطول"),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -126,7 +128,7 @@ fun AssStyleDialog(
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-          text = "Advanced Sub Station Alpha styles",
+          text = tr("Advanced Sub Station Alpha styles","أنماط ASS المتقدمة"),
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.SemiBold,
           modifier = Modifier.padding(16.dp),
@@ -141,7 +143,7 @@ fun AssStyleDialog(
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
           // Preview
-          Text("Preview", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Preview","معاينة"), style = MaterialTheme.typography.labelLarge)
           Box(
             modifier = Modifier
               .fillMaxWidth()
@@ -151,7 +153,7 @@ fun AssStyleDialog(
               .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = assAlignmentToCompose(config.alignment),
           ) {
-            val previewText = "ABCDEFGHIJKL abc"
+            val previewText = tr("ABCDEFGHIJKL abc","أبجد هوز ABC")
             val customFontFamily = remember(config.fontName, appFonts) {
               FontManager.loadComposeFontFamily(context, config.fontName) ?: FontFamily.Default
             }
@@ -187,7 +189,7 @@ fun AssStyleDialog(
               styleNameText = it
               config = config.copy(name = it.ifBlank { "Default" })
             },
-            label = { Text("Style name") },
+            label = { Text(tr("Style name","اسم النمط")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
@@ -198,13 +200,13 @@ fun AssStyleDialog(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Text("Font (App Fonts Folder)", style = MaterialTheme.typography.labelLarge)
+            Text(tr("Font (App Fonts Folder)","الخط من مكتبة التطبيق"), style = MaterialTheme.typography.labelLarge)
             OutlinedButton(
               onClick = { importFontLauncher.launch(arrayOf("*/*")) },
             ) {
               Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
               Spacer(Modifier.width(4.dp))
-              Text("Import .ttf/.otf", style = MaterialTheme.typography.labelSmall)
+              Text(tr("Import .ttf/.otf","استيراد خط"), style = MaterialTheme.typography.labelSmall)
             }
           }
           Row(
@@ -218,7 +220,7 @@ fun AssStyleDialog(
                 names.add(0, "${config.fontName} (not imported)")
               }
               names.map { label ->
-                val clean = label.removeSuffix(" (not imported)")
+                val clean = label.removeSuffix(tr(" (not imported)"," (غير مستورد)"))
                 label to clean
               }
             }
@@ -235,7 +237,7 @@ fun AssStyleDialog(
                 fontSizeText = it
                 it.toFloatOrNull()?.let { fs -> config = config.copy(fontSize = fs.coerceIn(8f, 200f)) }
               },
-              label = { Text("Size") },
+              label = { Text(tr("Size","الحجم")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -243,21 +245,21 @@ fun AssStyleDialog(
           }
           Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = config.bold, onCheckedChange = { config = config.copy(bold = it) })
-            Text("Bold", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Bold","عريض"), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.width(8.dp))
             Checkbox(checked = config.italic, onCheckedChange = { config = config.copy(italic = it) })
-            Text("Italic", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Italic","مائل"), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.width(8.dp))
             Checkbox(checked = config.underline, onCheckedChange = { config = config.copy(underline = it) })
-            Text("Underline", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Underline","تحته خط"), style = MaterialTheme.typography.bodySmall)
           }
 
           // Alignment 3x3
-          Text("Alignment", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Alignment","المحاذاة"), style = MaterialTheme.typography.labelLarge)
           val rows = listOf(
-            listOf(7 to "Top/L", 8 to "Top/C", 9 to "Top/R"),
-            listOf(4 to "Mid/L", 5 to "Mid/C", 6 to "Mid/R"),
-            listOf(1 to "Bot/L", 2 to "Bot/C", 3 to "Bot/R"),
+            listOf(7 to tr("Top/L","أعلى اليسار"), 8 to tr("Top/C","أعلى الوسط"), 9 to tr("Top/R","أعلى اليمين")),
+            listOf(4 to tr("Mid/L","وسط اليسار"), 5 to tr("Mid/C","الوسط"), 6 to tr("Mid/R","وسط اليمين")),
+            listOf(1 to tr("Bot/L","أسفل اليسار"), 2 to tr("Bot/C","أسفل الوسط"), 3 to tr("Bot/R","أسفل اليمين")),
           )
           rows.forEach { row ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -279,22 +281,22 @@ fun AssStyleDialog(
           }
 
           // Colors
-          Text("Colors", style = MaterialTheme.typography.labelLarge)
-          ColorPickerRow("Primary", config.primaryColorArgb, { config = config.copy(primaryColorArgb = it) }) {
-            activeColorTarget = "Primary" to config.primaryColorArgb
+          Text(tr("Colors","الألوان"), style = MaterialTheme.typography.labelLarge)
+          ColorPickerRow(tr("Primary","أساسي"), config.primaryColorArgb, { config = config.copy(primaryColorArgb = it) }) {
+            activeColorTarget = tr("Primary","أساسي") to config.primaryColorArgb
           }
-          ColorPickerRow("Secondary", config.secondaryColorArgb, { config = config.copy(secondaryColorArgb = it) }) {
-            activeColorTarget = "Secondary" to config.secondaryColorArgb
+          ColorPickerRow(tr("Secondary","ثانوي"), config.secondaryColorArgb, { config = config.copy(secondaryColorArgb = it) }) {
+            activeColorTarget = tr("Secondary","ثانوي") to config.secondaryColorArgb
           }
-          ColorPickerRow("Outline", config.outlineColorArgb, { config = config.copy(outlineColorArgb = it) }) {
-            activeColorTarget = "Outline" to config.outlineColorArgb
+          ColorPickerRow(tr("Outline","الإطار"), config.outlineColorArgb, { config = config.copy(outlineColorArgb = it) }) {
+            activeColorTarget = tr("Outline","الإطار") to config.outlineColorArgb
           }
-          ColorPickerRow("Shadow", config.shadowColorArgb, { config = config.copy(shadowColorArgb = it) }) {
-            activeColorTarget = "Shadow" to config.shadowColorArgb
+          ColorPickerRow(tr("Shadow","الظل"), config.shadowColorArgb, { config = config.copy(shadowColorArgb = it) }) {
+            activeColorTarget = tr("Shadow","الظل") to config.shadowColorArgb
           }
 
           // Margins
-          Text("Margins", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Margins","الهوامش"), style = MaterialTheme.typography.labelLarge)
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
               value = marginLText,
@@ -302,7 +304,7 @@ fun AssStyleDialog(
                 marginLText = it
                 it.toIntOrNull()?.let { v -> config = config.copy(marginL = v.coerceAtLeast(0)) }
               },
-              label = { Text("Left") },
+              label = { Text(tr("Left","يسار")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -313,7 +315,7 @@ fun AssStyleDialog(
                 marginRText = it
                 it.toIntOrNull()?.let { v -> config = config.copy(marginR = v.coerceAtLeast(0)) }
               },
-              label = { Text("Right") },
+              label = { Text(tr("Right","يمين")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -324,7 +326,7 @@ fun AssStyleDialog(
                 marginVText = it
                 it.toIntOrNull()?.let { v -> config = config.copy(marginV = v.coerceAtLeast(0)) }
               },
-              label = { Text("Vertical") },
+              label = { Text(tr("Vertical","عمودي")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -332,13 +334,13 @@ fun AssStyleDialog(
           }
 
           // Border
-          Text("Border", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Border","الحدود"), style = MaterialTheme.typography.labelLarge)
           Row(verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = !config.opaqueBox, onClick = { config = config.copy(opaqueBox = false) })
-            Text("Outline + Shadow", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Outline + Shadow","إطار وظل"), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.width(12.dp))
             RadioButton(selected = config.opaqueBox, onClick = { config = config.copy(opaqueBox = true) })
-            Text("Opaque box", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Opaque box","صندوق معتم"), style = MaterialTheme.typography.bodySmall)
           }
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -347,7 +349,7 @@ fun AssStyleDialog(
                 outlineText = it
                 it.toFloatOrNull()?.let { v -> config = config.copy(outlineWidth = v.coerceAtLeast(0f)) }
               },
-              label = { Text("Outline") },
+              label = { Text(tr("Outline","الإطار")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               modifier = Modifier.weight(1f),
@@ -358,7 +360,7 @@ fun AssStyleDialog(
                 shadowText = it
                 it.toFloatOrNull()?.let { v -> config = config.copy(shadowDepth = v.coerceAtLeast(0f)) }
               },
-              label = { Text("Shadow") },
+              label = { Text(tr("Shadow","الظل")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               modifier = Modifier.weight(1f),
@@ -366,7 +368,7 @@ fun AssStyleDialog(
           }
 
           // Resolution
-          Text("Video resolution", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Video resolution","دقة الفيديو"), style = MaterialTheme.typography.labelLarge)
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
               value = resXText,
@@ -374,7 +376,7 @@ fun AssStyleDialog(
                 resXText = it
                 it.toIntOrNull()?.let { v -> config = config.copy(playResX = v.coerceAtLeast(1)) }
               },
-              label = { Text("Width") },
+              label = { Text(tr("Width","العرض")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -385,7 +387,7 @@ fun AssStyleDialog(
                 resYText = it
                 it.toIntOrNull()?.let { v -> config = config.copy(playResY = v.coerceAtLeast(1)) }
               },
-              label = { Text("Height") },
+              label = { Text(tr("Height","الارتفاع")) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.weight(1f),
@@ -393,7 +395,7 @@ fun AssStyleDialog(
           }
 
           // Options
-          Text("Options", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Options","الخيارات"), style = MaterialTheme.typography.labelLarge)
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(modifier = Modifier.weight(1f)) {
               StyleDropdown(
@@ -416,11 +418,11 @@ fun AssStyleDialog(
               checked = config.scaledBorderAndShadow,
               onCheckedChange = { config = config.copy(scaledBorderAndShadow = it) },
             )
-            Text("Scale border and shadow", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Scale border and shadow","تحجيم الإطار والظل"), style = MaterialTheme.typography.bodySmall)
           }
 
           // Raw header
-          Text("Raw header", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Raw header","ترويسة الملف"), style = MaterialTheme.typography.labelLarge)
           OutlinedTextField(
             value = config.toAssHeader(),
             onValueChange = {},
@@ -453,11 +455,11 @@ fun AssStyleDialog(
               resYText = def.playResY.toString()
             },
           ) {
-            Text("Reset to defaults")
+            Text(tr("Reset to defaults","استعادة الإعدادات الافتراضية"))
           }
           Row {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-            Button(onClick = { onConfirm(config) }) { Text("OK") }
+            TextButton(onClick = onDismiss) { Text(tr("Cancel","إلغاء")) }
+            Button(onClick = { onConfirm(config) }) { Text(tr("OK","موافق")) }
           }
         }
       }
@@ -472,9 +474,9 @@ fun AssStyleDialog(
       onDismiss = { activeColorTarget = null },
       onConfirm = { newArgb ->
         config = when (target.first) {
-          "Primary" -> config.copy(primaryColorArgb = newArgb)
-          "Secondary" -> config.copy(secondaryColorArgb = newArgb)
-          "Outline" -> config.copy(outlineColorArgb = newArgb)
+          tr("Primary","أساسي") -> config.copy(primaryColorArgb = newArgb)
+          tr("Secondary","ثانوي") -> config.copy(secondaryColorArgb = newArgb)
+          tr("Outline","الإطار") -> config.copy(outlineColorArgb = newArgb)
           else -> config.copy(shadowColorArgb = newArgb)
         }
         activeColorTarget = null

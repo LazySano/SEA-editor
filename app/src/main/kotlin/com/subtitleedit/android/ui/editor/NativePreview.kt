@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Button
@@ -84,6 +86,6 @@ internal fun NativePreview(document: SubtitleDocument, position: Long, width: In
     }
   }
   if (failed) Box(modifier, contentAlignment = Alignment.Center) {
-    Button(onClick = { retry++ }) { Text("libass failed · Retry") }
+    Button(onClick = { retry++ }) { Text(tr("libass failed · Retry","تعذّر تشغيل libass · إعادة المحاولة")) }
   }
 }

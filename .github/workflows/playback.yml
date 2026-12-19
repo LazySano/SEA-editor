@@ -1,4 +1,4 @@
-name: ASS playback
+name: Android preview and navigation
 on:
   workflow_dispatch:
   push:
@@ -6,6 +6,8 @@ on:
     paths:
       - '**/AssPlaybackTest.kt'
       - '**/NativePreview.kt'
+      - '**/SeaNavigationTest.kt'
+      - '**/SeaHub.kt'
 permissions:
   contents: read
 jobs:
@@ -25,9 +27,13 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          script: bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.AssPlaybackTest --console=plain
+          script: |
+            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.AssPlaybackTest,com.subtitleedit.android.SeaNavigationTest --console=plain
+            for page in home settings arabic editor tools; do adb pull /data/local/tmp/sea-$page.png .; done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playback-results
-          path: app/build/reports/androidTests
+          path: |
+            app/build/reports/androidTests
+            sea-*.png

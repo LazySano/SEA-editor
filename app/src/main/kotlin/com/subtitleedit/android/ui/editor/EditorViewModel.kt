@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -39,7 +41,7 @@ enum class ToolApplyScope {
 }
 
 data class EditorUiState(
-  val document: SubtitleDocument = SubtitleOperations.sampleDocument(),
+  val document: SubtitleDocument = SubtitleDocument(),
   val selectedCueId: Long? = null,
   val isMultiSelectMode: Boolean = false,
   val checkedCueIds: Set<Long> = emptySet(),
@@ -144,14 +146,14 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update {
       it.copy(
         autosaveEnabled = enabled,
-        statusMessage = if (enabled) "Autosave enabled" else "Autosave disabled",
+        statusMessage = if (enabled) tr("Autosave enabled","فُعّل الحفظ التلقائي") else tr("Autosave disabled","أُوقف الحفظ التلقائي"),
       )
     }
   }
 
   fun setAutosaveFolder(uri: Uri) {
     val appCtx = getApplication<Application>()
-    val name = DocumentFile.fromTreeUri(appCtx, uri)?.name ?: "Custom folder"
+    val name = DocumentFile.fromTreeUri(appCtx, uri)?.name ?: tr("Custom folder","مجلد مخصص")
     _uiState.update {
       it.copy(
         autosaveFolderUri = uri,
@@ -216,7 +218,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   fun extractFromMkv(context: Context, uri: Uri, fileName: String) {
     viewModelScope.launch {
-      _uiState.update { it.copy(isExtractingMkv = true, statusMessage = "Scanning MKV tracks...") }
+      _uiState.update { it.copy(isExtractingMkv = true, statusMessage = tr("Scanning MKV tracks...","جارٍ فحص مسارات MKV…")) }
       val result = withContext(Dispatchers.IO) {
         runCatching {
           context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -236,7 +238,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
-            statusMessage = "No text subtitle tracks (SRT/ASS/VTT) found in MKV",
+            statusMessage = tr("No text subtitle tracks (SRT/ASS/VTT) found in MKV","لم يُعثر على ترجمة نصية في MKV"),
           )
         }
       } else if (tracks.size == 1) {
@@ -294,7 +296,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         isTranslationMode = next,
         originalCues = orig,
         originalFileName = origName,
-        statusMessage = if (next) "Translation mode enabled" else "Normal mode",
+        statusMessage = if (next) tr("Translation mode enabled","فُعّل وضع الترجمة") else tr("Normal mode","الوضع العادي"),
       )
     }
   }
@@ -304,7 +306,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       val next = !state.isRtlMode
       state.copy(
         isRtlMode = next,
-        statusMessage = if (next) "Right-to-Left (RTL) enabled" else "RTL auto-detect",
+        statusMessage = if (next) tr("Right-to-Left (RTL) enabled","فُعّلت الكتابة من اليمين لليسار") else tr("RTL auto-detect","تحديد الاتجاه تلقائيًا"),
       )
     }
   }
@@ -314,7 +316,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       val next = !state.showBuiltInVideoSubtitles
       state.copy(
         showBuiltInVideoSubtitles = next,
-        statusMessage = if (next) "Built-in video subtitles shown" else "Built-in video subtitles hidden",
+        statusMessage = if (next) tr("Built-in video subtitles shown","إظهار الترجمة المدمجة") else tr("Built-in video subtitles hidden","إخفاء الترجمة المدمجة"),
       )
     }
   }
@@ -338,7 +340,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     if (next != null) {
       _uiState.update { it.copy(selectedCueId = next.id) }
     } else {
-      _uiState.update { it.copy(statusMessage = "All cues look translated") }
+      _uiState.update { it.copy(statusMessage = tr("All cues look translated","جميع الأسطر مترجمة")) }
     }
   }
 
@@ -348,7 +350,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       index = 1,
       startTimeMs = 0L,
       endTimeMs = 3000L,
-      text = "New subtitle",
+      text = "",
     )
     val style = _uiState.value.assStyleConfig
     val doc = SubtitleDocument(
@@ -366,7 +368,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         selectedCueId = cue.id,
         canUndo = false,
         canRedo = false,
-        statusMessage = "Created new subtitle file",
+        statusMessage = tr("Created new subtitle file","تم إنشاء ملف ترجمة"),
       )
     }
   }
@@ -381,7 +383,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         selectedCueId = sample.cues.firstOrNull()?.id,
         canUndo = false,
         canRedo = false,
-        statusMessage = "Loaded sample subtitles",
+        statusMessage = tr("Loaded sample subtitles","تم فتح النموذج"),
       )
     }
   }
@@ -629,7 +631,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       cue.copy(startTimeMs = s, endTimeMs = e)
     }
     commitDocument(doc.copy(cues = synced))
-    _uiState.update { it.copy(statusMessage = "Visual sync applied") }
+    _uiState.update { it.copy(statusMessage = tr("Visual sync applied","تمت المزامنة البصرية")) }
   }
 
   fun fixCommonErrors() {
@@ -639,7 +641,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       options = setOf(BatchConvertOption.FIX_COMMON_ERRORS, BatchConvertOption.APPLY_MIN_GAP),
     )
     commitDocument(fixed)
-    _uiState.update { it.copy(statusMessage = "Fixed common errors & overlaps") }
+    _uiState.update { it.copy(statusMessage = tr("Fixed common errors & overlaps","صُححت الأخطاء الشائعة والتداخلات")) }
   }
 
   fun applyBatchTool(
@@ -703,7 +705,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     val doc = _uiState.value.document
     val updated = SubtitleOperations.fixOverlaps(doc.cues)
     commitDocument(doc.copy(cues = updated))
-    _uiState.update { it.copy(statusMessage = "Fixed overlapping timestamps") }
+    _uiState.update { it.copy(statusMessage = tr("Fixed overlapping timestamps","صُححت التوقيتات المتداخلة")) }
   }
 
   fun replaceAll(query: String, replacement: String, matchCase: Boolean): Int {
@@ -721,7 +723,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       it.copy(
         cpsWarningThreshold = cpsThreshold.coerceIn(10, 60),
         autoSeekVideoOnTap = autoSeekOnTap,
-        statusMessage = "Settings updated",
+        statusMessage = tr("Settings updated","تم تحديث الإعدادات"),
       )
     }
   }

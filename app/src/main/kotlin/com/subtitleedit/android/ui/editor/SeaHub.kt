@@ -1,0 +1,341 @@
+package com.subtitleedit.android.ui.editor
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+
+
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.subtitleedit.android.BuildConfig
+import com.subtitleedit.android.subtitle.*
+import com.subtitleedit.android.ui.theme.SeaPreferences
+import com.subtitleedit.android.ui.theme.tr
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal enum class Page { Home, Editor, Tools, Library, Settings }
+internal enum class Action { New, Open, Video, Extract, Mux, Sync, Shift, Quality, Replace, Batch, Styles, Preferences, Sample, Translate, Timing }
+internal data class Recent(val name: String, val uri: Uri)
+
+internal object Projects {
+  fun recent(context: Context): List<Recent> = runCatching {
+    val rows = JSONArray(context.getSharedPreferences("sea", 0).getString("recent", "[]"))
+    List(rows.length()) { i ->
+      val row = rows.getJSONObject(i)
+      Recent(row.getString("title"), Uri.parse(row.getString("uri")))
+    }
+  }.getOrDefault(emptyList())
+
+  fun record(context: Context, name: String, uri: Uri) {
+    val all = listOf(Recent(name, uri)) + recent(context).filterNot { it.uri == uri }
+    val rows = JSONArray()
+    all.take(12).forEach { rows.put(JSONObject().put("title", it.name).put("uri", it.uri.toString())) }
+    context.getSharedPreferences("sea", 0).edit().putString("recent", rows.toString()).apply()
+  }
+}
+
+@Composable
+private fun Section(text: String) {
+  Text(text, Modifier.padding(top = 14.dp, bottom = 4.dp, start = 6.dp),
+    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun Tile(icon: ImageVector, title: String, detail: String = "", onClick: () -> Unit) {
+  val colors = MaterialTheme.colorScheme
+  Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = colors.surfaceContainerLow) {
+    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+      Box(Modifier.size(44.dp).background(colors.primaryContainer, RoundedCornerShape(16.dp)),
+        contentAlignment = Alignment.Center) { Icon(icon, null, tint = colors.onPrimaryContainer) }
+      Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+      }
+      Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.onSurfaceVariant)
+    }
+  }
+}
+
+@Composable
+private fun Hero(state: EditorUiState, open: () -> Unit) {
+  val doc = state.document
+  val total = doc.cues.size
+  val done = remember(doc) { doc.cues.count { it.text.isNotBlank() } }
+  Surface(onClick = open, shape = RoundedCornerShape(32.dp), color = Color(0xff003f55), contentColor = Color.White) {
+    Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF06394E), Color(0xFF006E77))))) {
+      Canvas(Modifier.matchParentSize()) {
+        val w = size.width
+        val h = size.height
+        for (i in 0..2) {
+          val y = h * (0.71f + i * 0.11f)
+          val wave = Path().apply {
+            moveTo(0f,y)
+            cubicTo(w*0.35f, y-h*0.4f, w*0.58f, y+h*0.36f, w, y-h*0.13f)
+            lineTo(w,h); lineTo(0f,h); close()
+          }
+          drawPath(wave, Color(0xFF5CE6CE).copy(alpha = 0.08f + i*0.04f))
+        }
+      }
+      Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Icon(Icons.Default.Subtitles, null, tint = Color(0xFF9AF5E1))
+          Text(tr("Continue editing","متابعة التحرير"), style = MaterialTheme.typography.labelLarge)
+          Spacer(Modifier.weight(1f))
+          Text(doc.format.name, color = Color(0xFFAEF8E9), fontWeight = FontWeight.Bold)
+        }
+        Text(doc.fileName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+          maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(tr("$done of $total lines contain text","$done من $total سطرًا تحتوي على نص"), style = MaterialTheme.typography.bodyMedium)
+        LinearProgressIndicator(progress = { if (total == 0) 0f else done.toFloat()/total },
+          modifier = Modifier.fillMaxWidth().height(7.dp), color = Color(0xFF8DF6D9), trackColor = Color.White.copy(alpha = 0.2f))
+      }
+    }
+  }
+}
+
+@Composable
+internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
+                    action: (Action) -> Unit, reopen: (Uri) -> Unit, restore: (AutosaveEntry) -> Unit) {
+  val labels = listOf(tr("Home","الرئيسية"), tr("Editor","المحرر"), tr("Tools","الأدوات"), tr("Library","المكتبة"), tr("Settings","الإعدادات"))
+  val icons = listOf(Icons.Default.Home, Icons.Default.Edit, Icons.Default.Build, Icons.Default.CollectionsBookmark, Icons.Default.Settings)
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+  val colors = MaterialTheme.colorScheme
+  val recents = remember(page) { Projects.recent(context) }
+  var fonts by remember { mutableStateOf<List<AppFontEntry>>(emptyList()) }
+  var saves by remember { mutableStateOf<List<AutosaveEntry>>(emptyList()) }
+  var fontStatus by remember { mutableStateOf("") }
+  LaunchedEffect(page) {
+    if (page == Page.Home) saves = withContext(Dispatchers.IO) { AutosaveManager.listAutosaves(context) }
+    if (page == Page.Library) fonts = withContext(Dispatchers.IO) { FontManager.listAppFonts(context) }
+  }
+  val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
+    if (files.isNotEmpty()) scope.launch {
+      val count = withContext(Dispatchers.IO) {
+        files.count { uri -> runCatching { FontManager.importFont(context, uri) }.getOrNull() != null }
+      }
+      fonts = withContext(Dispatchers.IO) { FontManager.listAppFonts(context) }
+      fontStatus = tr("Imported $count / ${files.size}","تم استيراد $count من ${files.size}")
+    }
+  }
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    val wide = maxWidth >= 720.dp
+    Row(Modifier.fillMaxSize()) {
+      if (wide) NavigationRail {
+        Page.entries.forEachIndexed { i, dest ->
+          NavigationRailItem(page == dest, { navigate(dest) }, { Icon(icons[i], null) }, label = { Text(labels[i]) })
+        }
+      }
+      Scaffold(bottomBar = {
+        if (!wide) NavigationBar(containerColor = colors.surfaceContainerLow) {
+          Page.entries.forEachIndexed { i, dest ->
+            NavigationBarItem(page == dest, { navigate(dest) }, { Icon(icons[i],null) },
+              label = { Text(labels[i], maxLines = 1, style = MaterialTheme.typography.labelSmall) })
+          }
+        }
+      }) { inset ->
+        key(page) {
+          LazyColumn(Modifier.padding(inset).hubWidth(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            item {
+              Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (page == Page.Home) "SEA Editor" else labels[page.ordinal], Modifier.weight(1f),
+                  style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                if (page != Page.Settings) FilledTonalIconButton(onClick = { navigate(Page.Settings) }) {
+                  Icon(Icons.Default.Settings, labels.last())
+                }
+              }
+            }
+            when (page) {
+              Page.Home -> {
+                item { Hero(state) { navigate(Page.Editor) } }
+                item {
+                  Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button({ action(Action.New) }, Modifier.weight(1f).heightIn(min = 56.dp)) {
+                      Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(tr("New","جديد"))
+                    }
+                    FilledTonalButton({ action(Action.Open) }, Modifier.weight(1f).heightIn(min = 56.dp)) {
+                      Icon(Icons.Default.FolderOpen,null); Spacer(Modifier.width(6.dp)); Text(tr("Open","فتح ملف"))
+                    }
+                  }
+                }
+                item { Tile(Icons.Default.Movie, tr("Open an MKV track","فتح مسار من MKV"),tr("Extract subtitles for editing","استخرج الترجمة لتحريرها")) { action(Action.Extract) } }
+                item { Section(tr("Recent projects","المشاريع الأخيرة")) }
+                if (recents.isEmpty()) item { Tile(Icons.Default.Description,tr("Try a sample","جرّب ملفًا نموذجيًا"),tr("Explore the editor","تعرّف على أدوات التحرير")) { action(Action.Sample) } }
+                items(recents) { recent -> Tile(Icons.Default.Description,recent.name) { reopen(recent.uri) } }
+                if (saves.isNotEmpty()) item { Section(tr("Autosaved copies","نسخ الحفظ التلقائي")) }
+                items(saves.take(6)) { backup ->
+                  Tile(Icons.Default.Restore,backup.fileName,java.text.DateFormat.getDateTimeInstance().format(java.util.Date(backup.lastModifiedMs))) { restore(backup) }
+                }
+              }
+              Page.Tools -> {
+                item { Section(tr("Editing modes","أوضاع التحرير")) }
+                item { Tile(Icons.Default.Translate,tr("Translate","ترجمة"),tr("Original and translation","النص الأصلي والترجمة")) { action(Action.Translate) } }
+                item { Tile(Icons.Default.Timer,tr("Timing","توقيت")) { action(Action.Timing) } }
+                item { Tile(Icons.Default.FactCheck,tr("Quality review","مراجعة الجودة")) { action(Action.Quality) } }
+                item { Section(tr("Video and timing","الفيديو والتوقيت")) }
+                item { Tile(Icons.Default.VideoFile,tr("Load video","تحميل فيديو")) { action(Action.Video) } }
+                item { Tile(Icons.Default.Sync,tr("Visual sync","مزامنة بصرية")) { action(Action.Sync) } }
+                item { Tile(Icons.Default.Schedule,tr("Shift timings","إزاحة التوقيت")) { action(Action.Shift) } }
+                item { Section(tr("Files and text","الملفات والنصوص")) }
+                item { Tile(Icons.Default.Movie,tr("Extract MKV subtitles","استخراج الترجمة من MKV")) { action(Action.Extract) } }
+                item { Tile(Icons.Default.VideoLibrary,tr("Mux MKV","دمج مسارات MKV")) { action(Action.Mux) } }
+                item { Tile(Icons.Default.FindReplace,tr("Find and replace","بحث واستبدال")) { action(Action.Replace) } }
+                item { Tile(Icons.Default.Layers,tr("Batch conversion","تحويل جماعي")) { action(Action.Batch) } }
+              }
+              Page.Library -> {
+                item { Tile(Icons.Default.Palette,tr("Manage ASS styles","إدارة أنماط ASS"),state.document.fileName) { action(Action.Styles) } }
+                item { Section(tr("Document styles","أنماط الملف")) }
+                items(state.document.styles) { style ->
+                  Tile(Icons.Default.FormatColorText,style.name,"${style.fontName} · ${style.fontSize.toInt()}") { action(Action.Styles) }
+                }
+                item { Section(tr("Local fonts","الخطوط المحلية")) }
+                item { Tile(Icons.Default.Add,tr("Import fonts","استيراد خطوط"),"TTF · OTF · TTC") { importer.launch(arrayOf("*/*")) } }
+                if (fontStatus.isNotBlank()) item { Text(fontStatus) }
+                items(fonts) { font ->
+                  val family = remember(font) { runCatching { FontManager.loadComposeFontFamily(context,font.name) }.getOrNull() }
+                  Column(Modifier.fillMaxWidth().background(colors.surfaceContainerLow, MaterialTheme.shapes.medium).padding(16.dp)) {
+                    Text(font.name, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                    Text("أبجد هوز  •  SEA 0123", fontFamily = family, style = MaterialTheme.typography.titleLarge)
+                  }
+                }
+              }
+              Page.Settings -> item { SettingsContent { action(Action.Preferences) } }
+              Page.Editor -> Unit
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+private fun Modifier.hubWidth() = fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 760.dp)
+
+@Composable
+private fun Choice(title: String, options: List<Pair<String,String>>, selected: String, change: (String) -> Unit) {
+  Section(title)
+  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    options.forEachIndexed { index, (value, label) ->
+      val active = value == selected
+      val edge = 26.dp
+      val shape = if (active) RoundedCornerShape(edge) else RoundedCornerShape(
+        topStart = if (index == 0) edge else 7.dp, bottomStart = if (index == 0) edge else 7.dp,
+        topEnd = if (index == options.lastIndex) edge else 7.dp, bottomEnd = if (index == options.lastIndex) edge else 7.dp)
+      Surface(selected = active, onClick = { change(value) }, shape = shape, modifier = Modifier.weight(1f),
+        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+          Text(label, style = MaterialTheme.typography.labelLarge)
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SettingsContent(preferences: () -> Unit) {
+  val links = LocalUriHandler.current
+  val scope = rememberCoroutineScope()
+  val context = LocalContext.current
+  val repo = "https://github.com/" + UpdateChecker.DEFAULT_GITHUB_REPO
+  val version = BuildConfig.VERSION_NAME
+  var checking by remember { mutableStateOf(false) }
+  var failed by remember { mutableStateOf(false) }
+  var result by remember { mutableStateOf<AppReleaseInfo?>(null) }
+  var progress by remember { mutableStateOf<Float?>(null) }
+  val system = "system" to tr("System","النظام")
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
+      Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(Icons.Default.Waves,null, Modifier.size(46.dp))
+        Column {
+          Text("SEA Editor", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+          Text("v$version · ${BuildConfig.VERSION_CODE}", style = MaterialTheme.typography.bodyMedium)
+          Text(tr("Subtitle editor for Android","محرّر ترجمة لأندرويد"), style = MaterialTheme.typography.bodySmall)
+        }
+      }
+    }
+    Choice(tr("App language","لغة التطبيق"), listOf(system, "ar" to "العربية","en" to "English"),
+      SeaPreferences.language, SeaPreferences::chooseLanguage)
+    Choice(tr("Appearance","المظهر"), listOf(system,"light" to tr("Light","فاتح"),"dark" to tr("Dark","داكن")),
+      SeaPreferences.appearance, SeaPreferences::chooseTheme)
+    Section(tr("Editing","التحرير"))
+    Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
+      tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
+    Section(tr("Updates","التحديثات"))
+    Tile(Icons.Default.SystemUpdate, if (checking) tr("Checking…","جارٍ التحقق…") else tr("Check for updates","التحقق من التحديثات"),
+      tr("Includes preview releases","يشمل الإصدارات التجريبية")) {
+      if (!checking && progress == null) scope.launch {
+        checking = true
+        failed = false
+        result = null
+        try { result = withContext(Dispatchers.IO) { UpdateChecker.checkLatestRelease(version) } }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { failed = true }
+        finally { checking = false }
+      }
+    }
+    if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (failed) Text(tr("Could not complete the update. Check your connection or open Releases.",
+      "تعذّر إكمال التحديث. تحقق من الاتصال أو افتح صفحة الإصدارات."), color = MaterialTheme.colorScheme.error)
+    result?.let { release ->
+      if (release.isNewer) {
+        Text(tr("Available","متاح") + " " + release.tagName, style = MaterialTheme.typography.titleMedium)
+        val sections = release.releaseNotes.split("## English")
+        Text((if (SeaPreferences.arabic) sections.first() else sections.last()).removePrefix("## العربية").trim())
+        val url = release.apkDownloadUrl
+        if (url != null && url.startsWith("$repo/releases/download/")) {
+          Button(enabled = progress == null, onClick = {
+            scope.launch {
+              failed = false
+              progress = 0f
+              try {
+                val apk = withContext(Dispatchers.IO) {
+                  UpdateChecker.downloadApk(context, url, "SEA-editor.apk") { progress = it }
+                }
+                UpdateChecker.launchApkInstaller(context, apk)
+              } catch (e: CancellationException) { throw e }
+              catch (e: Exception) { failed = true }
+              finally { progress = null }
+            }
+          }) { Text(tr("Download update","تنزيل التحديث")) }
+          progress?.let { value -> LinearProgressIndicator(progress = { value }, modifier = Modifier.fillMaxWidth()) }
+        }
+      } else Text(tr("You’re up to date","لديك أحدث إصدار"),color = MaterialTheme.colorScheme.primary)
+    }
+    Section(tr("What’s new","الجديد في هذا الإصدار") + " · " + version)
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+      val notes = remember(SeaPreferences.arabic) {
+        val content = context.assets.open("changes.md").bufferedReader().use { it.readText() }
+        val parts = content.split("## English")
+        (if (SeaPreferences.arabic) parts.first() else parts.last()).removePrefix("## العربية").trim()
+      }
+      Text(notes, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+    Tile(Icons.Default.History,tr("All releases","كل الإصدارات")) { links.openUri("$repo/releases") }
+    Tile(Icons.Default.Code,tr("Source and contributors","المصدر والمساهمون"),UpdateChecker.DEFAULT_GITHUB_REPO) { links.openUri(repo) }
+  }
+}

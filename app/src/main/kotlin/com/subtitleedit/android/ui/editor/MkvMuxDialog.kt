@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -69,7 +71,7 @@ fun MkvMuxDialog(
 
   var sourceMkvUri by remember { mutableStateOf(initialVideoUri) }
   var sourceMkvName by remember {
-    mutableStateOf(initialVideoUri?.let { queryName(context, it) } ?: "No MKV video selected")
+    mutableStateOf(initialVideoUri?.let { queryName(context, it) } ?: tr("No MKV video selected","لم تحدّد فيديو MKV"))
   }
   var trackPlans by remember { mutableStateOf<List<MkvTrackPlan>>(emptyList()) }
   var isScanning by remember { mutableStateOf(false) }
@@ -155,8 +157,8 @@ fun MkvMuxDialog(
                   trackPlans = trackPlans,
                   fontFiles = fontsToAttach,
                 )
-              } ?: error("Cannot open output file")
-            } ?: error("Cannot open input MKV")
+              } ?: error(tr("Cannot open output file","تعذّر فتح ملف الإخراج"))
+            } ?: error(tr("Cannot open input MKV","تعذّر فتح ملف MKV"))
           }
         }
         isMuxing = false
@@ -166,7 +168,7 @@ fun MkvMuxDialog(
           onMuxFinished("Muxed $outName ($keptSubs sub track(s), ${fontsToAttach.size} font(s))")
           onDismiss()
         } else {
-          errorText = result.exceptionOrNull()?.message ?: "Muxing failed"
+          errorText = result.exceptionOrNull()?.message ?: tr("Muxing failed","تعذّر الدمج")
         }
       }
     }
@@ -203,7 +205,7 @@ fun MkvMuxDialog(
 
   AlertDialog(
     onDismissRequest = { if (!isMuxing) onDismiss() },
-    title = { Text("Mux MKV (Tracks + Subs + Fonts)") },
+    title = { Text(tr("Mux MKV (Tracks + Subs + Fonts)","دمج مسارات MKV والترجمة والخطوط")) },
     text = {
       Column(
         modifier = Modifier
@@ -224,7 +226,7 @@ fun MkvMuxDialog(
         if (isScanning) {
           Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-            Text("Scanning MKV tracks...", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Scanning MKV tracks...","جارٍ فحص مسارات MKV…"), style = MaterialTheme.typography.bodySmall)
           }
         } else {
           val audioTotal = trackPlans.count { it.isAudio }
@@ -287,10 +289,10 @@ fun MkvMuxDialog(
                   )
                   Row {
                     IconButton(onClick = { movePlan(idx, -1) }, enabled = idx > 0 && !isMuxing, modifier = Modifier.size(28.dp)) {
-                      Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up", modifier = Modifier.size(16.dp))
+                      Icon(Icons.Default.ArrowUpward, contentDescription = tr("Move Up","نقل لأعلى"), modifier = Modifier.size(16.dp))
                     }
                     IconButton(onClick = { movePlan(idx, 1) }, enabled = idx < trackPlans.lastIndex && !isMuxing, modifier = Modifier.size(28.dp)) {
-                      Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down", modifier = Modifier.size(16.dp))
+                      Icon(Icons.Default.ArrowDownward, contentDescription = tr("Move Down","نقل لأسفل"), modifier = Modifier.size(16.dp))
                     }
                   }
                 }
@@ -332,15 +334,15 @@ fun MkvMuxDialog(
                       Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                       if (plan.isDefault && plan.keep) {
                         Spacer(Modifier.width(4.dp))
-                        Badge { Text("DEF") }
+                        Badge { Text(tr("DEF","افتراضي")) }
                       }
                     }
                     Row {
                       IconButton(onClick = { movePlan(idx, -1) }, enabled = idx > 0 && !isMuxing, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.ArrowUpward, contentDescription = tr("Move Up","نقل لأعلى"), modifier = Modifier.size(16.dp))
                       }
                       IconButton(onClick = { movePlan(idx, 1) }, enabled = idx < trackPlans.lastIndex && !isMuxing, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.ArrowDownward, contentDescription = tr("Move Down","نقل لأسفل"), modifier = Modifier.size(16.dp))
                       }
                     }
                   }
@@ -350,7 +352,7 @@ fun MkvMuxDialog(
                       OutlinedTextField(
                         value = plan.language,
                         onValueChange = { v -> updatePlan(idx) { it.copy(language = v) } },
-                        label = { Text("Lang") },
+                        label = { Text(tr("Lang","اللغة")) },
                         singleLine = true,
                         enabled = !isMuxing,
                         modifier = Modifier.weight(1f),
@@ -358,7 +360,7 @@ fun MkvMuxDialog(
                       OutlinedTextField(
                         value = plan.name,
                         onValueChange = { v -> updatePlan(idx) { it.copy(name = v) } },
-                        label = { Text("Track name") },
+                        label = { Text(tr("Track name","اسم المسار")) },
                         singleLine = true,
                         enabled = !isMuxing,
                         modifier = Modifier.weight(1.6f),
@@ -368,13 +370,13 @@ fun MkvMuxDialog(
                       FilterChip(
                         selected = plan.isDefault,
                         onClick = { setDefaultTrack(idx, forAudio = plan.isAudio) },
-                        label = { Text("Default") },
+                        label = { Text(tr("Default","افتراضي")) },
                         enabled = !isMuxing,
                       )
                       FilterChip(
                         selected = plan.isForced,
                         onClick = { updatePlan(idx) { it.copy(isForced = !it.isForced) } },
-                        label = { Text("Forced") },
+                        label = { Text(tr("Forced","إجباري")) },
                         enabled = !isMuxing,
                       )
                     }
@@ -389,7 +391,7 @@ fun MkvMuxDialog(
         Text("Attach Fonts (${selectedFontNames.size}/${appFonts.size})", style = MaterialTheme.typography.labelLarge)
         if (appFonts.isEmpty()) {
           Text(
-            text = "No fonts in app's fonts folder yet. Import .ttf/.otf in Settings or ASS Styles.",
+            text = tr("No fonts in app's fonts folder yet. Import .ttf/.otf in Settings or ASS Styles.","لا توجد خطوط بعد. استورد خطوطًا من المكتبة."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -436,14 +438,14 @@ fun MkvMuxDialog(
         if (isMuxing) {
           CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
           Spacer(Modifier.width(6.dp))
-          Text("Muxing...")
+          Text(tr("Muxing...","جارٍ الدمج…"))
         } else {
-          Text("Mux & Save...")
+          Text(tr("Mux & Save...","دمج وحفظ…"))
         }
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss, enabled = !isMuxing) { Text("Cancel") }
+      TextButton(onClick = onDismiss, enabled = !isMuxing) { Text(tr("Cancel","إلغاء")) }
     },
   )
 }

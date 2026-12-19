@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -68,17 +70,17 @@ fun VisualSyncDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Visual Sync") },
+    title = { Text(tr("Visual Sync","مزامنة بصرية")) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-          text = "Match the first cue's start and last cue's end to linearly sync all subtitles.",
+          text = tr("Match the first cue's start and last cue's end to linearly sync all subtitles.","حدّد بداية السطر الأول ونهاية السطر الأخير لمزامنة بقية الأسطر تلقائيًا."),
           style = MaterialTheme.typography.bodySmall,
         )
         OutlinedTextField(
           value = startText,
           onValueChange = { startText = it },
-          label = { Text("First cue start (HH:MM:SS,mmm)") },
+          label = { Text(tr("First cue start (HH:MM:SS,mmm)","بداية السطر الأول (HH:MM:SS,mmm)")) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
@@ -93,7 +95,7 @@ fun VisualSyncDialog(
         OutlinedTextField(
           value = endText,
           onValueChange = { endText = it },
-          label = { Text("Last cue end (HH:MM:SS,mmm)") },
+          label = { Text(tr("Last cue end (HH:MM:SS,mmm)","نهاية السطر الأخير (HH:MM:SS,mmm)")) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
@@ -118,11 +120,11 @@ fun VisualSyncDialog(
           }
         },
       ) {
-        Text("Sync")
+        Text(tr("Sync","مزامنة"))
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
+      TextButton(onClick = onDismiss) { Text(tr("Cancel","إلغاء")) }
     },
   )
 }
@@ -162,7 +164,7 @@ fun EditorSettingsDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Settings") },
+    title = { Text(tr("Settings","الإعدادات")) },
     text = {
       Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -171,20 +173,20 @@ fun EditorSettingsDialog(
         OutlinedTextField(
           value = cpsText,
           onValueChange = { cpsText = it },
-          label = { Text("CPS warning threshold") },
+          label = { Text(tr("CPS warning threshold","حد التحذير لعدد الأحرف في الثانية")) },
           singleLine = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
           modifier = Modifier.fillMaxWidth(),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
           Checkbox(checked = autoSeek, onCheckedChange = { autoSeek = it })
-          Text("Seek video when tapping a cue", style = MaterialTheme.typography.bodyMedium)
+          Text(tr("Seek video when tapping a cue","الانتقال في الفيديو عند لمس السطر"), style = MaterialTheme.typography.bodyMedium)
         }
         HorizontalDivider()
-        Text("Autosave (_autosave secondary file)", style = MaterialTheme.typography.labelLarge)
+        Text(tr("Autosave (_autosave secondary file)","نسخة حفظ تلقائي إضافية"), style = MaterialTheme.typography.labelLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
           Checkbox(checked = autosaveEnabled, onCheckedChange = { autosaveEnabled = it })
-          Text("Auto-save every change", style = MaterialTheme.typography.bodyMedium)
+          Text(tr("Auto-save every change","حفظ كل تعديل تلقائيًا"), style = MaterialTheme.typography.bodyMedium)
         }
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -201,7 +203,7 @@ fun EditorSettingsDialog(
           OutlinedButton(onClick = { pickAutosaveFolderLauncher.launch(null) }) {
             Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Folder", style = MaterialTheme.typography.labelSmall)
+            Text(tr("Folder","مجلد"), style = MaterialTheme.typography.labelSmall)
           }
         }
         if (autosaves.isNotEmpty()) {
@@ -226,7 +228,7 @@ fun EditorSettingsDialog(
                 },
                 modifier = Modifier.size(28.dp),
               ) {
-                Icon(Icons.Default.Restore, contentDescription = "Restore", modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Restore, contentDescription = tr("Restore","استعادة"), modifier = Modifier.size(16.dp))
               }
               IconButton(
                 onClick = {
@@ -235,7 +237,7 @@ fun EditorSettingsDialog(
                 },
                 modifier = Modifier.size(28.dp),
               ) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete", modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Delete, contentDescription = tr("Delete","حذف"), modifier = Modifier.size(16.dp))
               }
             }
           }
@@ -250,12 +252,12 @@ fun EditorSettingsDialog(
           OutlinedButton(onClick = { importFontLauncher.launch(arrayOf("*/*")) }) {
             Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Import", style = MaterialTheme.typography.labelSmall)
+            Text(tr("Import","استيراد"), style = MaterialTheme.typography.labelSmall)
           }
         }
         if (appFonts.isEmpty()) {
           Text(
-            text = "No custom fonts imported yet. Import .ttf/.otf/.ttc files into the app's fonts folder.",
+            text = tr("No custom fonts imported yet. Import .ttf/.otf/.ttc files into the app's fonts folder.","لم تُستورد خطوط بعد. يمكنك إضافة خطوط TTF أو OTF أو TTC."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -274,7 +276,7 @@ fun EditorSettingsDialog(
                 },
                 modifier = Modifier.size(28.dp),
               ) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete font", modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Delete, contentDescription = tr("Delete font","حذف الخط"), modifier = Modifier.size(16.dp))
               }
             }
           }
@@ -289,185 +291,11 @@ fun EditorSettingsDialog(
           onDismiss()
         },
       ) {
-        Text("Save")
+        Text(tr("Save","حفظ"))
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
-    },
-  )
-}
-
-private data class ChangelogEntry(
-  val version: String,
-  val changes: List<String>,
-)
-
-private val APP_CHANGELOG = listOf(
-  ChangelogEntry("v0.15", listOf("Added in-app Check for Updates & Download Latest APK via GitHub Releases")),
-  ChangelogEntry("v0.14", listOf(
-    "Renamed app to Subtitle Editor for Android",
-    "Added Play Line (start-to-end auto-stop), frame step (-1f/+1f), playback speed (25%-200%), and quick ASS tag buttons",
-  )),
-  ChangelogEntry("v0.13", listOf("Long-press multi-select on cues + All / Selected / From #N scope for Tools")),
-  ChangelogEntry("v0.12", listOf("Added Tools ▾ dropdown in editor with all Batch Convert operations")),
-  ChangelogEntry("v0.11", listOf("MKV audio track management + Select/Deselect All for Audio & Subs")),
-  ChangelogEntry("v0.10", listOf("MKV subtitle track manager (keep/remove, reorder, Default/Forced, Lang/Name)")),
-  ChangelogEntry("v0.9", listOf("Added About section with app version + Unsaved Changes confirmation")),
-  ChangelogEntry("v0.8", listOf("Autosave _autosave backup files to Documents/SubtitleEdit/")),
-  ChangelogEntry("v0.6", listOf("Fixed .txt extension appended when saving .ass/.srt/.vtt")),
-  ChangelogEntry("v0.5", listOf("Defaulted new and sample files to .ass format")),
-  ChangelogEntry("v0.4", listOf("Added HSV/RGB/Hex advanced color picker in ASS Styles")),
-  ChangelogEntry("v0.3", listOf("Fixed Android ICU regex crash on save/export")),
-  ChangelogEntry("v0.2", listOf("Fixed Storage Access Framework save crash")),
-  ChangelogEntry("v0.1", listOf("Initial versioned release (SRT/VTT/ASS, Aegisub Styles, MKV extract/mux, RTL, app fonts)")),
-)
-
-@Composable
-fun AboutDialog(
-  versionName: String,
-  versionCode: Long,
-  onDismiss: () -> Unit,
-) {
-  val context = LocalContext.current
-  val scope = rememberCoroutineScope()
-  var isChecking by remember { mutableStateOf(false) }
-  var isDownloading by remember { mutableStateOf(false) }
-  var downloadProgress by remember { mutableStateOf(0f) }
-  var releaseInfo by remember { mutableStateOf<AppReleaseInfo?>(null) }
-  var updateError by remember { mutableStateOf<String?>(null) }
-
-  AlertDialog(
-    onDismissRequest = { if (!isDownloading) onDismiss() },
-    title = { Text("About Subtitle Editor for Android") },
-    text = {
-      Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Text(
-          text = "Subtitle Editor for Android",
-          style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-          text = "Version $versionName (build $versionCode) • Alpha",
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-          text = "This app is in alpha and may contain bugs. Keep backups of important files.",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.error,
-        )
-
-        OutlinedButton(
-          onClick = {
-            scope.launch {
-              isChecking = true
-              updateError = null
-              val res = withContext(Dispatchers.IO) {
-                runCatching { UpdateChecker.checkLatestRelease(versionName) }
-              }
-              isChecking = false
-              res.onSuccess { releaseInfo = it }
-                .onFailure { updateError = it.message ?: "Update check failed" }
-            }
-          },
-          enabled = !isChecking && !isDownloading,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(if (isChecking) "Checking GitHub..." else "Check for Updates")
-        }
-
-        val info = releaseInfo
-        if (info != null) {
-          if (info.isNewer) {
-            Text(
-              text = "Update available: ${info.tagName}",
-              style = MaterialTheme.typography.labelLarge,
-              color = MaterialTheme.colorScheme.primary,
-            )
-            if (info.releaseNotes.isNotBlank()) {
-              Text(
-                text = info.releaseNotes.take(300),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-            if (info.apkDownloadUrl != null) {
-              androidx.compose.material3.Button(
-                onClick = {
-                  scope.launch {
-                    isDownloading = true
-                    downloadProgress = 0f
-                    updateError = null
-                    val dlRes = withContext(Dispatchers.IO) {
-                      runCatching {
-                        UpdateChecker.downloadApk(
-                          context = context,
-                          downloadUrl = info.apkDownloadUrl,
-                          fileName = info.apkName ?: "SubtitleEditor-${info.versionName}.apk",
-                          onProgress = { downloadProgress = it },
-                        )
-                      }
-                    }
-                    isDownloading = false
-                    dlRes.onSuccess { apkFile ->
-                      UpdateChecker.launchApkInstaller(context, apkFile)
-                    }.onFailure {
-                      updateError = it.message ?: "Download failed"
-                    }
-                  }
-                },
-                enabled = !isDownloading,
-                modifier = Modifier.fillMaxWidth(),
-              ) {
-                Text(
-                  if (isDownloading) {
-                    "Downloading ${(downloadProgress * 100).toInt()}%..."
-                  } else {
-                    "Download & Install ${info.tagName}"
-                  },
-                )
-              }
-            }
-          } else {
-            Text(
-              text = "You are on the latest version (${info.tagName}).",
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.primary,
-            )
-          }
-        }
-
-        if (updateError != null) {
-          Text(
-            text = updateError!!,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-          )
-        }
-
-        HorizontalDivider()
-        Text("Changelog", style = MaterialTheme.typography.labelLarge)
-        APP_CHANGELOG.forEach { entry ->
-          Text(
-            text = entry.version,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-          )
-          entry.changes.forEach { item ->
-            Text(
-              text = "• $item",
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-      }
-    },
-    confirmButton = {
-      TextButton(onClick = onDismiss) { Text("OK") }
+      TextButton(onClick = onDismiss) { Text(tr("Cancel","إلغاء")) }
     },
   )
 }
@@ -504,7 +332,7 @@ fun ApplyBatchOptionParamDialog(
         modifier = Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Text("Apply to", style = MaterialTheme.typography.labelLarge)
+        Text(tr("Apply to","نطاق التطبيق"), style = MaterialTheme.typography.labelLarge)
         Row(
           verticalAlignment = Alignment.CenterVertically,
           modifier = Modifier.fillMaxWidth().clickable { scope = ToolApplyScope.ALL_LINES },
@@ -548,34 +376,34 @@ fun ApplyBatchOptionParamDialog(
         when (option) {
           BatchConvertOption.CHANGE_FRAME_RATE -> {
             HorizontalDivider()
-            OutlinedTextField(value = fromFps, onValueChange = { fromFps = it }, label = { Text("From FPS") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = toFps, onValueChange = { toFps = it }, label = { Text("To FPS") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = fromFps, onValueChange = { fromFps = it }, label = { Text(tr("From FPS","معدل الإطارات الأصلي")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = toFps, onValueChange = { toFps = it }, label = { Text(tr("To FPS","معدل الإطارات المطلوب")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
           }
           BatchConvertOption.OFFSET_TIMECODES -> {
             HorizontalDivider()
-            OutlinedTextField(value = shiftMs, onValueChange = { shiftMs = it }, label = { Text("Offset (ms, e.g. -500 or 1000)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = shiftMs, onValueChange = { shiftMs = it }, label = { Text(tr("Offset (ms, e.g. -500 or 1000)","الإزاحة بالمللي ثانية، مثل ‎-500 أو 1000")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
           }
           BatchConvertOption.ADJUST_SPEED -> {
             HorizontalDivider()
-            OutlinedTextField(value = speedPercent, onValueChange = { speedPercent = it }, label = { Text("Speed % (100 = normal)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = speedPercent, onValueChange = { speedPercent = it }, label = { Text(tr("Speed % (100 = normal)","السرعة بالنسبة المئوية (100 عادية)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
           }
           BatchConvertOption.ADJUST_DURATIONS -> {
             HorizontalDivider()
-            OutlinedTextField(value = durationDelta, onValueChange = { durationDelta = it }, label = { Text("Adjust durations by (ms)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = durationDelta, onValueChange = { durationDelta = it }, label = { Text(tr("Adjust durations by (ms)","تعديل المدة بالمللي ثانية")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
           }
           BatchConvertOption.APPLY_DURATION_LIMITS -> {
             HorizontalDivider()
-            OutlinedTextField(value = minDur, onValueChange = { minDur = it }, label = { Text("Min duration (ms)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = maxDur, onValueChange = { maxDur = it }, label = { Text("Max duration (ms)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = minDur, onValueChange = { minDur = it }, label = { Text(tr("Min duration (ms)","أقصر مدة بالمللي ثانية")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = maxDur, onValueChange = { maxDur = it }, label = { Text(tr("Max duration (ms)","أطول مدة بالمللي ثانية")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
           }
           BatchConvertOption.DELETE_LINES -> {
             HorizontalDivider()
-            OutlinedTextField(value = deleteText, onValueChange = { deleteText = it }, label = { Text("Delete lines containing (blank = empty)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = deleteText, onValueChange = { deleteText = it }, label = { Text(tr("Delete lines containing (blank = empty)","حذف الأسطر المحتوية على النص أو تركه فارغًا لحذف الفارغة")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
           }
           BatchConvertOption.CHANGE_ASS_RESOLUTION -> {
             HorizontalDivider()
-            OutlinedTextField(value = resX, onValueChange = { resX = it }, label = { Text("Width (PlayResX)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = resY, onValueChange = { resY = it }, label = { Text("Height (PlayResY)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = resX, onValueChange = { resX = it }, label = { Text(tr("Width (PlayResX)","العرض (PlayResX)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = resY, onValueChange = { resY = it }, label = { Text(tr("Height (PlayResY)","الارتفاع (PlayResY)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
           }
           BatchConvertOption.SORT_BY -> {
             HorizontalDivider()
@@ -611,10 +439,10 @@ fun ApplyBatchOptionParamDialog(
           )
           onDismiss()
         },
-      ) { Text("Apply") }
+      ) { Text(tr("Apply","تطبيق")) }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
+      TextButton(onClick = onDismiss) { Text(tr("Cancel","إلغاء")) }
     },
   )
 }
