@@ -91,58 +91,6 @@ fun ShiftTimingsDialog(
 }
 
 @Composable
-fun FindReplaceDialog(
-  onDismiss: () -> Unit,
-  onReplaceAll: (query: String, replacement: String, matchCase: Boolean) -> Unit,
-) {
-  var query by remember { mutableStateOf("") }
-  var replacement by remember { mutableStateOf("") }
-  var matchCase by remember { mutableStateOf(false) }
-
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(tr("Find & Replace","بحث واستبدال")) },
-    text = {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-          value = query,
-          onValueChange = { query = it },
-          label = { Text(tr("Find","بحث")) },
-          singleLine = true,
-          modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-          value = replacement,
-          onValueChange = { replacement = it },
-          label = { Text(tr("Replace with","استبدال بـ")) },
-          singleLine = true,
-          modifier = Modifier.fillMaxWidth(),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Checkbox(checked = matchCase, onCheckedChange = { matchCase = it })
-          Text(tr("Match case","مطابقة حالة الأحرف"))
-        }
-      }
-    },
-    confirmButton = {
-      TextButton(
-        onClick = {
-          if (query.isNotEmpty()) {
-            onReplaceAll(query, replacement, matchCase)
-          }
-          onDismiss()
-        },
-      ) {
-        Text(tr("Replace All","استبدال الكل"))
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) { Text(tr("Cancel","إلغاء")) }
-    },
-  )
-}
-
-@Composable
 fun ExportFormatDialog(
   currentFormat: SubtitleFormat,
   onDismiss: () -> Unit,

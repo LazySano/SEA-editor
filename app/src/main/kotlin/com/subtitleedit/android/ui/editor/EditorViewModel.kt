@@ -85,7 +85,7 @@ data class EditorUiState(
     }
 
   fun originalTextFor(cueIndex: Int): String? =
-    originalCues.getOrNull(cueIndex - 1)?.text
+    document.cues.getOrNull(cueIndex - 1)?.let { com.subtitleedit.android.subtitle.TextTools.sourceFor(it, originalCues) }
 }
 
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
@@ -218,6 +218,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       it.copy(
         showBuiltInVideoSubtitles = false,
         document = parsed,
+        originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
         selectedCueId = parsed.cues.firstOrNull()?.id,
         canUndo = false,
         canRedo = false,
@@ -272,6 +273,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       it.copy(
         showBuiltInVideoSubtitles = false,
         document = track.document,
+        originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
         selectedCueId = track.document.cues.firstOrNull()?.id,
         pendingMkvTracks = emptyList(),
         canUndo = false,
@@ -718,14 +720,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update { it.copy(statusMessage = tr("Fixed overlapping timestamps","صُححت التوقيتات المتداخلة")) }
   }
 
-  fun replaceAll(query: String, replacement: String, matchCase: Boolean): Int {
+  fun applyTextChanges(rows: List<SubtitleCue>) {
     val doc = _uiState.value.document
-    val (updated, count) = SubtitleOperations.replaceAll(doc.cues, query, replacement, matchCase)
-    if (count > 0) {
-      commitDocument(doc.copy(cues = updated))
+    if (rows.size == doc.cues.size && rows.indices.all { rows[it].id == doc.cues[it].id }) {
+      commitDocument(doc.copy(cues = rows))
     }
-    _uiState.update { it.copy(statusMessage = tr("Replaced $count occurrence(s)","تم الاستبدال $count مرة")) }
-    return count
   }
 
   fun updateSettings(cpsThreshold: Int, autoSeekOnTap: Boolean) {

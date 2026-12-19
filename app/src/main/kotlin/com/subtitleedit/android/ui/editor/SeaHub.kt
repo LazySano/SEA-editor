@@ -35,7 +35,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class Page { Home, Editor, Tools, Library, Settings }
-internal enum class Action { New, Open, Video, Extract, Mux, Sync, Shift, Quality, Replace, Batch, Styles, Preferences, Sample, Translate, Timing }
+internal enum class Action { New, Open, Video, Extract, Mux, Sync, Shift, Quality, Replace, Batch, Styles, Preferences, Sample, Translate, Timing, Cleanup, Review }
 internal data class Recent(val name: String, val uri: Uri)
 
 internal object Projects {
@@ -195,6 +195,7 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                 item { Tile(Icons.Default.Translate,tr("Translate","ترجمة"),tr("Original and translation","النص الأصلي والترجمة")) { action(Action.Translate) } }
                 item { Tile(Icons.Default.Timer,tr("Timing","توقيت")) { action(Action.Timing) } }
                 item { Tile(Icons.Default.FactCheck,tr("Quality review","مراجعة الجودة")) { action(Action.Quality) } }
+                item { Tile(Icons.Default.Assignment,tr("Review notes and progress","ملاحظات المراجعة والتقدّم")) { action(Action.Review) } }
                 item { Section(tr("Video and timing","الفيديو والتوقيت")) }
                 item { Tile(Icons.Default.VideoFile,tr("Load video","تحميل فيديو")) { action(Action.Video) } }
                 item { Tile(Icons.Default.Sync,tr("Visual sync","مزامنة بصرية")) { action(Action.Sync) } }
@@ -202,6 +203,7 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                 item { Section(tr("Files and text","الملفات والنصوص")) }
                 item { Tile(Icons.Default.Movie,tr("Extract MKV subtitles","استخراج الترجمة من MKV")) { action(Action.Extract) } }
                 item { Tile(Icons.Default.VideoLibrary,tr("Mux MKV","دمج مسارات MKV")) { action(Action.Mux) } }
+                item { Tile(Icons.Default.Spellcheck,tr("Arabic cleanup","تنظيف العربية"),tr("Vowels, kashida and punctuation","التشكيل والتطويل وعلامات الترقيم")) { action(Action.Cleanup) } }
                 item { Tile(Icons.Default.FindReplace,tr("Find and replace","بحث واستبدال")) { action(Action.Replace) } }
                 item { Tile(Icons.Default.Layers,tr("Batch conversion","تحويل جماعي")) { action(Action.Batch) } }
               }
@@ -211,6 +213,7 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                 items(state.document.styles) { style ->
                   Tile(Icons.Default.FormatColorText,style.name,"${style.fontName} · ${style.fontSize.toInt()}") { action(Action.Styles) }
                 }
+                item { Glossary() }
                 item { Section(tr("Local fonts","الخطوط المحلية")) }
                 item { Tile(Icons.Default.Add,tr("Import fonts","استيراد خطوط"),"TTF · OTF · TTC") { importer.launch(arrayOf("*/*")) } }
                 if (fontStatus.isNotBlank()) item { Text(fontStatus) }

@@ -234,7 +234,7 @@ fun MkvMuxDialog(
           val subTotal = trackPlans.count { it.isSubtitle }
           val subKept = trackPlans.count { it.isSubtitle && it.keep }
 
-          Text(tr("Tracks (${trackPlans.count { it.keep }}/${trackPlans.size} kept)","المسارات المحددة (${trackPlans.count { it.keep }/${trackPlans.size})"), style = MaterialTheme.typography.labelLarge)
+          Text(tr("Tracks (${trackPlans.count { it.keep }}/${trackPlans.size} kept)","المسارات المحددة (${trackPlans.count { it.keep }}/${trackPlans.size})"), style = MaterialTheme.typography.labelLarge)
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (audioTotal > 0) {
               val allAudioSelected = audioKept == audioTotal
@@ -281,7 +281,7 @@ fun MkvMuxDialog(
                   horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                   Text(
-                    text = "#${ex.trackNumber} ${ex.typeLabel} • ${ex.codecId} (${ex.language})",
+                    text = "#${ex.trackNumber} ${com.subtitleedit.android.ui.theme.localized(ex.typeLabel)} • ${ex.codecId} (${ex.language})",
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -140,6 +140,8 @@ fun SubtitleEditorScreen(
   var timing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
   var showQuality by remember { mutableStateOf(false) }
   var showShiftDialog by remember { mutableStateOf(false) }
+  var showCleanup by remember { mutableStateOf(false) }
+  var review by remember { mutableStateOf(false) }
   var showFindReplaceDialog by remember { mutableStateOf(false) }
   var showExportDialog by remember { mutableStateOf(false) }
   var showVisualSyncDialog by remember { mutableStateOf(false) }
@@ -254,6 +256,8 @@ fun SubtitleEditorScreen(
       Action.Sync -> { page = Page.Editor; showVisualSyncDialog = true }
       Action.Shift -> { page = Page.Editor; showShiftDialog = true }
       Action.Quality -> { page = Page.Editor; showQuality = true }
+      Action.Cleanup -> { page = Page.Editor; showCleanup = true }
+      Action.Review -> { page = Page.Editor; review = true }
       Action.Replace -> { page = Page.Editor; showFindReplaceDialog = true }
       Action.Batch -> onOpenBatchConvert()
       Action.Styles -> showAssStyleDialog = true
@@ -370,6 +374,10 @@ fun SubtitleEditorScreen(
                 showToolsMenu = false
                 showShiftDialog = true
               },
+            )
+            DropdownMenuItem(
+              text = { Text(tr("Notes and progress","ملاحظات المراجعة والتقدّم")) },
+              onClick = { showToolsMenu = false; review = true },
             )
             DropdownMenuItem(
               text = { Text(tr("Quality check","فحص الجودة")) },
@@ -664,12 +672,15 @@ fun SubtitleEditorScreen(
     )
   }
 
-  if (showFindReplaceDialog) {
-    FindReplaceDialog(
-      onDismiss = { showFindReplaceDialog = false },
-      onReplaceAll = { q, r, matchCase -> viewModel.replaceAll(q, r, matchCase) },
-    )
+  if (showFindReplaceDialog || showCleanup) {
+    TextChangesDialog(state.document, showCleanup, { showFindReplaceDialog = false; showCleanup = false },
+      viewModel::applyTextChanges)
   }
+
+  if (review) ReviewDialog(state, { review = false }, { id ->
+    viewModel.selectCue(id)
+    seekRequestMs = state.document.cues.firstOrNull { it.id == id }?.startTimeMs
+  }) { id, text -> viewModel.updateCueText(id, text) }
 
   if (showExportDialog) {
     ExportFormatDialog(
