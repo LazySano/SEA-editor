@@ -4,6 +4,12 @@
 
 A native Kotlin + Jetpack Compose Android subtitle editor inspired by **Subtitle Edit** and **Aegisub**.
 
+## Preview
+
+| Editor & Live Video Preview | Styles Manager | MKV Muxer (Tracks + Fonts) |
+| :---: | :---: | :---: |
+| ![Editor and Video Preview](docs/screenshots/editor-preview.png) | ![Styles Manager](docs/screenshots/styles-manager.png) | ![MKV Muxer](docs/screenshots/mkv-muxer.png) |
+
 ## Features
 - **Formats**: Open, edit, and export `.ass`, `.srt`, and `.vtt` (defaults to `.ass`).
 - **Aegisub-Style Styles Manager**: Multiple named `[V4+ Styles]` per script, per-line style assignment, and an **HSV/RGB/Hex** color picker.
