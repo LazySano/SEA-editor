@@ -233,7 +233,14 @@ fun SubtitleEditorScreen(
           viewModel.markSaved(name, pendingExportFormat)
           projectUri = uri.toString()
           Projects.record(context,name,uri)
-          state.videoUri?.let { if (Projects.rememberFile(context,it)) history.edit().putString("video:$uri",it.toString()).apply() }
+          state.videoUri?.let { v ->
+            if (Projects.rememberFile(context, v)) {
+              history.edit()
+                .putString("video:$uri", v.toString())
+                .putString("videoName:$uri", queryFileName(context, v))
+                .apply()
+            }
+          }
         }.onFailure { err ->
           val detail = err.message ?: err::class.simpleName ?: tr("I/O error","خطأ في القراءة أو الكتابة")
           snackbarHostState.showSnackbar(tr("Save failed: $detail","تعذّر الحفظ: $detail"))
@@ -246,10 +253,17 @@ fun SubtitleEditorScreen(
     contract = ActivityResultContracts.OpenDocument(),
   ) { uri ->
     if (uri != null) {
+      val name = queryFileName(context, uri) ?: tr("Video","فيديو")
       page = Page.Editor
       viewModel.setVideoUri(uri)
+      Projects.recordVideo(context, name, uri)
       projectUri?.let { project ->
-        if (Projects.rememberFile(context,uri)) history.edit().putString("video:$project",uri.toString()).apply()
+        if (Projects.rememberFile(context,uri)) {
+          history.edit()
+            .putString("video:$project",uri.toString())
+            .putString("videoName:$project", name)
+            .apply()
+        }
       }
     }
   }
@@ -261,6 +275,7 @@ fun SubtitleEditorScreen(
       val name = queryFileName(context, uri) ?: "video.mkv"
       page = Page.Editor
       projectUri = null
+      Projects.recordVideo(context, name, uri)
       viewModel.extractFromMkv(context, uri, name)
     }
   }
@@ -312,6 +327,7 @@ fun SubtitleEditorScreen(
     Box(Modifier.fillMaxSize()) {
       SeaHub(page, state, { page = it }, ::go,
         reopen = { uri -> confirmIfDirty { openText(uri, false) } },
+        reopenVideo = { uri -> Projects.rememberFile(context, uri); viewModel.setVideoUri(uri); page = Page.Editor },
         restore = { entry -> confirmIfDirty { projectUri = null; page = Page.Editor; viewModel.restoreAutosave(entry) } })
       SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp))
     }
