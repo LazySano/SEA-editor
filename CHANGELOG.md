@@ -2,6 +2,10 @@
 
 All notable changes to **Subtitle Editor for Android** (Alpha) are documented in this file.
 
+## v0.16
+- Added **SEA-editor Fork** (`LazySano/SEA-editor`) as an update source alongside **Official** (`narutojawad/subtitle-editor-for-android`).
+- Added release list in **About & Updates** so users can choose which release to download and install.
+
 ## v0.15
 - Renamed app and project to **Subtitle Editor for Android**.
 - Added in-app **Check for Updates** & **Download & Install APK** via GitHub Releases.

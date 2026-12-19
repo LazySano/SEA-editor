@@ -3,10 +3,16 @@ package com.subtitleedit.android.subtitle
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+
+enum class UpdateSource(val label: String, val repoSlug: String) {
+  OFFICIAL("Official (narutojawad)", "narutojawad/subtitle-editor-for-android"),
+  SEA_EDITOR_FORK("SEA-editor Fork (LazySano)", "LazySano/SEA-editor"),
+}
 
 data class AppReleaseInfo(
   val tagName: String,
@@ -16,10 +22,41 @@ data class AppReleaseInfo(
   val apkName: String?,
   val htmlUrl: String,
   val isNewer: Boolean,
+  val isPreRelease: Boolean = false,
 )
 
 object UpdateChecker {
   const val DEFAULT_GITHUB_REPO = "narutojawad/subtitle-editor-for-android"
+
+  fun fetchReleases(
+    currentVersion: String,
+    repoSlug: String = DEFAULT_GITHUB_REPO,
+  ): List<AppReleaseInfo> {
+    val apiUrl = "https://api.github.com/repos/$repoSlug/releases?per_page=10"
+    val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+      requestMethod = "GET"
+      connectTimeout = 10_000
+      readTimeout = 10_000
+      setRequestProperty("Accept", "application/vnd.github+json")
+      setRequestProperty("User-Agent", "SubtitleEditorForAndroid/$currentVersion")
+    }
+
+    val code = conn.responseCode
+    if (code == 404) {
+      error("Repository or releases not found on github.com/$repoSlug")
+    }
+    if (code !in 200..299) {
+      error("GitHub API error ($code)")
+    }
+
+    val body = conn.inputStream.bufferedReader().use { it.readText() }
+    val array = JSONArray(body)
+    val results = mutableListOf<AppReleaseInfo>()
+    for (i in 0 until array.length()) {
+      results.add(parseReleaseJson(array.getJSONObject(i), currentVersion, repoSlug))
+    }
+    return results
+  }
 
   fun checkLatestRelease(
     currentVersion: String,
@@ -43,11 +80,19 @@ object UpdateChecker {
     }
 
     val body = conn.inputStream.bufferedReader().use { it.readText() }
-    val json = JSONObject(body)
+    return parseReleaseJson(JSONObject(body), currentVersion, repoSlug)
+  }
+
+  private fun parseReleaseJson(
+    json: JSONObject,
+    currentVersion: String,
+    repoSlug: String,
+  ): AppReleaseInfo {
     val tag = json.optString("tag_name", "0.0")
     val cleanVersion = tag.trimStart('v', 'V')
     val notes = json.optString("body", "")
     val htmlUrl = json.optString("html_url", "https://github.com/$repoSlug/releases")
+    val isPre = json.optBoolean("prerelease", false)
 
     var apkUrl: String? = null
     var apkName: String? = null
@@ -72,6 +117,7 @@ object UpdateChecker {
       apkName = apkName,
       htmlUrl = htmlUrl,
       isNewer = isNewerVersion(cleanVersion, currentVersion),
+      isPreRelease = isPre,
     )
   }
 

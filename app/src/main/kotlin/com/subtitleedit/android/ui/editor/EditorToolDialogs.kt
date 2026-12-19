@@ -50,6 +50,7 @@ import com.subtitleedit.android.subtitle.BatchSortBy
 import com.subtitleedit.android.subtitle.FontManager
 import com.subtitleedit.android.subtitle.TimeUtils
 import com.subtitleedit.android.subtitle.UpdateChecker
+import com.subtitleedit.android.subtitle.UpdateSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -304,6 +305,7 @@ private data class ChangelogEntry(
 )
 
 private val APP_CHANGELOG = listOf(
+  ChangelogEntry("v0.16", listOf("Added LazySano/SEA-editor fork to updater + ability to choose which release to install")),
   ChangelogEntry("v0.15", listOf("Added in-app Check for Updates & Download Latest APK via GitHub Releases")),
   ChangelogEntry("v0.14", listOf(
     "Renamed app to Subtitle Editor for Android",
@@ -331,10 +333,13 @@ fun AboutDialog(
 ) {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
+  var selectedSource by remember { mutableStateOf(UpdateSource.OFFICIAL) }
   var isChecking by remember { mutableStateOf(false) }
   var isDownloading by remember { mutableStateOf(false) }
+  var downloadingTag by remember { mutableStateOf<String?>(null) }
   var downloadProgress by remember { mutableStateOf(0f) }
-  var releaseInfo by remember { mutableStateOf<AppReleaseInfo?>(null) }
+  var releases by remember { mutableStateOf<List<AppReleaseInfo>>(emptyList()) }
+  var hasChecked by remember { mutableStateOf(false) }
   var updateError by remember { mutableStateOf<String?>(null) }
 
   AlertDialog(
@@ -360,16 +365,53 @@ fun AboutDialog(
           color = MaterialTheme.colorScheme.error,
         )
 
+        HorizontalDivider()
+        Text("Update Source", style = MaterialTheme.typography.labelLarge)
+        UpdateSource.entries.forEach { source ->
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+              .fillMaxWidth()
+              .clickable(enabled = !isChecking && !isDownloading) {
+                selectedSource = source
+                releases = emptyList()
+                hasChecked = false
+                updateError = null
+              },
+          ) {
+            androidx.compose.material3.RadioButton(
+              selected = selectedSource == source,
+              onClick = {
+                selectedSource = source
+                releases = emptyList()
+                hasChecked = false
+                updateError = null
+              },
+              enabled = !isChecking && !isDownloading,
+            )
+            Column {
+              Text(source.label, style = MaterialTheme.typography.bodyMedium)
+              Text(
+                text = source.repoSlug,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+        }
+
         OutlinedButton(
           onClick = {
             scope.launch {
               isChecking = true
+              hasChecked = false
               updateError = null
               val res = withContext(Dispatchers.IO) {
-                runCatching { UpdateChecker.checkLatestRelease(versionName) }
+                runCatching { UpdateChecker.fetchReleases(versionName, selectedSource.repoSlug) }
               }
               isChecking = false
-              res.onSuccess { releaseInfo = it }
+              hasChecked = true
+              res.onSuccess { releases = it }
                 .onFailure { updateError = it.message ?: "Update check failed" }
             }
           },
@@ -379,64 +421,93 @@ fun AboutDialog(
           Text(if (isChecking) "Checking GitHub..." else "Check for Updates")
         }
 
-        val info = releaseInfo
-        if (info != null) {
-          if (info.isNewer) {
-            Text(
-              text = "Update available: ${info.tagName}",
-              style = MaterialTheme.typography.labelLarge,
-              color = MaterialTheme.colorScheme.primary,
-            )
-            if (info.releaseNotes.isNotBlank()) {
-              Text(
-                text = info.releaseNotes.take(300),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-            if (info.apkDownloadUrl != null) {
-              androidx.compose.material3.Button(
-                onClick = {
-                  scope.launch {
-                    isDownloading = true
-                    downloadProgress = 0f
-                    updateError = null
-                    val dlRes = withContext(Dispatchers.IO) {
-                      runCatching {
-                        UpdateChecker.downloadApk(
-                          context = context,
-                          downloadUrl = info.apkDownloadUrl,
-                          fileName = info.apkName ?: "SubtitleEditor-${info.versionName}.apk",
-                          onProgress = { downloadProgress = it },
-                        )
-                      }
-                    }
-                    isDownloading = false
-                    dlRes.onSuccess { apkFile ->
-                      UpdateChecker.launchApkInstaller(context, apkFile)
-                    }.onFailure {
-                      updateError = it.message ?: "Download failed"
-                    }
-                  }
-                },
-                enabled = !isDownloading,
+        if (hasChecked && releases.isEmpty() && updateError == null) {
+          Text(
+            text = "No releases found on ${selectedSource.repoSlug}.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+
+        releases.forEach { info ->
+          androidx.compose.material3.Card(
+            colors = androidx.compose.material3.CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Column(
+              modifier = Modifier.padding(10.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
               ) {
                 Text(
-                  if (isDownloading) {
-                    "Downloading ${(downloadProgress * 100).toInt()}%..."
-                  } else {
-                    "Download & Install ${info.tagName}"
+                  text = buildString {
+                    append(info.tagName)
+                    if (info.isNewer) append(" • Newer")
+                    if (info.isPreRelease) append(" • Pre-release")
                   },
+                  style = MaterialTheme.typography.labelLarge,
+                  color = if (info.isNewer) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
+              }
+              if (info.releaseNotes.isNotBlank()) {
+                Text(
+                  text = info.releaseNotes.take(180),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+              if (info.apkDownloadUrl != null) {
+                androidx.compose.material3.Button(
+                  onClick = {
+                    scope.launch {
+                      isDownloading = true
+                      downloadingTag = info.tagName
+                      downloadProgress = 0f
+                      updateError = null
+                      val dlRes = withContext(Dispatchers.IO) {
+                        runCatching {
+                          UpdateChecker.downloadApk(
+                            context = context,
+                            downloadUrl = info.apkDownloadUrl,
+                            fileName = info.apkName ?: "SubtitleEditor-${info.versionName}.apk",
+                            onProgress = { downloadProgress = it },
+                          )
+                        }
+                      }
+                      isDownloading = false
+                      downloadingTag = null
+                      dlRes.onSuccess { apkFile ->
+                        UpdateChecker.launchApkInstaller(context, apkFile)
+                      }.onFailure {
+                        updateError = it.message ?: "Download failed"
+                      }
+                    }
+                  },
+                  enabled = !isDownloading,
+                  modifier = Modifier.fillMaxWidth(),
+                ) {
+                  Text(
+                    if (isDownloading && downloadingTag == info.tagName) {
+                      "Downloading ${(downloadProgress * 100).toInt()}%..."
+                    } else {
+                      "Download & Install ${info.tagName}"
+                    },
+                  )
+                }
+              } else {
+                Text(
+                  text = "No APK attached to this release",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
               }
             }
-          } else {
-            Text(
-              text = "You are on the latest version (${info.tagName}).",
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.primary,
-            )
           }
         }
 
