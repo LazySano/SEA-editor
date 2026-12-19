@@ -16,14 +16,18 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun QualityDialog(doc: SubtitleDocument, cps: Int, close: () -> Unit, select: (SubtitleCue) -> Unit) {
-  val findings by produceState<List<Finding>?>(null, doc, cps) {
-    value = withContext(Dispatchers.Default) { QualityCheck.inspect(doc, cps) }
+  var dialogue by remember { mutableStateOf(false) }
+  var extra by remember { mutableStateOf(false) }
+  val findings by produceState<List<Finding>?>(null, doc, cps, dialogue, extra) {
+    value = withContext(Dispatchers.Default) { QualityCheck.inspect(doc, cps, dialogueOnly = dialogue, extraChecks = extra) }
   }
   AlertDialog(onDismissRequest = close, title = { Text(tr("Quality check","فحص الجودة")) },
     text = {
       val rows = findings
       if (rows == null) LinearProgressIndicator()
       else Column {
+        FilterChip(selected = dialogue, onClick = { dialogue = !dialogue }, label = { Text(tr("Skip ASS effects","تجاهل مؤثرات ASS")) })
+        FilterChip(selected = extra, onClick = { extra = !extra }, label = { Text(tr("Duration, gaps and spacing","المدد والفواصل والمسافات")) })
         Text(tr("Flagged lines  ${rows.size} / ${doc.cues.size}","أسطر تحتاج للمراجعة  ${rows.size} / ${doc.cues.size}"))
         LazyColumn(Modifier.heightIn(max = 400.dp)) {
           items(rows) { row ->

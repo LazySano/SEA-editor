@@ -219,6 +219,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         showBuiltInVideoSubtitles = false,
         document = parsed,
         originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
+        searchQuery = "", checkedCueIds = emptySet(), isMultiSelectMode = false, lastAutosaveName = null,
         selectedCueId = parsed.cues.firstOrNull()?.id,
         canUndo = false,
         canRedo = false,
@@ -274,6 +275,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         showBuiltInVideoSubtitles = false,
         document = track.document,
         originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
+        searchQuery = "", checkedCueIds = emptySet(), isMultiSelectMode = false, lastAutosaveName = null,
         selectedCueId = track.document.cues.firstOrNull()?.id,
         pendingMkvTracks = emptyList(),
         canUndo = false,
@@ -377,10 +379,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update {
       it.copy(
         document = doc,
+        originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
+        searchQuery = "", checkedCueIds = emptySet(), isMultiSelectMode = false, lastAutosaveName = null,
         selectedCueId = cue.id,
         canUndo = false,
         canRedo = false,
-        statusMessage = tr("Created new subtitle file","تم إنشاء ملف ترجمة"),
+        statusMessage = null,
       )
     }
   }
@@ -392,6 +396,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update {
       it.copy(
         document = sample,
+        originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
+        searchQuery = "", checkedCueIds = emptySet(), isMultiSelectMode = false, lastAutosaveName = null,
         selectedCueId = sample.cues.firstOrNull()?.id,
         canUndo = false,
         canRedo = false,

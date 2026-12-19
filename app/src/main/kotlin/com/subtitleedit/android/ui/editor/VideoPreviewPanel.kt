@@ -76,6 +76,7 @@ fun VideoPreviewPanel(
   positionMs: Long,
   timing: Boolean,
   toggleTiming: () -> Unit,
+  setPosition: (Long, String) -> Unit,
   videoUri: Uri?,
   selectedCue: SubtitleCue?,
   showBuiltInSubtitles: Boolean,
@@ -134,6 +135,9 @@ fun VideoPreviewPanel(
   var repeatLine by remember(videoUri) { mutableStateOf(false) }
   var rangeStart by remember { mutableStateOf(0L) }
   var videoSize by remember(videoUri) { mutableStateOf(player.videoSize) }
+  val canPosition = document.format == SubtitleFormat.ASS && selectedCue != null &&
+    !showBuiltInSubtitles && !selectedCue.text.contains("\\move", ignoreCase = true)
+  var placing by remember(videoUri, selectedCue?.id, canPosition) { mutableStateOf(false) }
   var tracks by remember(videoUri) { mutableStateOf<List<MkvSubtitleTrack>?>(null) }
   var trackIndex by remember(videoUri) { mutableStateOf(0) }
   var menuOpen by remember(videoUri) { mutableStateOf(false) }
@@ -217,6 +221,14 @@ fun VideoPreviewPanel(
         if (selectedCue != null) TextButton(onClick = toggleTiming) {
           Text(if (timing) tr("Edit text","تحرير النص") else tr("Waveform","الموجة الصوتية"))
         }
+        if (canPosition && selectedCue != null) TextButton(onClick = {
+          placing = !placing
+          if (placing) {
+            player.pause()
+            playRangeEndMs = null
+            player.seekTo(selectedCue.startTimeMs)
+          }
+        }) { Text(if (placing) tr("Cancel placement","إلغاء التموضع") else tr("Position","موضع النص")) }
         Text("libass", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         if (useEmbedded && tracks == null) Text(tr("  Reading MKV tracks…","  جارٍ فحص المسارات…"))
         if (useEmbedded && tracks?.isEmpty() == true) {
@@ -271,6 +283,13 @@ fun VideoPreviewPanel(
           androidx.compose.runtime.key(embedded?.trackNumber, videoUri) {
             NativePreview(target, positionMs, w.toInt(), h.toInt(), videoSize.width,
               videoSize.height, Modifier.align(Alignment.Center).size(with(density) { w.toDp() }, with(density) { h.toDp() }))
+          }
+        }
+        if (placing && selectedCue != null && w >= 1 && h >= 1) {
+          PositionLayer(Modifier.align(Alignment.Center).size(with(density) { w.toDp() }, with(density) { h.toDp() }),
+            document.styleFor(selectedCue.styleName)) { x, y ->
+            setPosition(selectedCue.id, positionTag(selectedCue.text,x,y))
+            placing = false
           }
         }
       }

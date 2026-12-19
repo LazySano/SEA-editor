@@ -21,6 +21,27 @@ class SeaNavigationTest {
     ParcelFileDescriptor.AutoCloseInputStream(io[0]).use { it.readBytes() }
   }
 
+  @Test fun waveformTracksSilenceAndTone() {
+    val context = ui.activity.applicationContext
+    val file = java.io.File(context.cacheDir,"test-tone.wav")
+    val pcm = java.nio.ByteBuffer.allocate(44+32000).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    pcm.put("RIFF".toByteArray()).putInt(32036).put("WAVEfmt ".toByteArray())
+      .putInt(16).putShort(1).putShort(1).putInt(16000).putInt(32000).putShort(2).putShort(16)
+      .put("data".toByteArray()).putInt(32000)
+    repeat(16000) { n ->
+      val sample = if (n < 8000) 0 else (16000 * Math.sin(2 * Math.PI * 440 * n / 16000)).toInt()
+      pcm.putShort(sample.toShort())
+    }
+    try {
+      file.writeBytes(pcm.array())
+      val peaks = kotlinx.coroutines.runBlocking {
+        com.subtitleedit.android.ui.editor.audioPeaks(context,android.net.Uri.fromFile(file),0,1000)
+      }
+      org.junit.Assert.assertTrue(peaks.take(200).all { it < 0.01f })
+      org.junit.Assert.assertTrue(peaks.takeLast(160).any { it > 0.25f })
+    } finally { file.delete() }
+  }
+
   @Test fun dragTimingEdgesAndMoveCue() {
     fun slide(delta: Long, mode: Int) = com.subtitleedit.android.ui.editor.slideInterval(1000L, 2000L, delta, mode, 4000L)
     org.junit.Assert.assertEquals(1200L to 2000L, slide(200L,-1))

@@ -47,10 +47,16 @@ internal object Projects {
     }
   }.getOrDefault(emptyList())
 
+  fun pinKey(uri: Uri) = "pin:$uri"
+  fun rememberFile(context: Context, uri: Uri): Boolean = runCatching {
+    context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+  }.isSuccess
+
   fun record(context: Context, name: String, uri: Uri) {
+    if (!rememberFile(context,uri)) return
     val all = listOf(Recent(name, uri)) + recent(context).filterNot { it.uri == uri }
     val rows = JSONArray()
-    all.take(12).forEach { rows.put(JSONObject().put("title", it.name).put("uri", it.uri.toString())) }
+    all.filterIndexed { i, item -> i < 12 || context.getSharedPreferences("sea",0).getBoolean(pinKey(item.uri),false) }.forEach { rows.put(JSONObject().put("title", it.name).put("uri", it.uri.toString())) }
     context.getSharedPreferences("sea", 0).edit().putString("recent", rows.toString()).apply()
   }
 }
@@ -101,14 +107,15 @@ private fun Hero(state: EditorUiState, open: () -> Unit) {
       Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Icon(Icons.Default.Subtitles, null, tint = Color(0xFF9AF5E1))
-          Text(tr("Continue editing","متابعة التحرير"), style = MaterialTheme.typography.labelLarge)
+          Text(if (total == 0) tr("New project","مشروع جديد") else tr("Continue editing","متابعة التحرير"), style = MaterialTheme.typography.labelLarge)
           Spacer(Modifier.weight(1f))
           Text(doc.format.name, color = Color(0xFFAEF8E9), fontWeight = FontWeight.Bold)
         }
-        Text(doc.fileName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+        Text(if (total == 0) tr("Start a subtitle file","أنشئ ملف ترجمة") else doc.fileName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
           maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(tr("$done of $total lines contain text","$done من $total سطرًا تحتوي على نص"), style = MaterialTheme.typography.bodyMedium)
-        LinearProgressIndicator(progress = { if (total == 0) 0f else done.toFloat()/total },
+        if (total == 0) Text("ASS   •   SRT   •   VTT", color = Color(0xFF9AF5E1))
+        else Text(tr("$done of $total lines contain text","$done من $total سطرًا تحتوي على نص"), style = MaterialTheme.typography.bodyMedium)
+        if (total > 0) LinearProgressIndicator(progress = { done.toFloat()/total },
           modifier = Modifier.fillMaxWidth().height(7.dp), color = Color(0xFF8DF6D9), trackColor = Color.White.copy(alpha = 0.2f))
       }
     }
@@ -123,7 +130,9 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val colors = MaterialTheme.colorScheme
-  val recents = remember(page) { Projects.recent(context) }
+  val preferences = remember(context) { context.getSharedPreferences("sea",0) }
+  var pinRevision by remember { mutableIntStateOf(0) }
+  val recents = remember(page,pinRevision) { Projects.recent(context).sortedByDescending { preferences.getBoolean(Projects.pinKey(it.uri),false) } }
   var fonts by remember { mutableStateOf<List<AppFontEntry>>(emptyList()) }
   var saves by remember { mutableStateOf<List<AutosaveEntry>>(emptyList()) }
   var fontStatus by remember { mutableStateOf("") }
@@ -170,7 +179,7 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
             }
             when (page) {
               Page.Home -> {
-                item { Hero(state) { navigate(Page.Editor) } }
+                item { Hero(state) { if (state.document.cues.isEmpty()) action(Action.New) else navigate(Page.Editor) } }
                 item {
                   Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button({ action(Action.New) }, Modifier.weight(1f).heightIn(min = 56.dp)) {
@@ -184,7 +193,23 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                 item { Tile(Icons.Default.Movie, tr("Open an MKV track","فتح مسار من MKV"),tr("Extract subtitles for editing","استخرج الترجمة لتحريرها")) { action(Action.Extract) } }
                 item { Section(tr("Recent projects","المشاريع الأخيرة")) }
                 if (recents.isEmpty()) item { Tile(Icons.Default.Description,tr("Try a sample","جرّب ملفًا نموذجيًا"),tr("Explore the editor","تعرّف على أدوات التحرير")) { action(Action.Sample) } }
-                items(recents) { recent -> Tile(Icons.Default.Description,recent.name) { reopen(recent.uri) } }
+                items(recents, key = { it.uri.toString() }) { recent ->
+                  val pin = Projects.pinKey(recent.uri)
+                  val pinned = preferences.getBoolean(pin,false)
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                      Tile(Icons.Default.Description,recent.name) { reopen(recent.uri) }
+                    }
+                    IconButton(onClick = {
+                      preferences.edit().putBoolean(pin,!pinned).apply()
+                      pinRevision++
+                    }) {
+                      Icon(if (pinned) Icons.Default.Star else Icons.Default.StarBorder,
+                        if (pinned) tr("Unpin","إلغاء التثبيت") else tr("Pin","تثبيت"),
+                        tint = if (pinned) colors.primary else colors.onSurfaceVariant)
+                    }
+                  }
+                }
                 if (saves.isNotEmpty()) item { Section(tr("Autosaved copies","نسخ الحفظ التلقائي")) }
                 items(saves.take(6)) { backup ->
                   Tile(Icons.Default.Restore,backup.fileName,java.text.DateFormat.getDateTimeInstance().format(java.util.Date(backup.lastModifiedMs))) { restore(backup) }
@@ -273,7 +298,7 @@ private fun SettingsContent(preferences: () -> Unit) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
       Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Icon(Icons.Default.Waves,null, Modifier.size(46.dp))
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.subtitleedit.android.R.drawable.ic_launcher_foreground), null, Modifier.size(62.dp).background(Color(0xFF073D62),MaterialTheme.shapes.medium))
         Column {
           Text("SEA Editor", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
           Text("v$version · ${BuildConfig.VERSION_CODE}", style = MaterialTheme.typography.bodyMedium)

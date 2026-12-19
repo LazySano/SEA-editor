@@ -4,6 +4,7 @@ import com.subtitleedit.android.ui.theme.tr
 
 import com.subtitleedit.android.subtitle.SubtitleInput
 import android.content.Context
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -155,6 +156,25 @@ fun SubtitleEditorScreen(
   var pendingExportFormat by remember { mutableStateOf(SubtitleFormat.SRT) }
   var seekRequestMs by remember { mutableStateOf<Long?>(null) }
 
+  val history = remember(context) { context.getSharedPreferences("sea",0) }
+  var projectUri by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+  val latestState = androidx.compose.runtime.key(projectUri, page) { androidx.compose.runtime.rememberUpdatedState(state) }
+  androidx.compose.runtime.DisposableEffect(page,projectUri) {
+    val project = projectUri
+    onDispose {
+      if (project != null && page == Page.Editor) {
+        val current = latestState.value
+        history.edit().putInt("line:$project", current.selectedCue?.index ?: 1)
+          .putLong("position:$project", current.playbackPositionMs).apply()
+      }
+    }
+  }
+  LaunchedEffect(page, state.selectedCueId) {
+    if (page == Page.Editor && state.selectedCueId != null) {
+      val i = state.filteredCues.indexOfFirst { it.id == state.selectedCueId }
+      if (i >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == i }) listState.scrollToItem(i)
+    }
+  }
   fun openText(uri: Uri?, original: Boolean) {
     if (uri == null) return
     uiScope.launch {
@@ -166,12 +186,20 @@ fun SubtitleEditorScreen(
           file to content
         }
         if (original) viewModel.loadOriginalForTranslation(text, name) else {
+          val project = uri.toString()
+          val resume = history.getInt("line:$project", 1)
           viewModel.loadDocument(text, name)
-          page = Page.Editor
-          runCatching {
-            context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            Projects.record(context, name, uri)
+          projectUri = project
+          viewModel.uiState.value.document.cues.getOrNull(resume - 1)?.let { viewModel.selectCue(it.id) }
+          history.getString("video:$project", null)?.let { value ->
+            val video = Uri.parse(value)
+            if (context.contentResolver.persistedUriPermissions.any { it.uri == video && it.isReadPermission }) {
+              viewModel.setVideoUri(video)
+              seekRequestMs = history.getLong("position:$project",0L)
+            }
           }
+          page = Page.Editor
+          Projects.record(context,name,uri)
         }
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
@@ -203,6 +231,9 @@ fun SubtitleEditorScreen(
         }
         result.onSuccess { name ->
           viewModel.markSaved(name, pendingExportFormat)
+          projectUri = uri.toString()
+          Projects.record(context,name,uri)
+          state.videoUri?.let { if (Projects.rememberFile(context,it)) history.edit().putString("video:$uri",it.toString()).apply() }
         }.onFailure { err ->
           val detail = err.message ?: err::class.simpleName ?: tr("I/O error","خطأ في القراءة أو الكتابة")
           snackbarHostState.showSnackbar(tr("Save failed: $detail","تعذّر الحفظ: $detail"))
@@ -217,6 +248,9 @@ fun SubtitleEditorScreen(
     if (uri != null) {
       page = Page.Editor
       viewModel.setVideoUri(uri)
+      projectUri?.let { project ->
+        if (Projects.rememberFile(context,uri)) history.edit().putString("video:$project",uri.toString()).apply()
+      }
     }
   }
 
@@ -226,6 +260,7 @@ fun SubtitleEditorScreen(
     if (uri != null) {
       val name = queryFileName(context, uri) ?: "video.mkv"
       page = Page.Editor
+      projectUri = null
       viewModel.extractFromMkv(context, uri, name)
     }
   }
@@ -248,7 +283,7 @@ fun SubtitleEditorScreen(
 
   fun go(action: Action) {
     when (action) {
-      Action.New -> confirmIfDirty { viewModel.newEmptyDocument(); page = Page.Editor }
+      Action.New -> confirmIfDirty { projectUri = null; viewModel.newEmptyDocument(); page = Page.Editor }
       Action.Open -> confirmIfDirty { openSubtitleLauncher.launch(SubtitleInput.types) }
       Action.Video -> pickVideoLauncher.launch(arrayOf("video/*"))
       Action.Extract -> confirmIfDirty { extractMkvLauncher.launch(arrayOf("*/*")) }
@@ -262,7 +297,7 @@ fun SubtitleEditorScreen(
       Action.Batch -> onOpenBatchConvert()
       Action.Styles -> showAssStyleDialog = true
       Action.Preferences -> showSettingsDialog = true
-      Action.Sample -> confirmIfDirty { viewModel.loadSampleDocument(); page = Page.Editor }
+      Action.Sample -> confirmIfDirty { projectUri = null; viewModel.loadSampleDocument(); page = Page.Editor }
       Action.Translate -> { timing = false; if (!state.isTranslationMode) viewModel.toggleTranslationMode(); page = Page.Editor }
       Action.Timing -> {
         timing = true
@@ -277,7 +312,7 @@ fun SubtitleEditorScreen(
     Box(Modifier.fillMaxSize()) {
       SeaHub(page, state, { page = it }, ::go,
         reopen = { uri -> confirmIfDirty { openText(uri, false) } },
-        restore = { entry -> confirmIfDirty { page = Page.Editor; viewModel.restoreAutosave(entry) } })
+        restore = { entry -> confirmIfDirty { projectUri = null; page = Page.Editor; viewModel.restoreAutosave(entry) } })
       SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp))
     }
   } else Scaffold(
@@ -298,9 +333,6 @@ fun SubtitleEditorScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
-              Badge(containerColor = MaterialTheme.colorScheme.secondaryContainer) {
-                Text(state.document.format.name, maxLines = 1)
-              }
               if (state.isTranslationMode) {
                 Badge(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
                   Text(tr("TRANS","ترجمة"))
@@ -309,7 +341,7 @@ fun SubtitleEditorScreen(
             }
             Text(
               text = buildString {
-                append(tr("${state.document.cues.size} cues • ${state.encoding.label}","${state.document.cues.size} سطرًا • ${state.encoding.label}"))
+                append(state.document.format.name + "  ·  " + state.document.cues.size + tr(" lines"," سطرًا"))
                 if (state.lastAutosaveName != null) append(tr(" • Autosaved"," • حُفظ تلقائيًا"))
               },
               style = MaterialTheme.typography.labelSmall,
@@ -404,7 +436,7 @@ fun SubtitleEditorScreen(
               text = { Text(tr("Load Sample Subtitles","تحميل ملف نموذجي")) },
               onClick = {
                 showToolsMenu = false
-                confirmIfDirty { viewModel.loadSampleDocument() }
+                go(Action.Sample)
               },
             )
             DropdownMenuItem(
@@ -438,7 +470,7 @@ fun SubtitleEditorScreen(
         currentEncoding = state.encoding,
         isTranslationMode = state.isTranslationMode,
         isRtlMode = state.isRtlMode,
-        onNew = { confirmIfDirty { viewModel.newEmptyDocument() } },
+        onNew = { go(Action.New) },
         onOpen = { confirmIfDirty { openSubtitleLauncher.launch(SubtitleInput.types) } },
         onSave = {
           pendingExportFormat = state.document.format
@@ -526,6 +558,7 @@ fun SubtitleEditorScreen(
           positionMs = state.playbackPositionMs,
           timing = timing,
           toggleTiming = { timing = !timing },
+          setPosition = viewModel::updateCueText,
           videoUri = state.videoUri,
           selectedCue = state.selectedCue,
           showBuiltInSubtitles = state.showBuiltInVideoSubtitles,
@@ -733,7 +766,7 @@ fun SubtitleEditorScreen(
         viewModel.setAutosaveEnabled(autosave)
       },
       onPickAutosaveFolder = { uri -> viewModel.setAutosaveFolder(uri) },
-      onRestoreAutosave = { entry -> confirmIfDirty { viewModel.restoreAutosave(entry) } },
+      onRestoreAutosave = { entry -> confirmIfDirty { projectUri = null; page = Page.Editor; viewModel.restoreAutosave(entry) } },
     )
   }
 
@@ -1026,7 +1059,7 @@ private fun SubtitleCueCard(
           )
         }
         Text(
-          text = "#${cue.index} [${cue.styleName}] ${TimeUtils.formatSrt(cue.startTimeMs)} → ${TimeUtils.formatSrt(cue.endTimeMs)}",
+          text = "\u2066#${cue.index}   ${cue.styleName}\u2069",
           style = MaterialTheme.typography.labelSmall,
           fontFamily = FontFamily.Monospace,
           fontWeight = FontWeight.SemiBold,
@@ -1035,7 +1068,8 @@ private fun SubtitleCueCard(
           modifier = Modifier.weight(1f).padding(end = 6.dp),
         )
         Text(
-          text = "${String.format("%.1f", cue.durationMs / 1000.0)}s • ${cue.charsPerSecond} CPS",
+          text = String.format(java.util.Locale.US, "%.2f", cue.durationMs / 1000.0) +
+            tr("s · "," ث · ") + cue.charsPerSecond + tr(" CPS"," حرف/ث"),
           style = MaterialTheme.typography.labelSmall,
           maxLines = 1,
           softWrap = false,
@@ -1046,6 +1080,13 @@ private fun SubtitleCueCard(
           },
         )
       }
+      Text(
+        text = "\u2066${TimeUtils.formatSrt(cue.startTimeMs)}  →  ${TimeUtils.formatSrt(cue.endTimeMs)}\u2069",
+        style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
+        fontFamily = FontFamily.Monospace,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+      )
       if (originalText != null) {
         Spacer(Modifier.height(4.dp))
         Text(
@@ -1130,9 +1171,9 @@ private fun CueEditorBar(
             OutlinedButton(
               onClick = { showStyleMenu = true },
               contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-              modifier = Modifier.height(28.dp),
+              modifier = Modifier.height(36.dp),
             ) {
-              Text(cue.styleName, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+              Text(cue.styleName, modifier = Modifier.widthIn(max = 82.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             DropdownMenu(expanded = showStyleMenu, onDismissRequest = { showStyleMenu = false }) {
               availableStyles.forEach { st ->
@@ -1263,16 +1304,16 @@ private fun TimingNudgeControl(
     TextButton(
       onClick = onMinus,
       contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-      modifier = Modifier.height(28.dp),
+      modifier = Modifier.height(36.dp),
     ) {
-      Text("-0.1", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+      Text("\u2066−0.1\u2069", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
     }
     TextButton(
       onClick = onPlus,
       contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-      modifier = Modifier.height(28.dp),
+      modifier = Modifier.height(36.dp),
     ) {
-      Text("+0.1", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+      Text("\u2066+0.1\u2069", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
     }
   }
 }

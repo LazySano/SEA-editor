@@ -53,7 +53,7 @@ internal suspend fun audioPeaks(context: Context, uri: Uri, startMs: Long, spanM
         idle = 0
         try {
           if (info.size > 0) {
-            val output = codec.getOutputFormat(out)
+            val output = codec.outputFormat
             val channels = output.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             val rate = output.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             val encoding = if (output.containsKey(MediaFormat.KEY_PCM_ENCODING))
@@ -81,5 +81,27 @@ internal suspend fun audioPeaks(context: Context, uri: Uri, startMs: Long, spanM
       check(samples > 0)
       return peaks
     } finally { codec.release() }
+  } finally { extractor.release() }
+}
+
+internal suspend fun syncFrames(context: Context, uri: Uri, leftMs: Long, spanMs: Long): List<Long> {
+  val extractor = MediaExtractor()
+  try {
+    extractor.setDataSource(context, uri, emptyMap())
+    val video = (0 until extractor.trackCount).first {
+      extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
+    }
+    extractor.selectTrack(video)
+    val result = mutableListOf<Long>()
+    var next = leftMs * 1000
+    while (result.size < 64) {
+      currentCoroutineContext().ensureActive()
+      extractor.seekTo(next, MediaExtractor.SEEK_TO_NEXT_SYNC)
+      val pts = extractor.sampleTime
+      if (pts < next || pts > (leftMs + spanMs) * 1000L) break
+      if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) result.add(pts/1000)
+      next = pts + 1000
+    }
+    return result
   } finally { extractor.release() }
 }

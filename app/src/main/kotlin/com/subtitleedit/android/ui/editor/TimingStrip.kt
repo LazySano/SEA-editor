@@ -47,6 +47,13 @@ internal fun TimingStrip(uri: Uri, cue: SubtitleCue, position: Long, seek: (Long
   var draft by remember(cue.id, start, end) { mutableStateOf<Pair<Long,Long>?>(null) }
   val from = draft?.first ?: start
   val until = draft?.second ?: end
+  var frames by remember(uri,left,span) { mutableStateOf(emptyList<Long>()) }
+  LaunchedEffect(uri,left,span) {
+    delay(320)
+    try { frames = withContext(Dispatchers.IO) { syncFrames(ctx, uri, left, span) } }
+    catch (e: CancellationException) { throw e }
+    catch (e: Exception) { frames = emptyList() }
+  }
   var peaks by remember(uri,left,span) { mutableStateOf<FloatArray?>(null) }
   var error by remember(uri,left,span) { mutableStateOf(false) }
   LaunchedEffect(uri,left,span) {
@@ -116,6 +123,9 @@ internal fun TimingStrip(uri: Uri, cue: SubtitleCue, position: Long, seek: (Long
           val px = size.width*i/samples.size
           val dy = level/gain * mid
           drawLine(colors.primary, Offset(px,mid-dy),Offset(px,mid+dy), max(1f,size.width/samples.size*0.8f))
+        }
+        frames.forEach { ms ->
+          drawLine(colors.tertiary, Offset(x(ms),0f),Offset(x(ms),12.dp.toPx()),3.dp.toPx())
         }
         for (p in listOf(x(from),x(until))) {
           drawLine(colors.secondary,Offset(p,0f),Offset(p,size.height),3.dp.toPx())

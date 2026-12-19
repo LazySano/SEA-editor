@@ -47,6 +47,12 @@ fun localized(label: String): String = if (!SeaPreferences.arabic) label else wh
   "Other" -> "أخرى"
   "Unexpected EOF" -> "نهاية الملف غير متوقعة"
   "Oversized MKV element" -> "عنصر MKV كبير جدًا"
+  "Short duration" -> "مدة قصيرة"
+  "Long duration" -> "مدة طويلة"
+  "Short gap" -> "فاصل قصير"
+  "Spacing" -> "مسافات زائدة"
+  "Unbalanced braces" -> "أقواس غير متطابقة"
+  "More than two lines" -> "أكثر من سطرين"
   else -> when {
     label.startsWith("Over ") && label.endsWith(" CPS") -> "تجاوز سرعة القراءة " + label.filter { it.isDigit() }
     label.startsWith("Over ") && label.endsWith(" CPL") -> "تجاوز طول السطر " + label.filter { it.isDigit() }

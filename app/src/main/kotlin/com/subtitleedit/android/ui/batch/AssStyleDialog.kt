@@ -78,7 +78,7 @@ private val FONT_PRESETS = listOf("Adobe Arabic", "Arial", "Roboto", "Noto Sans"
 private val WRAP_STYLES get() = listOf(
   0 to tr("0: Smart wrapping, top wider","0: التفاف ذكي، السطر العلوي أطول"),
   1 to tr("1: End-of-line word wrapping","1: التفاف عند نهاية السطر"),
-  2 to "2: No word wrapping, \\n & \\N break",
+  2 to tr("2: No word wrapping, \\n & \\N break","2: بدون التفاف، كسر يدوي للسطر"),
   3 to tr("3: Smart wrapping, lower wider","3: التفاف ذكي، السطر السفلي أطول"),
 )
 
