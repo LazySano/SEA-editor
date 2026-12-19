@@ -22,4 +22,19 @@ class AssRoundTripTest {
     assertEquals(parsed.cues.single().assFields, restored.assFields)
     assertEquals(parsed.cues.single().text, restored.text)
   }
+
+  @Test fun assFontsSectionRoundTrip() {
+    val sampleBytes = byteArrayOf(0x00, 0x01, 0x00, 0x00, 0x00, 0x10, 0x41, 0x42, 0x43, 0x7F, -1)
+    val doc = SubtitleDocument(
+      fileName = "test.ass",
+      format = SubtitleFormat.ASS,
+      cues = listOf(SubtitleCue(1L, 1, 0L, 1000L, "Hello")),
+      embeddedFonts = mapOf("SampleFont.ttf" to sampleBytes),
+    )
+    val serialized = SubtitleSerializer.serialize(doc)
+    assertTrue(serialized.contains("[Fonts]"))
+    assertTrue(serialized.contains("fontname: SampleFont.ttf"))
+    val reparsed = SubtitleParser.parse(serialized, "test.ass")
+    assertArrayEquals(sampleBytes, reparsed.embeddedFonts["SampleFont.ttf"])
+  }
 }

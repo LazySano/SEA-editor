@@ -97,11 +97,43 @@ object SubtitleParser {
     val lines = content.lines()
     val headerLines = mutableListOf<String>()
     val cues = mutableListOf<SubtitleCue>()
+    val embeddedFonts = linkedMapOf<String, ByteArray>()
     var inEvents = false
+    var inFonts = false
+    var currentFontName: String? = null
+    val currentFontLines = mutableListOf<String>()
     var formatFields: List<String> = emptyList()
+
+    fun flushFont() {
+      val fname = currentFontName
+      if (!fname.isNullOrBlank() && currentFontLines.isNotEmpty()) {
+        val bytes = AegisubTools.decodeAssFontLines(currentFontLines)
+        if (bytes.isNotEmpty()) embeddedFonts[fname] = bytes
+      }
+      currentFontName = null
+      currentFontLines.clear()
+    }
 
     for (line in lines) {
       val trimmed = line.trim()
+      if (trimmed.equals("[Fonts]", ignoreCase = true)) {
+        inFonts = true
+        inEvents = false
+        continue
+      }
+      if (inFonts) {
+        if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+          flushFont()
+          inFonts = false
+        } else if (trimmed.startsWith("fontname:", ignoreCase = true)) {
+          flushFont()
+          currentFontName = trimmed.substringAfter(':').trim()
+          continue
+        } else {
+          if (trimmed.isNotEmpty()) currentFontLines.add(trimmed)
+          continue
+        }
+      }
       if (trimmed.equals("[Events]", ignoreCase = true)) {
         inEvents = true
         headerLines.add(line)
@@ -147,6 +179,7 @@ object SubtitleParser {
       }
     }
 
+    flushFont()
     val headerText = headerLines.joinToString("\n")
     val parsedStyles = AssStyleConfig.parseFromAssHeader(headerText)
     return SubtitleDocument(
@@ -154,6 +187,7 @@ object SubtitleParser {
       format = SubtitleFormat.ASS,
       cues = cues,
       assHeader = headerText,
+      embeddedFonts = embeddedFonts,
       styles = parsedStyles,
     ).also { it.originalAss = content }
   }

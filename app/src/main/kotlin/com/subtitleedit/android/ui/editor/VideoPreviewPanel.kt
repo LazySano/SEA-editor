@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,11 +50,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -87,6 +91,7 @@ fun VideoPreviewPanel(
   onToggleBuiltInSubtitles: () -> Unit,
   onSetStartFromVideo: () -> Unit,
   onSetEndFromVideo: () -> Unit,
+  onShiftSelectionToFrame: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -291,6 +296,59 @@ fun VideoPreviewPanel(
             setPosition(selectedCue.id, positionTag(selectedCue.text,x,y))
             placing = false
           }
+        } else {
+          Box(
+            modifier = Modifier
+              .matchParentSize()
+              .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                  val stepMs = if (offset.x < size.width / 2f) -42L else 42L
+                  playRangeEndMs = null
+                  val maxDur = player.duration.takeIf { it > 0L } ?: Long.MAX_VALUE
+                  val targetPos = (player.currentPosition + stepMs).coerceIn(0L, maxDur)
+                  player.seekTo(targetPos)
+                  onPlaybackPositionChanged(targetPos, player.isPlaying)
+                }
+              },
+          )
+        }
+      }
+
+      val durationMs = player.duration.coerceAtLeast(0L)
+      var isScrubbing by remember { mutableStateOf(false) }
+      var scrubPosMs by remember { mutableLongStateOf(0L) }
+      val sliderPosMs = (if (isScrubbing) scrubPosMs else positionMs).coerceIn(0L, durationMs.coerceAtLeast(1L))
+      if (durationMs > 0L) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Slider(
+            value = sliderPosMs.toFloat(),
+            onValueChange = { value ->
+              isScrubbing = true
+              playRangeEndMs = null
+              scrubPosMs = value.toLong()
+              player.seekTo(scrubPosMs)
+              onPlaybackPositionChanged(scrubPosMs, player.isPlaying)
+            },
+            onValueChangeFinished = {
+              isScrubbing = false
+            },
+            valueRange = 0f..durationMs.toFloat(),
+            modifier = Modifier
+              .weight(1f)
+              .height(28.dp),
+          )
+          Text(
+            text = TimeUtils.formatCompact(durationMs),
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
         }
       }
 
@@ -405,6 +463,14 @@ fun VideoPreviewPanel(
           modifier = Modifier.height(30.dp),
         ) {
           Text(tr("End","النهاية"), style = MaterialTheme.typography.labelSmall)
+        }
+        OutlinedButton(
+          onClick = onShiftSelectionToFrame,
+          enabled = selectedCue != null,
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+          modifier = Modifier.height(30.dp),
+        ) {
+          Text(tr("Shift","إزاحة"), style = MaterialTheme.typography.labelSmall)
         }
       }
     }

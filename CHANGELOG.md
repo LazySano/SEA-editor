@@ -54,6 +54,11 @@
 
 ## Original project history
 
+## v0.18.0
+- **Aegisub Tools & `[Fonts]` Attachments:** Added Attachments & Fonts manager with `.ttf` ASS `[Fonts]` UU-encoding/decoding, Shift Selection to Current Video Frame, Script Properties, Resample Resolution, Timing Post-Processor, and Toggle ASS Tags (`{\t}`).
+- **Video Preview Controls:** Added a live-scrubbing video time slider with total duration and one-tap frame stepping (left half = `-1` frame, right half = `+1` frame).
+- **Recent Projects & Unified Storage:** Added opened videos and linked video names to Home **Recent projects**, and mirrored Updates, Fonts, and Auto Backups into `Downloads/SEA-Editor/`.
+
 ## v0.17.3
 - Fixed soft keyboard not opening in landscape mode when editing subtitles with video preview active (kept editor workspace mounted when IME opens).
 - Updated README feature guide and tablet preview screenshots.
