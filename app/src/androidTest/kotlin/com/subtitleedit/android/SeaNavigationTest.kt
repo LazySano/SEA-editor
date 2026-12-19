@@ -1,6 +1,11 @@
 package com.subtitleedit.android
 
 import android.graphics.Bitmap
+import com.subtitleedit.android.subtitle.QualityCheck
+import com.subtitleedit.android.subtitle.SubtitleCue
+import com.subtitleedit.android.subtitle.SubtitleDocument
+import com.subtitleedit.android.subtitle.TextTools
+import com.subtitleedit.android.ui.editor.reviewWordCount
 import com.subtitleedit.android.subtitle.UpdateChecker
 import com.subtitleedit.android.subtitle.UpdateSource
 import android.os.ParcelFileDescriptor
@@ -50,6 +55,15 @@ class SeaNavigationTest {
     org.junit.Assert.assertEquals(1000L to 1600L, slide(-400L,1))
     org.junit.Assert.assertEquals(3000L to 4000L, slide(2400L,0))
     org.junit.Assert.assertEquals(0L to 1000L, slide(-3000L,0))
+  }
+
+  @Test fun assTagsWorkWithAndroidRegex() {
+    val tag = """{\fnArabic Font\k20}"""
+    val cue = SubtitleCue(1L, 1, 0L, 2000L, tag + "هل تعمل?")
+    val doc = SubtitleDocument(cues = listOf(cue))
+    org.junit.Assert.assertTrue(QualityCheck.inspect(doc, cps = 20, cpl = 8).isEmpty())
+    org.junit.Assert.assertEquals(tag + "هل تعمل؟", TextTools.cleanup(cue.text, false, false, true))
+    org.junit.Assert.assertEquals(2, reviewWordCount(doc.cues))
   }
 
   @Test fun releasesStayInTheirRepository() {

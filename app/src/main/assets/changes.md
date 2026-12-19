@@ -1,11 +1,9 @@
 ## العربية
 
-- من الإعدادات، اختر مصدر التحديثات وتصفّح آخر عشرة إصدارات وملاحظاتها. يبقى SEA Editor الخيار الافتراضي.
-- عند اختيار التطبيق الأصلي يظهر تنبيه لاختلاف الميزات واحتمال تعثّر التحديث، وزر يفتح مستودعه للتثبيت من المصدر.
-- التنزيل المباشر من المحرّر متاح لإصدارات SEA Editor الأحدث فقط.
+- أصلحنا خطأً قد يتسبب في إغلاق التطبيق عند فحص جودة الترجمة أو استخدام أدوات النص أو فتح ملاحظات المراجعة على أندرويد.
+- أضفنا اختبارًا على أندرويد للتأكد من تجاهل وسوم ASS عند حساب طول السطر وعدد الكلمات، والحفاظ على وسوم الخط والكاريوكي أثناء تصحيح علامات الترقيم العربية.
 
 ## English
 
-- Choose a source in Settings to browse up to ten recent releases and their notes. SEA Editor remains the default.
-- Selecting the original app shows a compatibility warning and a shortcut to its repository for installation.
-- In-app downloads are limited to newer SEA Editor releases.
+- Fixed an Android regex error that could crash Quality Check, Text Tools or Review Notes.
+- Added an Android regression test to check that line length and word counts exclude ASS tags and that Arabic punctuation cleanup preserves font and karaoke tags.
