@@ -1,12 +1,7 @@
 package com.subtitleedit.android.subtitle
 
-import android.content.ContentUris
-import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import androidx.documentfile.provider.DocumentFile
 import java.io.File
 
@@ -18,7 +13,6 @@ data class AutosaveEntry(
 
 object AutosaveManager {
   private const val AUTOSAVE_DIR_NAME = "autosave"
-  private const val PUBLIC_SUBFOLDER = "SubtitleEdit"
 
   fun autosaveFileName(originalFileName: String, format: SubtitleFormat): String {
     val base = originalFileName.substringBeforeLast('.').ifBlank { "untitled" }
@@ -52,7 +46,7 @@ object AutosaveManager {
     val internalFile = File(getAutosaveDir(context), fileName)
     internalFile.writeBytes(bytes)
 
-    // 2. Write to user-chosen SAF folder if configured, otherwise to Documents/SubtitleEdit/
+    // 2. Write to user-chosen SAF folder if configured, otherwise to Downloads/SEA-Editor/Auto Backups/
     if (customTreeUri != null) {
       runCatching {
         val dir = DocumentFile.fromTreeUri(context, customTreeUri) ?: return@runCatching
@@ -63,55 +57,13 @@ object AutosaveManager {
         }
       }
     } else {
-      saveToPublicDocuments(context, fileName, bytes)
-    }
-  }
-
-  private fun saveToPublicDocuments(context: Context, fileName: String, bytes: ByteArray) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-      runCatching {
-        val resolver = context.contentResolver
-        val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/$PUBLIC_SUBFOLDER/"
-        val selection = "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?"
-        val selectionArgs = arrayOf(fileName, relativePath)
-
-        val existingUri = resolver.query(
-          collection,
-          arrayOf(MediaStore.MediaColumns._ID),
-          selection,
-          selectionArgs,
-          null,
-        )?.use { cursor ->
-          if (cursor.moveToFirst()) {
-            val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID))
-            ContentUris.withAppendedId(collection, id)
-          } else {
-            null
-          }
-        }
-
-        val targetUri = existingUri ?: resolver.insert(
-          collection,
-          ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
-          },
-        ) ?: return@runCatching
-
-        resolver.openOutputStream(targetUri)?.use { out ->
-          out.write(bytes)
-        }
-      }
-    } else {
-      @Suppress("DEPRECATION")
-      runCatching {
-        val docsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
-        val subDir = File(docsDir, PUBLIC_SUBFOLDER)
-        if (!subDir.exists()) subDir.mkdirs()
-        File(subDir, fileName).writeBytes(bytes)
-      }
+      AppStorage.saveBytesToPublicFolder(
+        context = context,
+        subfolder = AppStorage.SUBFOLDER_AUTO_BACKUPS,
+        fileName = fileName,
+        mimeType = "application/octet-stream",
+        bytes = bytes,
+      )
     }
   }
 

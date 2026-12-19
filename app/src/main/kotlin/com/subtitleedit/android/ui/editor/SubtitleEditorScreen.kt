@@ -44,10 +44,16 @@ import androidx.compose.material.icons.automirrored.filled.FormatTextdirectionRT
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.CodeOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FindReplace
 import androidx.compose.material.icons.filled.FormatSize
@@ -62,6 +68,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.ViewColumn
@@ -149,6 +156,10 @@ fun SubtitleEditorScreen(
   var showAssStyleDialog by remember { mutableStateOf(false) }
   var showSettingsDialog by remember { mutableStateOf(false) }
   var showMkvMuxDialog by remember { mutableStateOf(false) }
+  var showAttachmentsDialog by remember { mutableStateOf(false) }
+  var showScriptPropsDialog by remember { mutableStateOf(false) }
+  var showResampleDialog by remember { mutableStateOf(false) }
+  var showPostProcessDialog by remember { mutableStateOf(false) }
   var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Page.Home) }
   BackHandler(enabled = page != Page.Home) { page = Page.Home }
   var pendingBatchParamOption by remember { mutableStateOf<BatchConvertOption?>(null) }
@@ -233,7 +244,14 @@ fun SubtitleEditorScreen(
           viewModel.markSaved(name, pendingExportFormat)
           projectUri = uri.toString()
           Projects.record(context,name,uri)
-          state.videoUri?.let { if (Projects.rememberFile(context,it)) history.edit().putString("video:$uri",it.toString()).apply() }
+          state.videoUri?.let { v ->
+            if (Projects.rememberFile(context, v)) {
+              history.edit()
+                .putString("video:$uri", v.toString())
+                .putString("videoName:$uri", queryFileName(context, v))
+                .apply()
+            }
+          }
         }.onFailure { err ->
           val detail = err.message ?: err::class.simpleName ?: tr("I/O error","خطأ في القراءة أو الكتابة")
           snackbarHostState.showSnackbar(tr("Save failed: $detail","تعذّر الحفظ: $detail"))
@@ -246,10 +264,17 @@ fun SubtitleEditorScreen(
     contract = ActivityResultContracts.OpenDocument(),
   ) { uri ->
     if (uri != null) {
+      val name = queryFileName(context, uri) ?: tr("Video","فيديو")
       page = Page.Editor
       viewModel.setVideoUri(uri)
+      Projects.recordVideo(context, name, uri)
       projectUri?.let { project ->
-        if (Projects.rememberFile(context,uri)) history.edit().putString("video:$project",uri.toString()).apply()
+        if (Projects.rememberFile(context,uri)) {
+          history.edit()
+            .putString("video:$project",uri.toString())
+            .putString("videoName:$project", name)
+            .apply()
+        }
       }
     }
   }
@@ -261,6 +286,7 @@ fun SubtitleEditorScreen(
       val name = queryFileName(context, uri) ?: "video.mkv"
       page = Page.Editor
       projectUri = null
+      Projects.recordVideo(context, name, uri)
       viewModel.extractFromMkv(context, uri, name)
     }
   }
@@ -312,6 +338,7 @@ fun SubtitleEditorScreen(
     Box(Modifier.fillMaxSize()) {
       SeaHub(page, state, { page = it }, ::go,
         reopen = { uri -> confirmIfDirty { openText(uri, false) } },
+        reopenVideo = { uri -> Projects.rememberFile(context, uri); viewModel.setVideoUri(uri); page = Page.Editor },
         restore = { entry -> confirmIfDirty { projectUri = null; page = Page.Editor; viewModel.restoreAutosave(entry) } })
       SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp))
     }
@@ -408,6 +435,47 @@ fun SubtitleEditorScreen(
               },
             )
             DropdownMenuItem(
+              text = { Text(tr("Shift Selection to Frame","إزاحة المحدد إلى الإطار الحالي")) },
+              leadingIcon = { Icon(Icons.Default.FastForward, null) },
+              enabled = state.videoUri != null && (state.selectedCueId != null || state.checkedCueIds.isNotEmpty()),
+              onClick = {
+                showToolsMenu = false
+                viewModel.shiftSelectionToVideoFrame()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(tr("Attachments & Fonts...","المرفقات والخطوط…")) },
+              leadingIcon = { Icon(Icons.Default.AttachFile, null) },
+              onClick = {
+                showToolsMenu = false
+                showAttachmentsDialog = true
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(tr("Script Properties...","خصائص السكربت…")) },
+              leadingIcon = { Icon(Icons.Default.Description, null) },
+              onClick = {
+                showToolsMenu = false
+                showScriptPropsDialog = true
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(tr("Resample Resolution...","إعادة تحجيم الدقة…")) },
+              leadingIcon = { Icon(Icons.Default.AspectRatio, null) },
+              onClick = {
+                showToolsMenu = false
+                showResampleDialog = true
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(tr("Timing Post-Processor...","معالج التوقيت اللاحق…")) },
+              leadingIcon = { Icon(Icons.Default.Timer, null) },
+              onClick = {
+                showToolsMenu = false
+                showPostProcessDialog = true
+              },
+            )
+            DropdownMenuItem(
               text = { Text(tr("Notes and progress","ملاحظات المراجعة والتقدّم")) },
               onClick = { showToolsMenu = false; review = true },
             )
@@ -470,6 +538,7 @@ fun SubtitleEditorScreen(
         currentEncoding = state.encoding,
         isTranslationMode = state.isTranslationMode,
         isRtlMode = state.isRtlMode,
+        hideAssTags = state.hideAssTags,
         onNew = { go(Action.New) },
         onOpen = { confirmIfDirty { openSubtitleLauncher.launch(SubtitleInput.types) } },
         onSave = {
@@ -481,6 +550,9 @@ fun SubtitleEditorScreen(
         onVisualSync = { showVisualSyncDialog = true },
         onFixCommonErrors = { viewModel.fixCommonErrors() },
         onAssStyles = { showAssStyleDialog = true },
+        onAttachments = { showAttachmentsDialog = true },
+        onScriptProperties = { showScriptPropsDialog = true },
+        onToggleHideAssTags = { viewModel.toggleHideAssTags() },
         onToggleTranslationMode = { viewModel.toggleTranslationMode() },
         onToggleRtlMode = { viewModel.toggleRtlMode() },
         onSettings = { page = Page.Settings },
@@ -575,6 +647,7 @@ fun SubtitleEditorScreen(
           onSetEndFromVideo = {
             state.selectedCueId?.let { viewModel.setCueEndFromPlayback(it) }
           },
+          onShiftSelectionToFrame = { viewModel.shiftSelectionToVideoFrame() },
         )
       }
 
@@ -632,6 +705,7 @@ fun SubtitleEditorScreen(
             originalText = if (state.isTranslationMode) state.originalTextFor(cue.index) else null,
             cpsWarningThreshold = state.cpsWarningThreshold,
             isRtlMode = state.isRtlMode,
+            hideAssTags = state.hideAssTags,
             isMultiSelectMode = state.isMultiSelectMode,
             isChecked = isChecked,
             isSelected = isSelected,
@@ -676,9 +750,11 @@ fun SubtitleEditorScreen(
         }
       }
       androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight && maxWidth >= 560.dp && state.videoUri != null && state.showVideoPanel && !isImeVisible) {
+        if (maxWidth > maxHeight && maxWidth >= 560.dp && state.videoUri != null && state.showVideoPanel) {
           Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { media() }
+            if (!isImeVisible) {
+              Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { media() }
+            }
             Box(Modifier.weight(1f)) { workspace() }
           }
         } else {
@@ -767,6 +843,38 @@ fun SubtitleEditorScreen(
       },
       onPickAutosaveFolder = { uri -> viewModel.setAutosaveFolder(uri) },
       onRestoreAutosave = { entry -> confirmIfDirty { projectUri = null; page = Page.Editor; viewModel.restoreAutosave(entry) } },
+    )
+  }
+
+  if (showAttachmentsDialog) {
+    AttachmentsDialog(
+      document = state.document,
+      onDismiss = { showAttachmentsDialog = false },
+      onAddAttachment = { name, bytes -> viewModel.addAttachment(name, bytes) },
+      onRemoveAttachment = { name -> viewModel.removeAttachment(name) },
+    )
+  }
+
+  if (showScriptPropsDialog) {
+    ScriptPropertiesDialog(
+      assHeader = state.document.assHeader,
+      onDismiss = { showScriptPropsDialog = false },
+      onSave = { props -> viewModel.updateScriptProperties(props) },
+    )
+  }
+
+  if (showResampleDialog) {
+    ResampleResolutionDialog(
+      assHeader = state.document.assHeader,
+      onDismiss = { showResampleDialog = false },
+      onApply = { fx, fy, tx, ty -> viewModel.resampleResolution(fx, fy, tx, ty) },
+    )
+  }
+
+  if (showPostProcessDialog) {
+    TimingPostProcessorDialog(
+      onDismiss = { showPostProcessDialog = false },
+      onApply = { li, lo, gap -> viewModel.timingPostProcess(li, lo, gap) },
     )
   }
 
@@ -865,6 +973,7 @@ private fun EditorActionToolbar(
   currentEncoding: TextEncodingOption,
   isTranslationMode: Boolean,
   isRtlMode: Boolean,
+  hideAssTags: Boolean,
   onNew: () -> Unit,
   onOpen: () -> Unit,
   onSave: () -> Unit,
@@ -873,6 +982,9 @@ private fun EditorActionToolbar(
   onVisualSync: () -> Unit,
   onFixCommonErrors: () -> Unit,
   onAssStyles: () -> Unit,
+  onAttachments: () -> Unit,
+  onScriptProperties: () -> Unit,
+  onToggleHideAssTags: () -> Unit,
   onToggleTranslationMode: () -> Unit,
   onToggleRtlMode: () -> Unit,
   onSettings: () -> Unit,
@@ -916,6 +1028,21 @@ private fun EditorActionToolbar(
       }
       IconButton(onClick = onAssStyles, modifier = Modifier.size(44.dp)) {
         Icon(Icons.Default.FormatSize, contentDescription = tr("ASS Styles","أنماط ASS"), modifier = Modifier.size(22.dp))
+      }
+      IconButton(onClick = onAttachments, modifier = Modifier.size(44.dp)) {
+        Icon(Icons.Default.AttachFile, contentDescription = tr("Attachments & Fonts","المرفقات والخطوط"), modifier = Modifier.size(22.dp))
+      }
+      IconButton(onClick = onScriptProperties, modifier = Modifier.size(44.dp)) {
+        Icon(Icons.Default.Description, contentDescription = tr("Script Properties","خصائص السكربت"), modifier = Modifier.size(22.dp))
+      }
+      if (hideAssTags) {
+        FilledTonalIconButton(onClick = onToggleHideAssTags, modifier = Modifier.size(44.dp)) {
+          Icon(Icons.Default.CodeOff, contentDescription = tr("Show ASS Tags","إظهار وسوم ASS"), modifier = Modifier.size(22.dp))
+        }
+      } else {
+        IconButton(onClick = onToggleHideAssTags, modifier = Modifier.size(44.dp)) {
+          Icon(Icons.Default.Code, contentDescription = tr("Hide ASS Tags","إخفاء وسوم ASS"), modifier = Modifier.size(22.dp))
+        }
       }
       if (isTranslationMode) {
         FilledTonalIconButton(onClick = onToggleTranslationMode, modifier = Modifier.size(44.dp)) {
@@ -1015,6 +1142,7 @@ private fun SubtitleCueCard(
   originalText: String?,
   cpsWarningThreshold: Int,
   isRtlMode: Boolean,
+  hideAssTags: Boolean,
   isMultiSelectMode: Boolean,
   isChecked: Boolean,
   isSelected: Boolean,
@@ -1104,8 +1232,13 @@ private fun SubtitleCueCard(
         )
       }
       Spacer(Modifier.height(4.dp))
+      val displayedText = if (hideAssTags) {
+        com.subtitleedit.android.subtitle.AegisubTools.stripAssTagsForDisplay(cue.text)
+      } else {
+        cue.text
+      }
       Text(
-        text = cue.text.ifBlank { tr("(empty)","(فارغ)") },
+        text = displayedText.ifBlank { tr("(empty)","(فارغ)") },
         style = MaterialTheme.typography.bodyMedium.copy(
           textDirection = if (isRtlMode) TextDirection.Rtl else TextDirection.Content,
         ),

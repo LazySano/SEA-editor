@@ -55,6 +55,13 @@ object FontManager {
     // Verify Android can load the font file; delete if invalid
     return try {
       Typeface.createFromFile(destFile)
+      AppStorage.saveFileToPublicFolder(
+        context = context,
+        subfolder = AppStorage.SUBFOLDER_FONTS,
+        fileName = destFile.name,
+        mimeType = "application/octet-stream",
+        sourceFile = destFile,
+      )
       AppFontEntry(name = destFile.nameWithoutExtension, file = destFile)
     } catch (_: Throwable) {
       destFile.delete()

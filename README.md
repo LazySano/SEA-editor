@@ -3,12 +3,12 @@
 <p align="center">Edit, translate and time subtitles on Android. Preview styled dialogue and karaoke with libass.</p>
 <p align="center"><strong>Android 8.0+</strong> · ASS / SRT / VTT · Arabic &amp; English · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.17.0-alpha.3/SEA-editor.apk"><strong>Download APK · v0.17.0-alpha.3</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.18.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.18.0-alpha.1</strong></a> &nbsp; · &nbsp;
   <a href="README.ar.md"><strong>الدليل بالعربية</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/LazySano/SEA-editor/releases">All releases</a>
 </p>
 
-> **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.17.0-alpha.3.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.17.0-alpha.3/SHA256SUMS)
+> **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.18.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.18.0-alpha.1/SHA256SUMS)
 
 ## Inside SEA Editor
 
@@ -26,6 +26,8 @@ The new **Material 3 Expressive** interface puts projects, editing, tools, the f
 4. **Review and save**. Check timing and reading speed under **Tools → Quality review**, then export a copy in ASS, SRT or VTT.
 
 ## Features
+
+**New in 0.18** · ASS font attachments and script properties, resolution resampling, timing adjustments, tag visibility, video scrubbing and recent videos. [Release details](docs/releases/v0.18.0-alpha.1.md)
 
 | Workspace | What you can do |
 | --- | --- |

@@ -97,6 +97,13 @@ object UpdateChecker {
         }
       }
     }
+    AppStorage.saveFileToPublicFolder(
+      context = context,
+      subfolder = AppStorage.SUBFOLDER_UPDATES,
+      fileName = outFile.name,
+      mimeType = "application/vnd.android.package-archive",
+      sourceFile = outFile,
+    )
     return outFile
   }
 

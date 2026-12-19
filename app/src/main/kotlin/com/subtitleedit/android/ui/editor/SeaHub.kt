@@ -39,26 +39,34 @@ internal enum class Action { New, Open, Video, Extract, Mux, Sync, Shift, Qualit
 internal data class Recent(val name: String, val uri: Uri)
 
 internal object Projects {
-  fun recent(context: Context): List<Recent> = runCatching {
-    val rows = JSONArray(context.getSharedPreferences("sea", 0).getString("recent", "[]"))
+  private fun loadList(context: Context, key: String): List<Recent> = runCatching {
+    val rows = JSONArray(context.getSharedPreferences("sea", 0).getString(key, "[]"))
     List(rows.length()) { i ->
       val row = rows.getJSONObject(i)
       Recent(row.getString("title"), Uri.parse(row.getString("uri")))
     }
   }.getOrDefault(emptyList())
 
+  private fun saveItem(context: Context, key: String, name: String, uri: Uri) {
+    if (!rememberFile(context, uri)) return
+    val prefs = context.getSharedPreferences("sea", 0)
+    val all = listOf(Recent(name, uri)) + loadList(context, key).filterNot { it.uri == uri }
+    val rows = JSONArray()
+    all.filterIndexed { i, item -> i < 12 || prefs.getBoolean(pinKey(item.uri), false) }
+      .forEach { rows.put(JSONObject().put("title", it.name).put("uri", it.uri.toString())) }
+    prefs.edit().putString(key, rows.toString()).apply()
+  }
+
+  fun recent(context: Context): List<Recent> = loadList(context, "recent")
+  fun recentVideos(context: Context): List<Recent> = loadList(context, "recent_videos")
+
   fun pinKey(uri: Uri) = "pin:$uri"
   fun rememberFile(context: Context, uri: Uri): Boolean = runCatching {
     context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
   }.isSuccess
 
-  fun record(context: Context, name: String, uri: Uri) {
-    if (!rememberFile(context,uri)) return
-    val all = listOf(Recent(name, uri)) + recent(context).filterNot { it.uri == uri }
-    val rows = JSONArray()
-    all.filterIndexed { i, item -> i < 12 || context.getSharedPreferences("sea",0).getBoolean(pinKey(item.uri),false) }.forEach { rows.put(JSONObject().put("title", it.name).put("uri", it.uri.toString())) }
-    context.getSharedPreferences("sea", 0).edit().putString("recent", rows.toString()).apply()
-  }
+  fun record(context: Context, name: String, uri: Uri) = saveItem(context, "recent", name, uri)
+  fun recordVideo(context: Context, name: String, uri: Uri) = saveItem(context, "recent_videos", name, uri)
 }
 
 @Composable
@@ -124,15 +132,18 @@ private fun Hero(state: EditorUiState, open: () -> Unit) {
 
 @Composable
 internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
-                    action: (Action) -> Unit, reopen: (Uri) -> Unit, restore: (AutosaveEntry) -> Unit) {
+                    action: (Action) -> Unit, reopen: (Uri) -> Unit, reopenVideo: (Uri) -> Unit,
+                    restore: (AutosaveEntry) -> Unit) {
   val labels = listOf(tr("Home","الرئيسية"), tr("Editor","المحرر"), tr("Tools","الأدوات"), tr("Library","المكتبة"), tr("Settings","الإعدادات"))
   val icons = listOf(Icons.Default.Home, Icons.Default.Edit, Icons.Default.Build, Icons.Default.CollectionsBookmark, Icons.Default.Settings)
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val colors = MaterialTheme.colorScheme
   val preferences = remember(context) { context.getSharedPreferences("sea",0) }
+  val history = remember(context) { context.getSharedPreferences("history", 0) }
   var pinRevision by remember { mutableIntStateOf(0) }
   val recents = remember(page,pinRevision) { Projects.recent(context).sortedByDescending { preferences.getBoolean(Projects.pinKey(it.uri),false) } }
+  val recentVideos = remember(page, pinRevision) { Projects.recentVideos(context).sortedByDescending { preferences.getBoolean(Projects.pinKey(it.uri), false) } }
   var fonts by remember { mutableStateOf<List<AppFontEntry>>(emptyList()) }
   var saves by remember { mutableStateOf<List<AutosaveEntry>>(emptyList()) }
   var fontStatus by remember { mutableStateOf("") }
@@ -192,16 +203,40 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                 }
                 item { Tile(Icons.Default.Movie, tr("Open an MKV track","فتح مسار من MKV"),tr("Extract subtitles for editing","استخرج الترجمة لتحريرها")) { action(Action.Extract) } }
                 item { Section(tr("Recent projects","المشاريع الأخيرة")) }
-                if (recents.isEmpty()) item { Tile(Icons.Default.Description,tr("Try a sample","جرّب ملفًا نموذجيًا"),tr("Explore the editor","تعرّف على أدوات التحرير")) { action(Action.Sample) } }
-                items(recents, key = { it.uri.toString() }) { recent ->
+                if (recents.isEmpty() && recentVideos.isEmpty()) item { Tile(Icons.Default.Description,tr("Try a sample","جرّب ملفًا نموذجيًا"),tr("Explore the editor","تعرّف على أدوات التحرير")) { action(Action.Sample) } }
+                items(recents, key = { "sub:${it.uri}" }) { recent ->
                   val pin = Projects.pinKey(recent.uri)
                   val pinned = preferences.getBoolean(pin,false)
+                  val linkedVideoName = history.getString("videoName:${recent.uri}", null)
+                  val hasLinkedVideo = history.getString("video:${recent.uri}", null) != null
+                  val detail = when {
+                    !linkedVideoName.isNullOrBlank() -> tr("With video: $linkedVideoName","مع الفيديو: $linkedVideoName")
+                    hasLinkedVideo -> tr("Subtitle + video","ترجمة + فيديو")
+                    else -> tr("Subtitle project","مشروع ترجمة")
+                  }
                   Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                      Tile(Icons.Default.Description,recent.name) { reopen(recent.uri) }
+                      Tile(Icons.Default.Description, recent.name, detail) { reopen(recent.uri) }
                     }
                     IconButton(onClick = {
                       preferences.edit().putBoolean(pin,!pinned).apply()
+                      pinRevision++
+                    }) {
+                      Icon(if (pinned) Icons.Default.Star else Icons.Default.StarBorder,
+                        if (pinned) tr("Unpin","إلغاء التثبيت") else tr("Pin","تثبيت"),
+                        tint = if (pinned) colors.primary else colors.onSurfaceVariant)
+                    }
+                  }
+                }
+                items(recentVideos, key = { "vid:${it.uri}" }) { video ->
+                  val pin = Projects.pinKey(video.uri)
+                  val pinned = preferences.getBoolean(pin, false)
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                      Tile(Icons.Default.VideoFile, video.name, tr("Opened video","فيديو مفتوح")) { reopenVideo(video.uri) }
+                    }
+                    IconButton(onClick = {
+                      preferences.edit().putBoolean(pin, !pinned).apply()
                       pinRevision++
                     }) {
                       Icon(if (pinned) Icons.Default.Star else Icons.Default.StarBorder,

@@ -24,7 +24,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
     return when (targetFormat) {
       SubtitleFormat.SRT -> serializeSrt(document.cues)
       SubtitleFormat.VTT -> serializeVtt(document.cues)
-      SubtitleFormat.ASS -> serializeAss(document.cues, document.assHeader, document.styles, assStyleOverride)
+      SubtitleFormat.ASS -> serializeAss(document.cues, document.assHeader, document.styles, assStyleOverride, document.embeddedFonts)
     }
   }
 
@@ -60,6 +60,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
     existingHeader: String?,
     styles: List<AssStyleConfig> = listOf(AssStyleConfig()),
     assStyleOverride: AssStyleConfig? = null,
+    embeddedFonts: Map<String, ByteArray> = emptyMap(),
   ): String {
     val header = assStyleOverride?.toAssHeader(listOf(assStyleOverride))
       ?: existingHeader?.takeIf { it.contains("[Events]", ignoreCase = true) }
@@ -85,6 +86,18 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
         }
       }
     }
-    return "$header\n$lines\n"
+    val fontsSection = if (embeddedFonts.isNotEmpty()) {
+      buildString {
+        appendLine()
+        appendLine("[Fonts]")
+        embeddedFonts.forEach { (name, bytes) ->
+          if (bytes.isNotEmpty()) {
+            appendLine("fontname: $name")
+            appendLine(AegisubTools.encodeAssFontBytes(bytes))
+          }
+        }
+      }
+    } else ""
+    return "$header\n$lines\n$fontsSection"
   }
 }

@@ -3,14 +3,14 @@
 <p align="center" dir="rtl">محرّر ترجمة لأندرويد يتيح لك ترجمة الحوار وضبط توقيته ومعاينة الكاريوكي والمؤثرات باستخدام libass.</p>
 <p align="center" dir="rtl">أندرويد 8.0 فأحدث · ASS وSRT وVTT · العربية والإنجليزية</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.17.0-alpha.3/SEA-editor.apk"><strong>تحميل التطبيق APK</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.17.0-alpha.3">v0.17.0-alpha.3</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.18.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق APK</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.18.0-alpha.1">v0.18.0-alpha.1</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
 
 <div dir="rtl">
 
-> **إصدار تجريبي.** احتفظ بنسخة من الملفات الأصلية قبل التعديل. [آخر التغييرات](docs/releases/v0.17.0-alpha.3.md) · [بصمة ملف التحميل](https://github.com/LazySano/SEA-editor/releases/download/v0.17.0-alpha.3/SHA256SUMS)
+> **إصدار تجريبي.** احتفظ بنسخة من الملفات الأصلية قبل التعديل. [آخر التغييرات](docs/releases/v0.18.0-alpha.1.md) · [بصمة ملف التحميل](https://github.com/LazySano/SEA-editor/releases/download/v0.18.0-alpha.1/SHA256SUMS)
 
 ## جولة في الواجهة
 
@@ -28,6 +28,8 @@
 4. **راجع واحفظ.** افتح «الأدوات» ثم «مراجعة الجودة» وانتقل إلى الأسطر التي تحتاج إلى تعديل. احفظ نسخة بصيغة ASS أو SRT أو VTT.
 
 ## الميزات
+
+**جديد في 0.18** · إدارة مرفقات الخطوط وخصائص ASS، تغيير الدقة، معالجة التوقيت، إخفاء الوسوم، شريط الفيديو، وإعادة فتح الفيديوهات الأخيرة. [تفاصيل الإصدار](docs/releases/v0.18.0-alpha.1.md)
 
 | القسم | ما يمكنك فعله |
 | --- | --- |

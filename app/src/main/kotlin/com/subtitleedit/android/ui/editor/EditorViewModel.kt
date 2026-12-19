@@ -61,9 +61,10 @@ data class EditorUiState(
   val autoSeekVideoOnTap: Boolean = true,
   val isRtlMode: Boolean = false,
   val showBuiltInVideoSubtitles: Boolean = false,
+  val hideAssTags: Boolean = false,
   val autosaveEnabled: Boolean = true,
   val autosaveFolderUri: Uri? = null,
-  val autosaveFolderName: String = "Documents/SubtitleEdit/",
+  val autosaveFolderName: String = "Downloads/SEA-Editor/Auto Backups/",
   val lastAutosaveName: String? = null,
   val isExtractingMkv: Boolean = false,
   val pendingMkvTracks: List<MkvSubtitleTrack> = emptyList(),
@@ -762,5 +763,70 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   fun clearStatusMessage() {
     _uiState.update { it.copy(statusMessage = null) }
+  }
+
+  fun toggleHideAssTags() {
+    _uiState.update { it.copy(hideAssTags = !it.hideAssTags) }
+  }
+
+  fun addAttachment(name: String, bytes: ByteArray) {
+    val doc = _uiState.value.document
+    val updated = doc.embeddedFonts.toMutableMap().apply { put(name, bytes) }
+    commitDocument(doc.copy(embeddedFonts = updated))
+    _uiState.update { it.copy(statusMessage = tr("Attached $name", "تم إرفاق $name")) }
+  }
+
+  fun removeAttachment(name: String) {
+    val doc = _uiState.value.document
+    if (!doc.embeddedFonts.containsKey(name)) return
+    val updated = doc.embeddedFonts.toMutableMap().apply { remove(name) }
+    commitDocument(doc.copy(embeddedFonts = updated))
+    _uiState.update { it.copy(statusMessage = tr("Removed $name", "تمت إزالة $name")) }
+  }
+
+  fun shiftSelectionToVideoFrame(alignEnd: Boolean = false) {
+    val state = _uiState.value
+    val doc = state.document
+    val targetIds = if (state.checkedCueIds.isNotEmpty()) {
+      state.checkedCueIds
+    } else {
+      state.selectedCueId?.let { setOf(it) } ?: emptySet()
+    }
+    val targets = doc.cues.filter { it.id in targetIds }
+    if (targets.isEmpty()) return
+    val pos = state.playbackPositionMs
+    val delta = if (alignEnd) pos - targets.last().endTimeMs else pos - targets.first().startTimeMs
+    val updated = doc.cues.map { cue ->
+      if (cue.id !in targetIds) cue
+      else {
+        val dur = cue.durationMs
+        val newStart = (cue.startTimeMs + delta).coerceAtLeast(0L)
+        cue.copy(startTimeMs = newStart, endTimeMs = newStart + dur)
+      }
+    }
+    commitDocument(doc.copy(cues = updated))
+    _uiState.update {
+      it.copy(statusMessage = tr("Shifted ${targets.size} line(s) to current frame", "تمت إزاحة ${targets.size} سطرًا إلى الإطار الحالي"))
+    }
+  }
+
+  fun updateScriptProperties(props: com.subtitleedit.android.subtitle.ScriptProperties) {
+    val doc = _uiState.value.document
+    val header = com.subtitleedit.android.subtitle.AegisubTools.applyScriptProperties(doc.assHeader ?: doc.styles.firstOrNull()?.toAssHeader(doc.styles), props)
+    commitDocument(doc.copy(assHeader = header))
+    _uiState.update { it.copy(statusMessage = tr("Script properties updated", "تم تحديث خصائص السكربت")) }
+  }
+
+  fun resampleResolution(fromX: Int, fromY: Int, toX: Int, toY: Int) {
+    val updated = com.subtitleedit.android.subtitle.AegisubTools.resampleDocument(_uiState.value.document, fromX, fromY, toX, toY)
+    commitDocument(updated)
+    _uiState.update { it.copy(statusMessage = tr("Resampled to ${toX}×${toY}", "تمت إعادة التحجيم إلى ${toX}×${toY}")) }
+  }
+
+  fun timingPostProcess(leadInMs: Long, leadOutMs: Long, maxGapSnapMs: Long) {
+    val doc = _uiState.value.document
+    val updated = com.subtitleedit.android.subtitle.AegisubTools.timingPostProcess(doc.cues, leadInMs, leadOutMs, maxGapSnapMs)
+    commitDocument(doc.copy(cues = updated))
+    _uiState.update { it.copy(statusMessage = tr("Timing post-processor applied", "تم تطبيق معالجة التوقيت")) }
   }
 }
