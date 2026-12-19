@@ -91,6 +91,8 @@ object SubtitleParser {
     return SubtitleDocument(fileName = fileName, format = SubtitleFormat.VTT, cues = cues)
   }
 
+  internal val eventFields = listOf("layer", "start", "end", "style", "name", "marginl", "marginr", "marginv", "effect", "text")
+
   private fun parseAss(content: String, fileName: String): SubtitleDocument {
     val lines = content.lines()
     val headerLines = mutableListOf<String>()
@@ -115,6 +117,7 @@ object SubtitleParser {
           trimmed.substringAfter(':').split(',').map { it.trim().lowercase() }
         continue
       }
+      if (trimmed.startsWith("Comment:", ignoreCase = true)) headerLines.add(line)
       if (trimmed.startsWith("Dialogue:", ignoreCase = true)) {
         val payload = line.substringAfter(':')
         val fieldCount = if (formatFields.isNotEmpty()) formatFields.size else 10
@@ -123,7 +126,7 @@ object SubtitleParser {
         val endIdx = formatFields.indexOf("end").takeIf { it >= 0 } ?: 2
         val styleIdx = formatFields.indexOf("style").takeIf { it >= 0 } ?: 3
         val textIdx = formatFields.indexOf("text").takeIf { it >= 0 } ?: 9
-        if (parts.size > textIdx) {
+        if (parts.size > maxOf(textIdx, startIdx, endIdx)) {
           val start = TimeUtils.parseTimestamp(parts[startIdx]) ?: continue
           val end = TimeUtils.parseTimestamp(parts[endIdx]) ?: continue
           val styleName = parts.getOrNull(styleIdx)?.ifBlank { "Default" } ?: "Default"
@@ -136,6 +139,8 @@ object SubtitleParser {
               endTimeMs = end,
               text = text,
               styleName = styleName,
+              assFields = formatFields.ifEmpty { eventFields }.zip(parts).toMap()
+                .minus(listOf("start", "end", "style", "text")),
             )
           )
         }

@@ -119,14 +119,14 @@ object UpdateChecker {
   }
 
   fun isNewerVersion(latest: String, current: String): Boolean {
-    val lParts = latest.split('.').mapNotNull { it.filter(Char::isDigit).toIntOrNull() }
-    val cParts = current.split('.').mapNotNull { it.filter(Char::isDigit).toIntOrNull() }
+    val lParts = latest.substringBefore('-').split('.').mapNotNull { it.filter(Char::isDigit).toIntOrNull() }
+    val cParts = current.substringBefore('-').split('.').mapNotNull { it.filter(Char::isDigit).toIntOrNull() }
     val maxLen = maxOf(lParts.size, cParts.size)
     for (i in 0 until maxLen) {
       val l = lParts.getOrElse(i) { 0 }
       val c = cParts.getOrElse(i) { 0 }
       if (l != c) return l > c
     }
-    return false
+    return '-' !in latest && '-' in current
   }
 }

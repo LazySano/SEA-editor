@@ -22,6 +22,7 @@ data class SubtitleCue(
   val endTimeMs: Long,
   val text: String,
   val styleName: String = "Default",
+  val assFields: Map<String, String> = emptyMap(),
 ) {
   val durationMs: Long
     get() = (endTimeMs - startTimeMs).coerceAtLeast(0L)

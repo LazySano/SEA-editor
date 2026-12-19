@@ -65,12 +65,25 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
       ?: existingHeader?.takeIf { it.contains("[Events]", ignoreCase = true) }
       ?: styles.firstOrNull()?.toAssHeader(styles)
       ?: DEFAULT_ASS_HEADER
+    val fields = header.lines().dropWhile { !it.trim().equals("[Events]", true) }
+      .lastOrNull { it.trimStart().startsWith("Format:", true) }
+      ?.substringAfter(':')?.split(',')?.map { it.trim().lowercase() }
+      ?: SubtitleParser.eventFields
     val lines = cues.joinToString("\n") { cue ->
       val start = TimeUtils.formatAss(cue.startTimeMs)
       val end = TimeUtils.formatAss(cue.endTimeMs)
       val style = cue.styleName.ifBlank { "Default" }
       val text = cue.text.replace("\n", "\\N")
-      "Dialogue: 0,$start,$end,$style,,0,0,0,,$text"
+      fields.joinToString(",", prefix = "Dialogue: ") { key ->
+        when (key) {
+          "start" -> start
+          "end" -> end
+          "style" -> style
+          "text" -> text
+          "layer", "marginl", "marginr", "marginv" -> cue.assFields[key] ?: "0"
+          else -> cue.assFields[key].orEmpty()
+        }
+      }
     }
     return "$header\n$lines\n"
   }
