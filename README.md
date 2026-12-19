@@ -1,4 +1,4 @@
-# Subtitle Editor for Android
+# SEA Editor for Android
 
 > **Alpha Notice:** This tool is currently in **alpha** (`v0.15`) and under active development. It may contain bugs or incomplete features—please keep backups of important subtitle and video files.
 
