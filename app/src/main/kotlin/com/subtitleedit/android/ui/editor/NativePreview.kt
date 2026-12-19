@@ -36,7 +36,7 @@ internal fun NativePreview(document: SubtitleDocument, position: Long, width: In
           }
           val track = library.createTrack()
           try {
-            track.readBuffer(SubtitleSerializer.serialize(document, SubtitleFormat.ASS).toByteArray())
+            track.readBuffer(document.previewScript().toByteArray())
             check(document.cues.isEmpty() || !track.getEvents().isNullOrEmpty())
             val renderer = library.createRender()
             try {
@@ -46,7 +46,8 @@ internal fun NativePreview(document: SubtitleDocument, position: Long, width: In
               snapshotFlow { now }.distinctUntilChanged().collect { ms ->
                 val frame = renderer.renderFrame(ms, AssTexType.BITMAP_RGBA)
                 ensureActive()
-                if (frame != null && (frame.changed != 0 || !ready)) images = frame.images
+                checkNotNull(frame)
+                if (frame.changed != 0 || !ready) images = frame.images
                 ready = true
               }
             } finally { renderer.release() }

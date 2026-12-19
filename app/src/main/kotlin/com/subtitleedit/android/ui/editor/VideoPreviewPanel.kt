@@ -145,7 +145,7 @@ fun VideoPreviewPanel(
   var repeatLine by remember(videoUri) { mutableStateOf(false) }
   var rangeStart by remember { mutableStateOf(0L) }
   var videoSize by remember(videoUri) { mutableStateOf(player.videoSize) }
-  var nativeEnabled by remember { mutableStateOf(true) }
+  var nativeEnabled by remember(videoUri, document.fileName) { mutableStateOf(true) }
   var tracks by remember(videoUri) { mutableStateOf<List<MkvSubtitleTrack>?>(null) }
   var trackIndex by remember(videoUri) { mutableStateOf(0) }
   var menuOpen by remember(videoUri) { mutableStateOf(false) }

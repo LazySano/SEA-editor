@@ -155,6 +155,6 @@ object SubtitleParser {
       cues = cues,
       assHeader = headerText,
       styles = parsedStyles,
-    )
+    ).also { it.originalAss = content }
   }
 }

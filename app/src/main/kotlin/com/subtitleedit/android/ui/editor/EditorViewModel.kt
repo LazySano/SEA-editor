@@ -209,6 +209,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     redoStack.clear()
     _uiState.update {
       it.copy(
+        showBuiltInVideoSubtitles = false,
         document = parsed,
         selectedCueId = parsed.cues.firstOrNull()?.id,
         canUndo = false,
@@ -262,6 +263,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     redoStack.clear()
     _uiState.update {
       it.copy(
+        showBuiltInVideoSubtitles = false,
         document = track.document,
         selectedCueId = track.document.cues.firstOrNull()?.id,
         pendingMkvTracks = emptyList(),

@@ -51,6 +51,11 @@ data class SubtitleDocument(
   val embeddedFonts: Map<String, ByteArray> = emptyMap(),
   val styles: List<AssStyleConfig> = listOf(AssStyleConfig()),
 ) {
+  // A data-class copy after any edit deliberately discards the source snapshot.
+  internal var originalAss: String? = null
+
+  fun previewScript(): String = originalAss ?: SubtitleSerializer.serialize(this, SubtitleFormat.ASS)
+
   fun styleFor(styleName: String): AssStyleConfig =
     styles.firstOrNull { it.name.equals(styleName, ignoreCase = true) } ?: styles.firstOrNull() ?: AssStyleConfig()
 }
