@@ -2,6 +2,20 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
 
+## [v0.17.0-alpha.2](docs/releases/v0.17.0-alpha.2.md)
+
+### العربية
+
+- من الإعدادات، اختر مصدر التحديثات وتصفّح آخر عشرة إصدارات وملاحظاتها. يبقى SEA Editor الخيار الافتراضي.
+- عند اختيار التطبيق الأصلي يظهر تنبيه لاختلاف الميزات واحتمال تعثّر التحديث، وزر يفتح مستودعه للتثبيت من المصدر.
+- التنزيل المباشر من المحرّر متاح لإصدارات SEA Editor الأحدث فقط.
+
+### English
+
+- Choose a source in Settings to browse up to ten recent releases and their notes. SEA Editor remains the default.
+- Selecting the original app shows a compatibility warning and a shortcut to its repository for installation.
+- In-app downloads are limited to newer SEA Editor releases.
+
 ## [v0.17.0-alpha.1](docs/releases/v0.17.0-alpha.1.md)
 
 - Introduced the SEA Editor icon and Material 3 Expressive interface, Arabic and English, and a dedicated settings page with offline release notes and update checks.

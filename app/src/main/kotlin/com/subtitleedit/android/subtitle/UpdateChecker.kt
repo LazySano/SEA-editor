@@ -3,7 +3,7 @@ package com.subtitleedit.android.subtitle
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
-import org.json.JSONObject
+
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -16,15 +16,21 @@ data class AppReleaseInfo(
   val apkName: String?,
   val htmlUrl: String,
   val isNewer: Boolean,
+  val preview: Boolean,
 )
+
+enum class UpdateSource(val slug: String) {
+  SEA(UpdateChecker.DEFAULT_GITHUB_REPO),
+  ORIGINAL("narutojawad/subtitle-editor-for-android");
+
+  val url get() = "https://github.com/$slug"
+}
 
 object UpdateChecker {
   const val DEFAULT_GITHUB_REPO = "LazySano/SEA-editor"
 
-  fun checkLatestRelease(
-    currentVersion: String,
-    repoSlug: String = DEFAULT_GITHUB_REPO,
-  ): AppReleaseInfo {
+  fun fetchReleases(currentVersion: String, source: UpdateSource): List<AppReleaseInfo> {
+    val repoSlug = source.slug
     val apiUrl = "https://api.github.com/repos/$repoSlug/releases?per_page=30"
     val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
       requestMethod = "GET"
@@ -34,51 +40,34 @@ object UpdateChecker {
       setRequestProperty("User-Agent", "SubtitleEditorForAndroid/$currentVersion")
     }
 
-    val code = conn.responseCode
-    if (code == 404) {
-      error("No releases published yet on github.com/$repoSlug")
+    return try {
+      check(conn.responseCode in 200..299)
+      val body = conn.inputStream.bufferedReader().use { it.readText() }
+      parseReleases(body, currentVersion, source)
+    } finally {
+      conn.disconnect()
     }
-    if (code !in 200..299) {
-      error("GitHub API error ($code)")
-    }
+  }
 
-    val body = conn.inputStream.bufferedReader().use { it.readText() }
+  internal fun parseReleases(body: String, currentVersion: String, source: UpdateSource): List<AppReleaseInfo> {
     val releases = org.json.JSONArray(body)
-    val json = (0 until releases.length()).map { releases.getJSONObject(it) }
-      .filter { !it.optBoolean("draft") && ("-" in currentVersion || !it.optBoolean("prerelease")) }
-      .filter { it.optString("tag_name").matches(Regex("""v?\d+(?:\.\d+)+(?:-(?:alpha|beta|rc)\.?\d*)?""")) }
-      .reduceOrNull { best, item ->
-        if (isNewerVersion(item.getString("tag_name"), best.getString("tag_name"))) item else best
-      } ?: error("No releases")
-    val tag = json.optString("tag_name", "0.0")
-    val cleanVersion = tag.trimStart('v', 'V')
-    val notes = json.optString("body", "")
-    val htmlUrl = json.optString("html_url", "https://github.com/$repoSlug/releases")
-
-    var apkUrl: String? = null
-    var apkName: String? = null
-    val assets = json.optJSONArray("assets")
-    if (assets != null) {
-      for (i in 0 until assets.length()) {
-        val asset = assets.getJSONObject(i)
-        val name = asset.optString("name", "")
-        if (name.endsWith(".apk", ignoreCase = true)) {
-          apkUrl = asset.optString("browser_download_url", null)
-          apkName = name
-          break
-        }
+    return (0 until releases.length()).mapNotNull { index ->
+      val item = releases.optJSONObject(index) ?: return@mapNotNull null
+      val tag = item.optString("tag_name")
+      if (item.optBoolean("draft") || !tag.matches(Regex("""v?[0-9]+(?:[.][0-9]+)+(?:-(?:alpha|beta|rc)[.]?[0-9]*)?"""))) {
+        return@mapNotNull null
       }
-    }
-
-    return AppReleaseInfo(
-      tagName = tag,
-      versionName = cleanVersion,
-      releaseNotes = notes,
-      apkDownloadUrl = apkUrl,
-      apkName = apkName,
-      htmlUrl = htmlUrl,
-      isNewer = isNewerVersion(cleanVersion, currentVersion),
-    )
+      val version = tag.removePrefix("v")
+      val newer = source == UpdateSource.SEA && isNewerVersion(version, currentVersion)
+      val expected = "${source.url}/releases/download/$tag/SEA-editor.apk"
+      val assets = item.optJSONArray("assets")
+      val available = newer && assets != null && (0 until assets.length()).any {
+        assets.optJSONObject(it)?.optString("browser_download_url") == expected
+      }
+      AppReleaseInfo(tag, version, if (item.isNull("body")) "" else item.optString("body"),
+        expected.takeIf { available }, "SEA-editor.apk".takeIf { available },
+        "${source.url}/releases/tag/$tag", newer, item.optBoolean("prerelease"))
+    }.take(10)
   }
 
   fun downloadApk(

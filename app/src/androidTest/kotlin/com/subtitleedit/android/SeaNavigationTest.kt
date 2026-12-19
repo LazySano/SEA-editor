@@ -1,6 +1,8 @@
 package com.subtitleedit.android
 
 import android.graphics.Bitmap
+import com.subtitleedit.android.subtitle.UpdateChecker
+import com.subtitleedit.android.subtitle.UpdateSource
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -50,6 +52,19 @@ class SeaNavigationTest {
     org.junit.Assert.assertEquals(0L to 1000L, slide(-3000L,0))
   }
 
+  @Test fun releasesStayInTheirRepository() {
+    val url = "${UpdateSource.SEA.url}/releases/download/v2.0/SEA-editor.apk"
+    val body = """[{"tag_name":"v3.0","draft":true},{"tag_name":"v2.0","assets":[{"browser_download_url":"$url"}]}]"""
+    val original = UpdateChecker.parseReleases(body, "1.0", UpdateSource.ORIGINAL).single()
+    org.junit.Assert.assertFalse(original.isNewer)
+    org.junit.Assert.assertNull(original.apkDownloadUrl)
+    org.junit.Assert.assertEquals("${UpdateSource.ORIGINAL.url}/releases/tag/v2.0", original.htmlUrl)
+    fun sea(version: String, data: String = body) = UpdateChecker.parseReleases(data, version, UpdateSource.SEA).single()
+    org.junit.Assert.assertEquals(url, sea("1.0").apkDownloadUrl)
+    org.junit.Assert.assertNull(sea("2.0").apkDownloadUrl)
+    org.junit.Assert.assertNull(sea("1.0", body.replace("LazySano", "other")).apkDownloadUrl)
+  }
+
   @Test fun switchLanguageAndEdit() {
     ui.onNodeWithText("Open").assertExists()
     snapshot("home")
@@ -57,6 +72,11 @@ class SeaNavigationTest {
     ui.onNodeWithText("العربية").performClick()
     ui.onNodeWithText("لغة التطبيق").assertExists()
     snapshot("settings")
+    ui.onNodeWithText("التطبيق الأصلي").performScrollTo().performClick()
+    ui.onNodeWithText("فتح المستودع الأصلي").performScrollTo().assertIsDisplayed()
+    ui.onNodeWithText("قد يفشل التحديث", substring = true).assertExists()
+    ui.onNode(hasText("SEA Editor") and hasClickAction()).performScrollTo().performClick()
+    ui.onNodeWithText("فتح المستودع الأصلي").assertDoesNotExist()
     ui.onNodeWithText("الرئيسية").performClick()
     snapshot("arabic")
     ui.onNodeWithText("جديد").performClick()

@@ -289,9 +289,7 @@ private fun SettingsContent(preferences: () -> Unit) {
   val context = LocalContext.current
   val repo = "https://github.com/" + UpdateChecker.DEFAULT_GITHUB_REPO
   val version = BuildConfig.VERSION_NAME
-  var checking by remember { mutableStateOf(false) }
-  var failed by remember { mutableStateOf(false) }
-  var result by remember { mutableStateOf<AppReleaseInfo?>(null) }
+  var source by remember { mutableStateOf(UpdateSource.SEA) }
   var progress by remember { mutableStateOf<Float?>(null) }
   val system = "system" to tr("System","النظام")
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -313,46 +311,94 @@ private fun SettingsContent(preferences: () -> Unit) {
     Section(tr("Editing","التحرير"))
     Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
-    Section(tr("Updates","التحديثات"))
-    Tile(Icons.Default.SystemUpdate, if (checking) tr("Checking…","جارٍ التحقق…") else tr("Check for updates","التحقق من التحديثات"),
-      tr("Includes preview releases","يشمل الإصدارات التجريبية")) {
-      if (!checking && progress == null) scope.launch {
-        checking = true
-        failed = false
-        result = null
-        try { result = withContext(Dispatchers.IO) { UpdateChecker.checkLatestRelease(version) } }
-        catch (e: CancellationException) { throw e }
-        catch (e: Exception) { failed = true }
-        finally { checking = false }
-      }
+    Choice(tr("Update source","مصدر التحديثات"),
+      listOf("SEA" to "SEA Editor", "ORIGINAL" to tr("Original app","التطبيق الأصلي")), source.name) {
+      if (progress == null) source = UpdateSource.valueOf(it)
     }
-    if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
-    if (failed) Text(tr("Could not complete the update. Check your connection or open Releases.",
-      "تعذّر إكمال التحديث. تحقق من الاتصال أو افتح صفحة الإصدارات."), color = MaterialTheme.colorScheme.error)
-    result?.let { release ->
-      if (release.isNewer) {
-        Text(tr("Available","متاح") + " " + release.tagName, style = MaterialTheme.typography.titleMedium)
-        val sections = release.releaseNotes.split("## English")
-        Text((if (SeaPreferences.arabic) sections.first() else sections.last()).removePrefix("## العربية").trim())
-        val url = release.apkDownloadUrl
-        if (url != null && url.startsWith("$repo/releases/download/")) {
-          Button(enabled = progress == null, onClick = {
-            scope.launch {
-              failed = false
-              progress = 0f
-              try {
-                val apk = withContext(Dispatchers.IO) {
-                  UpdateChecker.downloadApk(context, url, "SEA-editor.apk") { progress = it }
-                }
-                UpdateChecker.launchApkInstaller(context, apk)
-              } catch (e: CancellationException) { throw e }
-              catch (e: Exception) { failed = true }
-              finally { progress = null }
+    androidx.compose.runtime.key(source) {
+      val original = source == UpdateSource.ORIGINAL
+      var checking by remember { mutableStateOf(false) }
+      var failed by remember { mutableStateOf(false) }
+      var result by remember { mutableStateOf<List<AppReleaseInfo>?>(null) }
+      var selected by remember { mutableStateOf(0) }
+      var expanded by remember { mutableStateOf(false) }
+      if (original) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer) {
+          Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("Before installing Subtitle Editor","قبل تثبيت Subtitle Editor"), style = MaterialTheme.typography.titleMedium)
+            Text(tr("Some features may be older, newer or not fully tested. Updating over SEA Editor may fail or cause problems. We recommend installing the original app directly from its repository.",
+              "قد تكون بعض الميزات أقدم أو أحدث من ميزات SEA Editor، وقد لا تكون اختُبرت بما يكفي. قد يفشل التحديث فوق النسخة الحالية أو يسبّب مشاكل. ننصح بتثبيت التطبيق الأصلي مباشرةً من مستودعه."))
+            Button(onClick = { links.openUri(source.url) }) {
+              Text(tr("Open original repository","فتح المستودع الأصلي"))
             }
-          }) { Text(tr("Download update","تنزيل التحديث")) }
-          progress?.let { value -> LinearProgressIndicator(progress = { value }, modifier = Modifier.fillMaxWidth()) }
+          }
         }
-      } else Text(tr("You’re up to date","لديك أحدث إصدار"),color = MaterialTheme.colorScheme.primary)
+      }
+      Tile(Icons.Default.SystemUpdate, if (checking) tr("Checking…","جارٍ التحقق…") else if (original) tr("Browse releases","تصفّح الإصدارات") else tr("Check for updates","التحقق من التحديثات"),
+        tr("Includes preview releases","يشمل الإصدارات التجريبية")) {
+        if (!checking && progress == null) scope.launch {
+          checking = true
+          failed = false
+          result = null
+          selected = 0
+          try { result = withContext(Dispatchers.IO) { UpdateChecker.fetchReleases(version, source) } }
+          catch (e: CancellationException) { throw e }
+          catch (e: Exception) { failed = true }
+          finally { checking = false }
+        }
+      }
+      if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+      if (failed) Text(tr("Could not complete the update. Check your connection or open Releases.",
+        "تعذّر إكمال التحديث. تحقق من الاتصال أو افتح صفحة الإصدارات."), color = MaterialTheme.colorScheme.error)
+      result?.let { releases ->
+        if (releases.isEmpty()) Text(tr("No releases found","لا توجد إصدارات"))
+        releases.getOrNull(selected)?.let { release ->
+          val labels = releases.map { it.tagName + " · " + if (it.preview) tr("Preview","تجريبي") else tr("Stable","مستقر") }
+          Box {
+            OutlinedButton(enabled = progress == null, onClick = { expanded = true }) {
+              Text(tr("Version","الإصدار") + "  " + labels[selected] + " ▾")
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+              labels.forEachIndexed { index, label ->
+                DropdownMenuItem(text = { Text(label) }, onClick = {
+                  selected = index
+                  failed = false
+                  expanded = false
+                })
+              }
+            }
+          }
+          if (!original) Text(when {
+            release.isNewer -> tr("Newer version","إصدار أحدث")
+            release.versionName == version -> tr("Installed","مثبّت حاليًا")
+            else -> tr("Older version","إصدار أقدم")
+          }, color = MaterialTheme.colorScheme.primary)
+          val parts = release.releaseNotes.split("## English")
+          val notes = if (SeaPreferences.arabic && parts.first().isNotBlank()) parts.first() else parts.last()
+          if (notes.isNotBlank()) Text(notes.removePrefix("## العربية").trim(), maxLines = 8, overflow = TextOverflow.Ellipsis)
+          TextButton(onClick = { links.openUri(release.htmlUrl) }) {
+            Text(tr("View release on GitHub","عرض الإصدار على GitHub"))
+          }
+          val url = release.apkDownloadUrl
+          if (url != null && url.startsWith("$repo/releases/download/")) {
+            Button(enabled = progress == null, onClick = {
+              scope.launch {
+                failed = false
+                progress = 0f
+                try {
+                  val apk = withContext(Dispatchers.IO) {
+                    UpdateChecker.downloadApk(context, url, "SEA-editor.apk") { progress = it }
+                  }
+                  UpdateChecker.launchApkInstaller(context, apk)
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { failed = true }
+                finally { progress = null }
+              }
+            }) { Text(tr("Download update","تنزيل التحديث")) }
+            progress?.let { value -> LinearProgressIndicator(progress = { value }, modifier = Modifier.fillMaxWidth()) }
+          }
+        }
+      }
     }
     Section(tr("What’s new","الجديد في هذا الإصدار") + " · " + version)
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -363,7 +409,7 @@ private fun SettingsContent(preferences: () -> Unit) {
       }
       Text(notes, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium)
     }
-    Tile(Icons.Default.History,tr("All releases","كل الإصدارات")) { links.openUri("$repo/releases") }
+    Tile(Icons.Default.History,tr("All SEA Editor releases","كل إصدارات SEA Editor")) { links.openUri("$repo/releases") }
     Tile(Icons.Default.Code,tr("Source and contributors","المصدر والمساهمون"),UpdateChecker.DEFAULT_GITHUB_REPO) { links.openUri(repo) }
   }
 }
