@@ -1,6 +1,6 @@
-# Subtitle Editor for Android
+# Subtitle Editor for Android (SEA Editor)
 
-> **Alpha Notice:** This tool is currently in **alpha** (`v0.15`) and under active development. It may contain bugs or incomplete features—please keep backups of important subtitle and video files.
+> **Alpha Notice:** This tool is currently in **alpha** (`v0.17.0`) and under active development. It may contain bugs or incomplete features—please keep backups of important subtitle and video files.
 
 A native Kotlin + Jetpack Compose Android subtitle editor inspired by **Subtitle Edit** and **Aegisub**.
 
@@ -25,6 +25,6 @@ A native Kotlin + Jetpack Compose Android subtitle editor inspired by **Subtitle
 - **Autosave**: Automatic `<name>_autosave.<ext>` backups to `Documents/SubtitleEdit/`.
 
 ## Contributors
-- **Jawad** ([@narutojawad](https://github.com/narutojawad)) — Creator & Maintainer
-- **Antigravity** (Google Deepmind AI) — Co-developer & Implementation Contributor
+- **Jawad** ([@narutojawad](https://github.com/narutojawad)) — Creator & Maintainer with **Antigravity** (Google Deepmind AI) — Co-developer & Implementation Contributor
+- SEA editor An application built upon the previous foundation, but with new features By **LazySano** ([@LazySano](https://github.com/LazySano))
 

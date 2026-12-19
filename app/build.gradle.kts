@@ -9,10 +9,11 @@ android {
   compileSdk = 36
   defaultConfig {
     applicationId = "com.subtitleedit.android"
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     minSdk = 26
     targetSdk = 36
-    versionCode = 16
-    versionName = "0.16"
+    versionCode = 21
+    versionName = "0.17.0"
   }
 
   buildTypes {
@@ -44,6 +45,7 @@ kotlin {
 }
 
 dependencies {
+  implementation("io.github.peerless2012:ass-kt:0.5.1")
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
   androidTestImplementation(composeBom)
@@ -60,7 +62,7 @@ dependencies {
   // Compose
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling.preview)
-  implementation(libs.androidx.compose.material3)
+  implementation("androidx.compose.material3:material3:1.5.0-alpha15")
   implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.ui)

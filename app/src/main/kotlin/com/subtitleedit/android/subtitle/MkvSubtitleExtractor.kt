@@ -57,11 +57,13 @@ object MkvSubtitleExtractor {
     val startMs: Long,
     val endMs: Long,
     val text: String,
+    val fields: Map<String, String>,
   )
 
   fun extractTracks(inputStream: InputStream, sourceFileName: String): List<MkvSubtitleTrack> {
     val stream = BufferedInputStream(inputStream, 64 * 1024)
     var timecodeScaleNs = 1_000_000L
+    val fonts = mutableMapOf<String, ByteArray>()
     val tracks = mutableMapOf<Int, TrackBuilder>()
     val cuesByTrack = mutableMapOf<Int, MutableList<RawCue>>()
 
@@ -72,7 +74,7 @@ object MkvSubtitleExtractor {
         ID_EBML -> skipElement(stream, size)
         ID_SEGMENT -> {
           val segEnd = if (size < 0) Long.MAX_VALUE else size
-          parseSegment(stream, segEnd, tracks, cuesByTrack) { scale ->
+          parseSegment(stream, segEnd, tracks, cuesByTrack, fonts) { scale ->
             timecodeScaleNs = scale
           }
           break
@@ -94,6 +96,8 @@ object MkvSubtitleExtractor {
             startTimeMs = rc.startMs,
             endTimeMs = rc.endMs,
             text = rc.text,
+            styleName = rc.fields["style"].orEmpty().ifBlank { "Default" },
+            assFields = rc.fields - "style",
           )
         }
         val assHeader = if (fmt == SubtitleFormat.ASS) {
@@ -116,6 +120,8 @@ object MkvSubtitleExtractor {
             format = fmt,
             cues = subtitleCues,
             assHeader = assHeader,
+            styles = assHeader?.let { AssStyleConfig.parseFromAssHeader(it) } ?: listOf(AssStyleConfig()),
+            embeddedFonts = if (fmt == SubtitleFormat.ASS) fonts else emptyMap(),
           ),
         )
       }
@@ -126,6 +132,7 @@ object MkvSubtitleExtractor {
     segmentSize: Long,
     tracks: MutableMap<Int, TrackBuilder>,
     cuesByTrack: MutableMap<Int, MutableList<RawCue>>,
+    fonts: MutableMap<String, ByteArray>,
     onTimecodeScale: (Long) -> Unit,
   ) {
     var timecodeScaleNs = 1_000_000L
@@ -148,6 +155,11 @@ object MkvSubtitleExtractor {
             parseTracks(stream, size, tracks)
             bytesRead += size
           }
+        }
+        0x1941A469L -> {
+          if (size < 0) break
+          readAttachments(stream, size, fonts)
+          bytesRead += size
         }
         ID_CLUSTER -> {
           parseCluster(stream, size, timecodeScaleNs, tracks, cuesByTrack)
@@ -308,7 +320,7 @@ object MkvSubtitleExtractor {
     if (blockTrackNum > 0 && blockCue != null) {
       val finalCue = if (durationUnits != null) {
         val durMs = (durationUnits * timecodeScaleNs) / 1_000_000L
-        blockCue.copy(endMs = (blockCue.startMs + durMs).coerceAtLeast(blockCue.startMs + 100L))
+        blockCue.copy(endMs = (blockCue.startMs + durMs).coerceAtLeast(blockCue.startMs + 1L))
       } else {
         blockCue
       }
@@ -351,33 +363,46 @@ object MkvSubtitleExtractor {
     }
 
     val rawText = payload.toString(Charsets.UTF_8).trimEnd('\u0000')
-    val cleanText = formatBlockText(rawText, tb.codecId)
+    val (cleanText, fields) = if (codecToFormat(tb.codecId) == SubtitleFormat.ASS) AssBlock.decode(rawText)
+      else rawText.replace("\r\n", "\n").replace("\r", "\n").trimEnd() to emptyMap<String, String>()
     val startMs = (((clusterTimecode + relTime) * timecodeScaleNs) / 1_000_000L).coerceAtLeast(0L)
-    return trackNum to RawCue(startMs = startMs, endMs = startMs + 2000L, text = cleanText)
+    return trackNum to RawCue(startMs = startMs, endMs = startMs + 2000L, text = cleanText, fields = fields)
   }
 
-  private fun formatBlockText(rawText: String, codecId: String): String {
-    val upper = codecId.uppercase()
-    return if (upper == "S_TEXT/ASS" || upper == "S_TEXT/SSA") {
-      // MKV ASS block: ReadOrder,Layer,Style,Name,MarginL,MarginR,MarginV,Effect,Text
-      var commaCount = 0
-      var textStart = 0
-      for (i in rawText.indices) {
-        if (rawText[i] == ',') {
-          commaCount++
-          if (commaCount == 8) {
-            textStart = i + 1
-            break
+  private fun readAttachments(stream: InputStream, size: Long, fonts: MutableMap<String, ByteArray>) {
+    var budget = 24 * 1024 * 1024 - fonts.values.sumOf { it.size }
+    fun children(length: Long, visit: (Long, Long) -> Unit) {
+      var left = length
+      while (left > 0) {
+        val (id, a) = readElementIdWithCount(stream) ?: throw EOFException()
+        val (n, b) = readDataSizeWithCount(stream)
+        left -= a + b
+        require(n in 0..left)
+        visit(id, n)
+        left -= n
+      }
+    }
+    children(size) { id, len ->
+      if (id != 0x61A7L || budget <= 0) skipElement(stream, len)
+      else {
+        var name = ""
+        var data: ByteArray? = null
+        children(len) { field, n ->
+          when {
+            field == 0x466EL && n in 1..1024 -> name = readBytes(stream, n.toInt())
+              .toString(Charsets.UTF_8).trimEnd('\u0000').substringAfterLast('/').substringAfterLast('\\')
+            field == 0x465CL && n in 1..minOf(budget, 12 * 1024 * 1024) -> data = readBytes(stream, n.toInt())
+            else -> skipElement(stream, n)
           }
         }
+        val font = data
+        if (font != null && name.substringAfterLast('.').lowercase() in setOf("ttf", "otf", "ttc")) {
+          fonts[name] = font
+          budget -= font.size
+        }
       }
-      val body = if (commaCount >= 8) rawText.substring(textStart) else rawText
-      body.replace("\\N", "\n").replace("\\n", "\n").trimEnd()
-    } else {
-      rawText.replace("\r\n", "\n").replace("\r", "\n").trimEnd()
     }
   }
-
   private fun codecToFormat(codecId: String): SubtitleFormat? {
     return when (codecId.uppercase()) {
       "S_TEXT/UTF8" -> SubtitleFormat.SRT
@@ -396,10 +421,11 @@ object MkvSubtitleExtractor {
       while (!inflater.finished()) {
         val count = inflater.inflate(buf)
         if (count == 0) break
+        if (out.size() + count > 16 * 1024 * 1024) return data
         out.write(buf, 0, count)
       }
       out.toByteArray()
-    } catch (_: Throwable) {
+    } catch (_: java.util.zip.DataFormatException) {
       data
     } finally {
       inflater.end()
@@ -460,6 +486,7 @@ object MkvSubtitleExtractor {
   }
 
   private fun readBytes(stream: InputStream, len: Int): ByteArray {
+    require(len in 0..(16 * 1024 * 1024)) { "Oversized MKV element" }
     val buf = ByteArray(len)
     var off = 0
     while (off < len) {

@@ -4,7 +4,7 @@ import java.nio.charset.Charset
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-enum class BatchConvertOption(val label: String) {
+enum class BatchConvertOption(private val english: String) {
   REMOVE_FORMATTING_TAGS("Remove formatting tags"),
   REMOVE_TEXT_FOR_HI("Remove text for HI"),
   CONVERT_COLORS_TO_DIALOG("Convert colors to dialog"),
@@ -27,14 +27,16 @@ enum class BatchConvertOption(val label: String) {
   DELETE_LINES("Delete lines"),
   CHANGE_ASS_RESOLUTION("Change ASSA script resolution"),
   SORT_BY("Sort by"),
-  BEAUTIFY_TIMECODES("Beautify time codes"),
+  BEAUTIFY_TIMECODES("Beautify time codes");
+  val label: String get() = com.subtitleedit.android.ui.theme.localized(english)
 }
 
-enum class BatchSortBy(val label: String) {
+enum class BatchSortBy(private val english: String) {
   START_TIME("Start time"),
   END_TIME("End time"),
   DURATION("Duration"),
-  TEXT("Text (A-Z)"),
+  TEXT("Text (A-Z)");
+  val label: String get() = com.subtitleedit.android.ui.theme.localized(english)
 }
 
 data class BatchConvertParams(
@@ -52,11 +54,12 @@ data class BatchConvertParams(
   val assResY: Int = 1080,
 )
 
-enum class TextEncodingOption(val label: String, val charset: Charset, val writeBom: Boolean) {
+enum class TextEncodingOption(private val english: String, val charset: Charset, val writeBom: Boolean) {
   UTF8("UTF-8", Charsets.UTF_8, false),
   UTF8_BOM("UTF-8 with BOM", Charsets.UTF_8, true),
   UTF16_LE("UTF-16 LE", Charsets.UTF_16LE, true),
-  ISO_8859_1("ISO-8859-1", Charsets.ISO_8859_1, false),
+  ISO_8859_1("ISO-8859-1", Charsets.ISO_8859_1, false);
+  val label: String get() = com.subtitleedit.android.ui.theme.localized(english)
 }
 
 object BatchConvertTools {

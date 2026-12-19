@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.batch
 
+import com.subtitleedit.android.ui.theme.tr
+
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -24,11 +26,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class BatchItemStatus(val label: String) {
+enum class BatchItemStatus(private val english: String) {
   PENDING("Pending"),
   CONVERTING("Converting..."),
   DONE("Converted"),
-  ERROR("Error"),
+  ERROR("Error");
+  val label: String get() = com.subtitleedit.android.ui.theme.localized(english)
 }
 
 data class BatchInputItem(
@@ -42,11 +45,12 @@ data class BatchInputItem(
   val errorMessage: String? = null,
 )
 
-enum class BatchFileFilter(val label: String, val format: SubtitleFormat?) {
+enum class BatchFileFilter(private val english: String, val format: SubtitleFormat?) {
   ALL("All files", null),
   SRT("SRT (.srt)", SubtitleFormat.SRT),
   VTT("WebVTT (.vtt)", SubtitleFormat.VTT),
-  ASS("ASS (.ass)", SubtitleFormat.ASS),
+  ASS("ASS (.ass)", SubtitleFormat.ASS);
+  val label: String get() = com.subtitleedit.android.ui.theme.localized(english)
 }
 
 data class BatchConvertUiState(
@@ -55,7 +59,7 @@ data class BatchConvertUiState(
   val filter: BatchFileFilter = BatchFileFilter.ALL,
   val saveInSourceFolder: Boolean = false,
   val outputFolderUri: Uri? = null,
-  val outputFolderName: String = "Select output folder...",
+  val outputFolderName: String = tr("Select output folder...","تحديد مجلد الإخراج…"),
   val overwriteFiles: Boolean = true,
   val targetFormat: SubtitleFormat = SubtitleFormat.ASS,
   val useStyleFromSource: Boolean = false,
@@ -105,7 +109,7 @@ class BatchConvertViewModel : ViewModel() {
     _uiState.update {
       it.copy(
         files = it.files + newItems,
-        statusMessage = if (newItems.isNotEmpty()) "Added ${newItems.size} file(s)" else null,
+        statusMessage = if (newItems.isNotEmpty()) tr("Added ${newItems.size} file(s)","أُضيف ${newItems.size} ملف") else null,
       )
     }
   }
@@ -126,11 +130,11 @@ class BatchConvertViewModel : ViewModel() {
           files = it.files + unique,
           outputFolderUri = it.outputFolderUri ?: treeUri,
           outputFolderName = if (it.outputFolderUri == null) {
-            DocumentFile.fromTreeUri(context, treeUri)?.name ?: "Selected folder"
+            DocumentFile.fromTreeUri(context, treeUri)?.name ?: tr("Selected folder","المجلد المحدد")
           } else {
             it.outputFolderName
           },
-          statusMessage = "Found ${unique.size} subtitle file(s)",
+          statusMessage = tr("Found ${unique.size} subtitle file(s)","عُثر على ${unique.size} ملف ترجمة"),
         )
       }
     }
@@ -187,7 +191,7 @@ class BatchConvertViewModel : ViewModel() {
   }
 
   fun setOutputFolder(context: Context, treeUri: Uri) {
-    val name = DocumentFile.fromTreeUri(context, treeUri)?.name ?: "Output folder"
+    val name = DocumentFile.fromTreeUri(context, treeUri)?.name ?: tr("Output folder","مجلد الإخراج")
     _uiState.update {
       it.copy(
         outputFolderUri = treeUri,
@@ -285,11 +289,11 @@ class BatchConvertViewModel : ViewModel() {
     val snapshot = _uiState.value
     val targets = snapshot.filteredFiles
     if (targets.isEmpty()) {
-      _uiState.update { it.copy(statusMessage = "Add or scan subtitle files first") }
+      _uiState.update { it.copy(statusMessage = tr("Add or scan subtitle files first","أضف ملفات ترجمة أو افحص مجلدًا أولًا")) }
       return
     }
     if (!snapshot.saveInSourceFolder && snapshot.outputFolderUri == null) {
-      _uiState.update { it.copy(statusMessage = "Select an output folder first") }
+      _uiState.update { it.copy(statusMessage = tr("Select an output folder first","حدّد مجلد الإخراج أولًا")) }
       return
     }
 
@@ -324,12 +328,11 @@ class BatchConvertViewModel : ViewModel() {
               val tracks = context.contentResolver.openInputStream(item.uri)?.use { stream ->
                 MkvSubtitleExtractor.extractTracks(stream, item.fileName)
               } ?: emptyList()
-              tracks.firstOrNull()?.document ?: error("No text subtitle track in MKV")
+              tracks.firstOrNull()?.document ?: error(tr("No text subtitle track in MKV","لا يوجد مسار ترجمة نصّي في MKV"))
             } else {
               val content = context.contentResolver.openInputStream(item.uri)
-                ?.bufferedReader()
-                ?.use { it.readText() }
-                ?: error("Unable to read file")
+                ?.use { com.subtitleedit.android.subtitle.SubtitleInput.read(it, item.fileName) }
+                ?: error(tr("Unable to read file","تعذّرت قراءة الملف"))
               SubtitleParser.parse(content, item.fileName)
             }
             val transformed = BatchConvertTools.applyOptions(
@@ -356,25 +359,25 @@ class BatchConvertViewModel : ViewModel() {
               item.parentTreeUri ?: snapshot.outputFolderUri
             } else {
               snapshot.outputFolderUri
-            } ?: error("No writable folder for ${item.fileName}; pick an output folder")
+            } ?: error(tr("No writable folder for ${item.fileName}; pick an output folder","تعذرت كتابة ${item.fileName}. اختر مجلد الإخراج"))
 
             val destDir = DocumentFile.fromTreeUri(context, destDirUri)
-              ?: error("Cannot access destination folder")
+              ?: error(tr("Cannot access destination folder","تعذّر الوصول إلى مجلد الوجهة"))
 
             val existing = destDir.findFile(outName)
             val targetDoc = if (existing != null) {
               if (!snapshot.overwriteFiles) {
-                error("File exists: $outName")
+                error(tr("File exists: $outName","الملف موجود: $outName"))
               }
               existing
             } else {
               destDir.createFile(snapshot.targetFormat.mimeType, outName)
-                ?: error("Could not create $outName")
+                ?: error(tr("Could not create $outName","تعذر إنشاء $outName"))
             }
 
             context.contentResolver.openOutputStream(targetDoc.uri)?.use { out ->
               out.write(bytes)
-            } ?: error("Could not write $outName")
+            } ?: error(tr("Could not write $outName","تعذرت كتابة $outName"))
           }
         }
 
@@ -389,7 +392,7 @@ class BatchConvertViewModel : ViewModel() {
       _uiState.update {
         it.copy(
           isConverting = false,
-          statusMessage = "Converted $successCount of ${targets.size} file(s)",
+          statusMessage = tr("Converted $successCount of ${targets.size} file(s)","تم تحويل $successCount من ${targets.size} ملف"),
         )
       }
     }

@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -37,20 +39,20 @@ fun ShiftTimingsDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Shift / Sync Timings") },
+    title = { Text(tr("Shift / Sync Timings","إزاحة التوقيت ومزامنته")) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
           value = deltaText,
           onValueChange = { deltaText = it },
-          label = { Text("Offset in milliseconds (e.g. -500 or 1000)") },
+          label = { Text(tr("Offset in milliseconds (e.g. -500 or 1000)","الإزاحة بالمللي ثانية، مثل ‎-500 أو 1000")) },
           singleLine = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
           modifier = Modifier.fillMaxWidth(),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           listOf(-1000L, -500L, -100L, 100L, 500L, 1000L).forEach { preset ->
-            val label = if (preset > 0) "+${preset}ms" else "${preset}ms"
+            val label = if (preset > 0) tr("+${preset}ms","+${preset} مللي ثانية") else tr("${preset}ms","${preset} مللي ثانية")
             FilterChip(
               selected = deltaText == preset.toString(),
               onClick = { deltaText = preset.toString() },
@@ -64,7 +66,7 @@ fun ShiftTimingsDialog(
               checked = fromSelectedOnly,
               onCheckedChange = { fromSelectedOnly = it },
             )
-            Text("Apply from selected cue onward")
+            Text(tr("Apply from selected cue onward","التطبيق من السطر المحدد حتى النهاية"))
           }
         }
       }
@@ -79,63 +81,11 @@ fun ShiftTimingsDialog(
           onDismiss()
         },
       ) {
-        Text("Apply")
+        Text(tr("Apply","تطبيق"))
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
-    },
-  )
-}
-
-@Composable
-fun FindReplaceDialog(
-  onDismiss: () -> Unit,
-  onReplaceAll: (query: String, replacement: String, matchCase: Boolean) -> Unit,
-) {
-  var query by remember { mutableStateOf("") }
-  var replacement by remember { mutableStateOf("") }
-  var matchCase by remember { mutableStateOf(false) }
-
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("Find & Replace") },
-    text = {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-          value = query,
-          onValueChange = { query = it },
-          label = { Text("Find") },
-          singleLine = true,
-          modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-          value = replacement,
-          onValueChange = { replacement = it },
-          label = { Text("Replace with") },
-          singleLine = true,
-          modifier = Modifier.fillMaxWidth(),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Checkbox(checked = matchCase, onCheckedChange = { matchCase = it })
-          Text("Match case")
-        }
-      }
-    },
-    confirmButton = {
-      TextButton(
-        onClick = {
-          if (query.isNotEmpty()) {
-            onReplaceAll(query, replacement, matchCase)
-          }
-          onDismiss()
-        },
-      ) {
-        Text("Replace All")
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
+      TextButton(onClick = onDismiss) { Text(tr("Cancel","إلغاء")) }
     },
   )
 }
@@ -150,7 +100,7 @@ fun ExportFormatDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Export Subtitles As") },
+    title = { Text(tr("Export Subtitles As","تصدير الترجمة بصيغة")) },
     text = {
       Column {
         SubtitleFormat.entries.forEach { format ->
@@ -174,11 +124,11 @@ fun ExportFormatDialog(
           onDismiss()
         },
       ) {
-        Text("Save")
+        Text(tr("Save","حفظ"))
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
+      TextButton(onClick = onDismiss) { Text(tr("Cancel","إلغاء")) }
     },
   )
 }

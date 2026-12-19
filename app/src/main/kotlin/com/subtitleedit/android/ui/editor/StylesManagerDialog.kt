@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,7 +77,7 @@ fun StylesManagerDialog(
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-          text = "Styles Manager (Current Script)",
+          text = tr("Styles Manager (Current Script)","إدارة أنماط الملف الحالي"),
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.SemiBold,
           modifier = Modifier.padding(16.dp),
@@ -122,7 +124,7 @@ fun StylesManagerDialog(
                   Column {
                     Text(style.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                      text = "${style.fontName} • ${style.fontSize.toInt()}pt • Align ${style.alignment}",
+                      text = tr("${style.fontName} • ${style.fontSize.toInt()}pt • Align ${style.alignment}","${style.fontName} • ${style.fontSize.toInt()} نقطة • محاذاة ${style.alignment}"),
                       style = MaterialTheme.typography.bodySmall,
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -144,9 +146,9 @@ fun StylesManagerDialog(
           OutlinedButton(onClick = {
             val nextNum = styles.size + 1
             editingOldName = null
-            editingConfig = AssStyleConfig(name = "Style $nextNum")
+            editingConfig = AssStyleConfig(name = tr("Style $nextNum","نمط $nextNum"))
           }) {
-            Text("New")
+            Text(tr("New","جديد"))
           }
           OutlinedButton(
             onClick = {
@@ -157,18 +159,18 @@ fun StylesManagerDialog(
             },
             enabled = selectedStyle != null,
           ) {
-            Text("Edit")
+            Text(tr("Edit","تعديل"))
           }
           OutlinedButton(
             onClick = {
               if (selectedStyle != null) {
                 editingOldName = null
-                editingConfig = selectedStyle.copy(name = "${selectedStyle.name} Copy")
+                editingConfig = selectedStyle.copy(name = tr("${selectedStyle.name} Copy","نسخة ${selectedStyle.name}"))
               }
             },
             enabled = selectedStyle != null,
           ) {
-            Text("Copy")
+            Text(tr("Copy","نسخ"))
           }
           OutlinedButton(
             onClick = {
@@ -178,14 +180,14 @@ fun StylesManagerDialog(
             },
             enabled = selectedStyle != null && styles.size > 1,
           ) {
-            Text("Delete")
+            Text(tr("Delete","حذف"))
           }
           if (selectedCueIndex != null && selectedStyle != null) {
             Button(onClick = {
               onApplyToSelectedCue(selectedStyle.name)
               onDismiss()
             }) {
-              Text("Apply to #$selectedCueIndex")
+              Text(tr("Apply to #$selectedCueIndex","تطبيق على #$selectedCueIndex"))
             }
           }
           if (selectedStyle != null) {
@@ -193,7 +195,7 @@ fun StylesManagerDialog(
               onApplyToAllCues(selectedStyle.name)
               onDismiss()
             }) {
-              Text("Apply to All")
+              Text(tr("Apply to All","تطبيق على الكل"))
             }
           }
         }
@@ -205,7 +207,7 @@ fun StylesManagerDialog(
             .padding(horizontal = 12.dp, vertical = 6.dp),
           horizontalArrangement = Arrangement.End,
         ) {
-          TextButton(onClick = onDismiss) { Text("Close") }
+          TextButton(onClick = onDismiss) { Text(tr("Close","إغلاق")) }
         }
       }
     }

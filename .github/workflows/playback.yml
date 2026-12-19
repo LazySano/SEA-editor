@@ -1,0 +1,49 @@
+name: Android preview and navigation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '**/AssPlaybackTest.kt'
+      - '**/NativePreview.kt'
+      - '**/SeaNavigationTest.kt'
+      - '**/SeaHub.kt'
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: |
+            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.AssPlaybackTest,com.subtitleedit.android.SeaNavigationTest --console=plain
+            adb pull /data/local/tmp/sea-home.png . || echo "::warning::Missing home capture"
+            adb pull /data/local/tmp/sea-settings.png . || echo "::warning::Missing settings capture"
+            adb pull /data/local/tmp/sea-arabic.png . || echo "::warning::Missing Arabic capture"
+            adb pull /data/local/tmp/sea-editor.png . || echo "::warning::Missing editor capture"
+            adb pull /data/local/tmp/sea-tools.png . || echo "::warning::Missing tools capture"
+      - name: Verify emulator screenshots
+        run: |
+          for page in home settings arabic editor tools; do
+            test -s "sea-$page.png" || { echo "::error::Missing screenshot for $page"; exit 1; }
+            file "sea-$page.png" | grep "PNG image data"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playback-results
+          path: |
+            app/build/reports/androidTests
+            sea-*.png

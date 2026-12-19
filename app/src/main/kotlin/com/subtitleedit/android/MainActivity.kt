@@ -14,6 +14,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
+    com.subtitleedit.android.ui.theme.SeaPreferences.initialize(this)
     enableEdgeToEdge()
     setContent {
       SubtitleEditTheme { Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() } }

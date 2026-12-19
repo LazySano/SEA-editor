@@ -1,0 +1,70 @@
+package com.subtitleedit.android
+
+import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
+import org.junit.Test
+
+class SeaNavigationTest {
+  @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+  private fun snapshot(name: String) {
+    ui.waitForIdle()
+    val image = ui.onRoot().captureToImage().asAndroidBitmap()
+    val io = InstrumentationRegistry.getInstrumentation().uiAutomation
+      .executeShellCommandRw("dd of=/data/local/tmp/sea-$name.png")
+    ParcelFileDescriptor.AutoCloseOutputStream(io[1]).use { image.compress(Bitmap.CompressFormat.PNG,100,it) }
+    ParcelFileDescriptor.AutoCloseInputStream(io[0]).use { it.readBytes() }
+  }
+
+  @Test fun waveformTracksSilenceAndTone() {
+    val context = ui.activity.applicationContext
+    val file = java.io.File(context.cacheDir,"test-tone.wav")
+    val pcm = java.nio.ByteBuffer.allocate(44+32000).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    pcm.put("RIFF".toByteArray()).putInt(32036).put("WAVEfmt ".toByteArray())
+      .putInt(16).putShort(1).putShort(1).putInt(16000).putInt(32000).putShort(2).putShort(16)
+      .put("data".toByteArray()).putInt(32000)
+    repeat(16000) { n ->
+      val sample = if (n < 8000) 0 else (16000 * Math.sin(2 * Math.PI * 440 * n / 16000)).toInt()
+      pcm.putShort(sample.toShort())
+    }
+    try {
+      file.writeBytes(pcm.array())
+      val peaks = kotlinx.coroutines.runBlocking {
+        com.subtitleedit.android.ui.editor.audioPeaks(context,android.net.Uri.fromFile(file),0,1000)
+      }
+      org.junit.Assert.assertTrue(peaks.take(200).all { it < 0.01f })
+      org.junit.Assert.assertTrue(peaks.takeLast(160).any { it > 0.25f })
+    } finally { file.delete() }
+  }
+
+  @Test fun dragTimingEdgesAndMoveCue() {
+    fun slide(delta: Long, mode: Int) = com.subtitleedit.android.ui.editor.slideInterval(1000L, 2000L, delta, mode, 4000L)
+    org.junit.Assert.assertEquals(1200L to 2000L, slide(200L,-1))
+    org.junit.Assert.assertEquals(1000L to 1600L, slide(-400L,1))
+    org.junit.Assert.assertEquals(3000L to 4000L, slide(2400L,0))
+    org.junit.Assert.assertEquals(0L to 1000L, slide(-3000L,0))
+  }
+
+  @Test fun switchLanguageAndEdit() {
+    ui.onNodeWithText("Open").assertExists()
+    snapshot("home")
+    ui.onNodeWithText("Settings").performClick()
+    ui.onNodeWithText("العربية").performClick()
+    ui.onNodeWithText("لغة التطبيق").assertExists()
+    snapshot("settings")
+    ui.onNodeWithText("الرئيسية").performClick()
+    snapshot("arabic")
+    ui.onNodeWithText("جديد").performClick()
+    ui.onNodeWithContentDescription("الرئيسية").assertExists()
+    snapshot("editor")
+    ui.onNodeWithContentDescription("الرئيسية").performClick()
+    ui.onNodeWithText("الأدوات").performClick()
+    ui.onNodeWithText("مراجعة الجودة").assertExists()
+    snapshot("tools")
+  }
+}

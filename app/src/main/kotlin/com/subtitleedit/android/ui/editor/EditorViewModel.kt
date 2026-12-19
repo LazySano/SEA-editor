@@ -1,5 +1,7 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.ui.theme.tr
+
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -39,7 +41,7 @@ enum class ToolApplyScope {
 }
 
 data class EditorUiState(
-  val document: SubtitleDocument = SubtitleOperations.sampleDocument(),
+  val document: SubtitleDocument = SubtitleDocument(),
   val selectedCueId: Long? = null,
   val isMultiSelectMode: Boolean = false,
   val checkedCueIds: Set<Long> = emptySet(),
@@ -75,11 +77,6 @@ data class EditorUiState(
       playbackPositionMs in it.startTimeMs..it.endTimeMs
     }
 
-  val activeCuesAtPlayback: List<SubtitleCue>
-    get() = document.cues.filter {
-      playbackPositionMs in it.startTimeMs..it.endTimeMs
-    }
-
   val filteredCues: List<SubtitleCue>
     get() = if (searchQuery.isBlank()) {
       document.cues
@@ -88,11 +85,18 @@ data class EditorUiState(
     }
 
   fun originalTextFor(cueIndex: Int): String? =
-    originalCues.getOrNull(cueIndex - 1)?.text
+    document.cues.getOrNull(cueIndex - 1)?.let { com.subtitleedit.android.subtitle.TextTools.sourceFor(it, originalCues) }
 }
 
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
-  private val _uiState = MutableStateFlow(EditorUiState())
+  private val prefs = application.getSharedPreferences("sea", Context.MODE_PRIVATE)
+  private val _uiState = MutableStateFlow(EditorUiState(
+    cpsWarningThreshold = prefs.getInt("cps", 25),
+    autoSeekVideoOnTap = prefs.getBoolean("autoSeek", true),
+    autosaveEnabled = prefs.getBoolean("autosave", true),
+    autosaveFolderUri = prefs.getString("folderUri", null)?.let(Uri::parse),
+    autosaveFolderName = prefs.getString("folderName", null) ?: "Documents/SubtitleEdit/"
+  ))
   val uiState: StateFlow<EditorUiState> = _uiState.asStateFlow()
 
   private val undoStack = ArrayDeque<SubtitleDocument>()
@@ -146,22 +150,25 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun setAutosaveEnabled(enabled: Boolean) {
+    prefs.edit().putBoolean("autosave",enabled).apply()
     _uiState.update {
       it.copy(
         autosaveEnabled = enabled,
-        statusMessage = if (enabled) "Autosave enabled" else "Autosave disabled",
+        statusMessage = if (enabled) tr("Autosave enabled","فُعّل الحفظ التلقائي") else tr("Autosave disabled","أُوقف الحفظ التلقائي"),
       )
     }
   }
 
   fun setAutosaveFolder(uri: Uri) {
     val appCtx = getApplication<Application>()
-    val name = DocumentFile.fromTreeUri(appCtx, uri)?.name ?: "Custom folder"
+    runCatching { appCtx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+    val name = DocumentFile.fromTreeUri(appCtx, uri)?.name ?: tr("Custom folder","مجلد مخصص")
+    prefs.edit().putString("folderUri", uri.toString()).putString("folderName",name).apply()
     _uiState.update {
       it.copy(
         autosaveFolderUri = uri,
         autosaveFolderName = name,
-        statusMessage = "Autosave folder: $name",
+        statusMessage = tr("Autosave folder: $name","مجلد الحفظ: $name"),
       )
     }
   }
@@ -174,7 +181,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       if (content != null) {
         loadDocument(content, entry.fileName)
       } else {
-        _uiState.update { it.copy(statusMessage = "Could not read ${entry.fileName}") }
+        _uiState.update { it.copy(statusMessage = tr("Could not read ${entry.fileName}","تعذرت قراءة ${entry.fileName}")) }
       }
     }
   }
@@ -209,18 +216,21 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     redoStack.clear()
     _uiState.update {
       it.copy(
+        showBuiltInVideoSubtitles = false,
         document = parsed,
+        originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
+        searchQuery = "", checkedCueIds = emptySet(), isMultiSelectMode = false, lastAutosaveName = null,
         selectedCueId = parsed.cues.firstOrNull()?.id,
         canUndo = false,
         canRedo = false,
-        statusMessage = "Loaded ${parsed.cues.size} lines (${parsed.format.extension.uppercase()})",
+        statusMessage = tr("Loaded ${parsed.cues.size} lines (${parsed.format.extension.uppercase()})","تم تحميل ${parsed.cues.size} سطرًا (${parsed.format.extension.uppercase()})"),
       )
     }
   }
 
   fun extractFromMkv(context: Context, uri: Uri, fileName: String) {
     viewModelScope.launch {
-      _uiState.update { it.copy(isExtractingMkv = true, statusMessage = "Scanning MKV tracks...") }
+      _uiState.update { it.copy(isExtractingMkv = true, statusMessage = tr("Scanning MKV tracks...","جارٍ فحص مسارات MKV…")) }
       val result = withContext(Dispatchers.IO) {
         runCatching {
           context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -233,14 +243,14 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
-            statusMessage = "MKV error: ${result.exceptionOrNull()?.message ?: "failed"}",
+            statusMessage = tr("Unable to read MKV","تعذرت قراءة مسارات MKV"),
           )
         }
       } else if (tracks.isEmpty()) {
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
-            statusMessage = "No text subtitle tracks (SRT/ASS/VTT) found in MKV",
+            statusMessage = tr("No text subtitle tracks (SRT/ASS/VTT) found in MKV","لم يُعثر على ترجمة نصية في MKV"),
           )
         }
       } else if (tracks.size == 1) {
@@ -262,12 +272,15 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     redoStack.clear()
     _uiState.update {
       it.copy(
+        showBuiltInVideoSubtitles = false,
         document = track.document,
+        originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
+        searchQuery = "", checkedCueIds = emptySet(), isMultiSelectMode = false, lastAutosaveName = null,
         selectedCueId = track.document.cues.firstOrNull()?.id,
         pendingMkvTracks = emptyList(),
         canUndo = false,
         canRedo = false,
-        statusMessage = "Extracted Track #${track.trackNumber} (${track.document.cues.size} cues)",
+        statusMessage = tr("Extracted Track #${track.trackNumber} (${track.document.cues.size} cues)","استُخرج المسار #${track.trackNumber} (${track.document.cues.size} سطرًا)"),
       )
     }
   }
@@ -283,7 +296,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         originalCues = parsed.cues,
         originalFileName = fileName,
         isTranslationMode = true,
-        statusMessage = "Loaded original: $fileName (${parsed.cues.size} cues)",
+        statusMessage = tr("Loaded original: $fileName (${parsed.cues.size} cues)","تم فتح الأصل: $fileName (${parsed.cues.size} سطرًا)"),
       )
     }
   }
@@ -297,7 +310,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         isTranslationMode = next,
         originalCues = orig,
         originalFileName = origName,
-        statusMessage = if (next) "Translation mode enabled" else "Normal mode",
+        statusMessage = if (next) tr("Translation mode enabled","فُعّل وضع الترجمة") else tr("Normal mode","الوضع العادي"),
       )
     }
   }
@@ -307,7 +320,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       val next = !state.isRtlMode
       state.copy(
         isRtlMode = next,
-        statusMessage = if (next) "Right-to-Left (RTL) enabled" else "RTL auto-detect",
+        statusMessage = if (next) tr("Right-to-Left (RTL) enabled","فُعّلت الكتابة من اليمين لليسار") else tr("RTL auto-detect","تحديد الاتجاه تلقائيًا"),
       )
     }
   }
@@ -317,7 +330,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       val next = !state.showBuiltInVideoSubtitles
       state.copy(
         showBuiltInVideoSubtitles = next,
-        statusMessage = if (next) "Built-in video subtitles shown" else "Built-in video subtitles hidden",
+        statusMessage = if (next) tr("Built-in video subtitles shown","إظهار الترجمة المدمجة") else tr("Built-in video subtitles hidden","إخفاء الترجمة المدمجة"),
       )
     }
   }
@@ -341,7 +354,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     if (next != null) {
       _uiState.update { it.copy(selectedCueId = next.id) }
     } else {
-      _uiState.update { it.copy(statusMessage = "All cues look translated") }
+      _uiState.update { it.copy(statusMessage = tr("All cues look translated","جميع الأسطر مترجمة")) }
     }
   }
 
@@ -351,7 +364,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       index = 1,
       startTimeMs = 0L,
       endTimeMs = 3000L,
-      text = "New subtitle",
+      text = "",
     )
     val style = _uiState.value.assStyleConfig
     val doc = SubtitleDocument(
@@ -366,10 +379,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update {
       it.copy(
         document = doc,
+        originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
+        searchQuery = "", checkedCueIds = emptySet(), isMultiSelectMode = false, lastAutosaveName = null,
         selectedCueId = cue.id,
         canUndo = false,
         canRedo = false,
-        statusMessage = "Created new subtitle file",
+        statusMessage = null,
       )
     }
   }
@@ -381,10 +396,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update {
       it.copy(
         document = sample,
+        originalCues = emptyList(), originalFileName = null, isTranslationMode = false,
+        searchQuery = "", checkedCueIds = emptySet(), isMultiSelectMode = false, lastAutosaveName = null,
         selectedCueId = sample.cues.firstOrNull()?.id,
         canUndo = false,
         canRedo = false,
-        statusMessage = "Loaded sample subtitles",
+        statusMessage = tr("Loaded sample subtitles","تم فتح النموذج"),
       )
     }
   }
@@ -396,7 +413,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun setEncoding(encoding: TextEncodingOption) {
-    _uiState.update { it.copy(encoding = encoding, statusMessage = "Encoding: ${encoding.label}") }
+    _uiState.update { it.copy(encoding = encoding, statusMessage = tr("Encoding: ${encoding.label}","الترميز: ${encoding.label}")) }
   }
 
   fun applyAssStyle(config: AssStyleConfig) {
@@ -432,7 +449,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         assHeader = header,
       ),
     )
-    _uiState.update { it.copy(statusMessage = "Saved style '${newConfig.name}'") }
+    _uiState.update { it.copy(statusMessage = tr("Saved style '${newConfig.name}'","تم حفظ النمط ${newConfig.name}")) }
   }
 
   fun deleteStyle(styleName: String) {
@@ -450,21 +467,21 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         assHeader = remaining.first().toAssHeader(remaining),
       ),
     )
-    _uiState.update { it.copy(statusMessage = "Deleted style '$styleName'") }
+    _uiState.update { it.copy(statusMessage = tr("Deleted style '$styleName'","تم حذف النمط $styleName")) }
   }
 
   fun setCueStyle(cueId: Long, styleName: String) {
     val doc = _uiState.value.document
     val updated = doc.cues.map { if (it.id == cueId) it.copy(styleName = styleName) else it }
     commitDocument(doc.copy(cues = updated), cueId)
-    _uiState.update { it.copy(statusMessage = "Applied '$styleName' to line") }
+    _uiState.update { it.copy(statusMessage = tr("Applied '$styleName' to line","طُبّق النمط $styleName على السطر")) }
   }
 
   fun applyStyleToAll(styleName: String) {
     val doc = _uiState.value.document
     val updated = doc.cues.map { it.copy(styleName = styleName) }
     commitDocument(doc.copy(cues = updated))
-    _uiState.update { it.copy(statusMessage = "Applied '$styleName' to all lines") }
+    _uiState.update { it.copy(statusMessage = tr("Applied '$styleName' to all lines","طُبّق النمط $styleName على جميع الأسطر")) }
   }
 
   fun exportBytes(format: SubtitleFormat = _uiState.value.document.format): ByteArray {
@@ -482,7 +499,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update {
       it.copy(
         document = it.document.copy(fileName = fileName, format = format, isDirty = false),
-        statusMessage = "Saved $fileName",
+        statusMessage = tr("Saved $fileName","حُفظ $fileName"),
       )
     }
   }
@@ -530,7 +547,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   fun updateCueTiming(cueId: Long, startTimeMs: Long, endTimeMs: Long) {
     val clampedStart = startTimeMs.coerceAtLeast(0L)
-    val clampedEnd = endTimeMs.coerceAtLeast(clampedStart + 100L)
+    val clampedEnd = endTimeMs.coerceAtLeast(clampedStart + 10L)
     val doc = _uiState.value.document
     val updated = doc.cues.map {
       if (it.id == cueId) it.copy(startTimeMs = clampedStart, endTimeMs = clampedEnd) else it
@@ -615,7 +632,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
     val updated = SubtitleOperations.shiftTimings(doc.cues, deltaMs, fromIdx)
     commitDocument(doc.copy(cues = updated))
-    _uiState.update { it.copy(statusMessage = "Shifted timings by ${deltaMs}ms") }
+    _uiState.update { it.copy(statusMessage = tr("Shifted timings by ${deltaMs}ms","أزيح التوقيت بمقدار ${deltaMs} مللي ثانية")) }
   }
 
   fun visualSync(firstCueStartMs: Long, lastCueEndMs: Long) {
@@ -632,7 +649,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       cue.copy(startTimeMs = s, endTimeMs = e)
     }
     commitDocument(doc.copy(cues = synced))
-    _uiState.update { it.copy(statusMessage = "Visual sync applied") }
+    _uiState.update { it.copy(statusMessage = tr("Visual sync applied","تمت المزامنة البصرية")) }
   }
 
   fun fixCommonErrors() {
@@ -642,7 +659,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       options = setOf(BatchConvertOption.FIX_COMMON_ERRORS, BatchConvertOption.APPLY_MIN_GAP),
     )
     commitDocument(fixed)
-    _uiState.update { it.copy(statusMessage = "Fixed common errors & overlaps") }
+    _uiState.update { it.copy(statusMessage = tr("Fixed common errors & overlaps","صُححت الأخطاء الشائعة والتداخلات")) }
   }
 
   fun applyBatchTool(
@@ -699,32 +716,30 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       )
     }
     commitDocument(updated)
-    _uiState.update { it.copy(statusMessage = "Applied ${option.label} (${targetIds.size} line(s))") }
+    _uiState.update { it.copy(statusMessage = tr("Applied ${option.label} (${targetIds.size} line(s))","طُبّق ${option.label} على ${targetIds.size} سطرًا")) }
   }
 
   fun fixOverlaps() {
     val doc = _uiState.value.document
     val updated = SubtitleOperations.fixOverlaps(doc.cues)
     commitDocument(doc.copy(cues = updated))
-    _uiState.update { it.copy(statusMessage = "Fixed overlapping timestamps") }
+    _uiState.update { it.copy(statusMessage = tr("Fixed overlapping timestamps","صُححت التوقيتات المتداخلة")) }
   }
 
-  fun replaceAll(query: String, replacement: String, matchCase: Boolean): Int {
+  fun applyTextChanges(rows: List<SubtitleCue>) {
     val doc = _uiState.value.document
-    val (updated, count) = SubtitleOperations.replaceAll(doc.cues, query, replacement, matchCase)
-    if (count > 0) {
-      commitDocument(doc.copy(cues = updated))
+    if (rows.size == doc.cues.size && rows.indices.all { rows[it].id == doc.cues[it].id }) {
+      commitDocument(doc.copy(cues = rows))
     }
-    _uiState.update { it.copy(statusMessage = "Replaced $count occurrence(s)") }
-    return count
   }
 
   fun updateSettings(cpsThreshold: Int, autoSeekOnTap: Boolean) {
+    prefs.edit().putInt("cps",cpsThreshold.coerceIn(10,60)).putBoolean("autoSeek",autoSeekOnTap).apply()
     _uiState.update {
       it.copy(
         cpsWarningThreshold = cpsThreshold.coerceIn(10, 60),
         autoSeekVideoOnTap = autoSeekOnTap,
-        statusMessage = "Settings updated",
+        statusMessage = tr("Settings updated","تم تحديث الإعدادات"),
       )
     }
   }
@@ -734,7 +749,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun setVideoUri(uri: Uri?) {
-    _uiState.update { it.copy(videoUri = uri, showVideoPanel = uri != null) }
+    _uiState.update { it.copy(videoUri = uri, playbackPositionMs = 0L, showVideoPanel = uri != null) }
   }
 
   fun toggleVideoPanel() {

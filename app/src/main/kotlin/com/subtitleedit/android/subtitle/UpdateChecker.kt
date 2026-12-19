@@ -62,7 +62,7 @@ object UpdateChecker {
     currentVersion: String,
     repoSlug: String = DEFAULT_GITHUB_REPO,
   ): AppReleaseInfo {
-    val apiUrl = "https://api.github.com/repos/$repoSlug/releases/latest"
+    val apiUrl = "https://api.github.com/repos/$repoSlug/releases?per_page=30"
     val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
       requestMethod = "GET"
       connectTimeout = 10_000
@@ -80,7 +80,14 @@ object UpdateChecker {
     }
 
     val body = conn.inputStream.bufferedReader().use { it.readText() }
-    return parseReleaseJson(JSONObject(body), currentVersion, repoSlug)
+    val releases = org.json.JSONArray(body)
+    val json = (0 until releases.length()).map { releases.getJSONObject(it) }
+      .filter { !it.optBoolean("draft") && ("-" in currentVersion || !it.optBoolean("prerelease")) }
+      .filter { it.optString("tag_name").matches(Regex("""v?\d+(?:\.\d+)+(?:-(?:alpha|beta|rc)\.?\d*)?""")) }
+      .reduceOrNull { best, item ->
+        if (isNewerVersion(item.getString("tag_name"), best.getString("tag_name"))) item else best
+      } ?: error("No releases")
+    return parseReleaseJson(json, currentVersion, repoSlug)
   }
 
   private fun parseReleaseJson(
@@ -165,14 +172,20 @@ object UpdateChecker {
   }
 
   fun isNewerVersion(latest: String, current: String): Boolean {
-    val lParts = latest.split('.').mapNotNull { it.filter(Char::isDigit).toIntOrNull() }
-    val cParts = current.split('.').mapNotNull { it.filter(Char::isDigit).toIntOrNull() }
-    val maxLen = maxOf(lParts.size, cParts.size)
-    for (i in 0 until maxLen) {
-      val l = lParts.getOrElse(i) { 0 }
-      val c = cParts.getOrElse(i) { 0 }
-      if (l != c) return l > c
+    fun parts(v: String): List<Int> {
+      val suffix = v.substringAfter('-', "")
+      val stage = when {
+        suffix.startsWith("alpha") -> 0
+        suffix.startsWith("beta") -> 1
+        suffix.startsWith("rc") -> 2
+        else -> 3
+      }
+      val core = v.trimStart('v', 'V').substringBefore('-').split('.')
+      return List(3) { core.getOrNull(it)?.toIntOrNull() ?: 0 } +
+        listOf(stage, suffix.filter(Char::isDigit).toIntOrNull() ?: 0)
     }
-    return false
+    val a = parts(latest)
+    val b = parts(current)
+    return a.indices.firstOrNull { a[it] != b[it] }?.let { a[it] > b[it] } ?: false
   }
 }
