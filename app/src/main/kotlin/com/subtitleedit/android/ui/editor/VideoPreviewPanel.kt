@@ -82,6 +82,8 @@ import kotlinx.coroutines.delay
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoPreviewPanel(
+  document: com.subtitleedit.android.subtitle.SubtitleDocument,
+  positionMs: Long,
   videoUri: Uri?,
   activeCues: List<SubtitleCue>,
   selectedCue: SubtitleCue?,
@@ -137,6 +139,10 @@ fun VideoPreviewPanel(
   val player = remember(context) {
     ExoPlayer.Builder(context).build()
   }
+  var repeatLine by remember(videoUri) { mutableStateOf(false) }
+  var rangeStart by remember { mutableStateOf(0L) }
+  var videoSize by remember(videoUri) { mutableStateOf(player.videoSize) }
+  var nativeEnabled by remember { mutableStateOf(true) }
   var playRangeEndMs by remember { mutableStateOf<Long?>(null) }
   var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
   var showSpeedMenu by remember { mutableStateOf(false) }
@@ -157,12 +163,16 @@ fun VideoPreviewPanel(
 
   LaunchedEffect(player) {
     while (true) {
+      videoSize = player.videoSize
       val pos = player.currentPosition
       val endLimit = playRangeEndMs
       if (endLimit != null && player.isPlaying && pos >= endLimit) {
-        player.pause()
-        player.seekTo(endLimit)
-        playRangeEndMs = null
+        if (repeatLine && endLimit > rangeStart) player.seekTo(rangeStart)
+        else {
+          player.pause()
+          player.seekTo(endLimit)
+          playRangeEndMs = null
+        }
       }
       onPlaybackPositionChanged(player.currentPosition, player.isPlaying)
       delay(40L)
@@ -181,6 +191,14 @@ fun VideoPreviewPanel(
     tonalElevation = 2.dp,
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
+      Row {
+        TextButton(onClick = { repeatLine = !repeatLine }) { Text(if (repeatLine) "Loop ✓" else "Loop") }
+        if (document.format == com.subtitleedit.android.subtitle.SubtitleFormat.ASS) {
+          TextButton(onClick = { nativeEnabled = !nativeEnabled }) {
+            Text(if (nativeEnabled) "Prefer libass" else "Basic preview")
+          }
+        }
+      }
       BoxWithConstraints(
         modifier = Modifier
           .fillMaxWidth()
@@ -209,7 +227,15 @@ fun VideoPreviewPanel(
           modifier = Modifier.fillMaxSize(),
         )
 
-        activeCues.filter { it.text.isNotBlank() }.forEach { cue ->
+        val ratio = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height.coerceAtLeast(1)
+        val w = minOf(boxWidthPx, boxHeightPx * ratio)
+        val h = if (ratio > 0) w / ratio else 0f
+        val native = if (nativeEnabled && w >= 1 && h >= 1 &&
+          document.format == com.subtitleedit.android.subtitle.SubtitleFormat.ASS) {
+          NativePreview(document, positionMs, w.toInt(), h.toInt(), videoSize.width, videoSize.height,
+            Modifier.align(Alignment.Center).size(with(density) { w.toDp() }, with(density) { h.toDp() }))
+        } else false
+        if (!native) activeCues.filter { it.text.isNotBlank() }.forEach { cue ->
           val parsed = remember(cue.id, cue.text) { AssTagParser.parse(cue.text) }
           if (parsed.displayText.isBlank()) return@forEach
 
@@ -353,6 +379,7 @@ fun VideoPreviewPanel(
         IconButton(
           onClick = {
             val cue = selectedCue ?: return@IconButton
+            rangeStart = cue.startTimeMs
             playRangeEndMs = cue.endTimeMs
             player.seekTo(cue.startTimeMs)
             player.play()

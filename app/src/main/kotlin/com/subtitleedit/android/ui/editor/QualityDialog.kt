@@ -1,0 +1,37 @@
+package com.subtitleedit.android.ui.editor
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.subtitleedit.android.subtitle.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun QualityDialog(doc: SubtitleDocument, cps: Int, close: () -> Unit, select: (SubtitleCue) -> Unit) {
+  val findings by produceState<List<Finding>?>(null, doc, cps) {
+    value = withContext(Dispatchers.Default) { QualityCheck.inspect(doc, cps) }
+  }
+  AlertDialog(onDismissRequest = close, title = { Text("Quality check") },
+    text = {
+      val rows = findings
+      if (rows == null) LinearProgressIndicator()
+      else Column {
+        Text("Flagged lines  ${rows.size} / ${doc.cues.size}")
+        LazyColumn(Modifier.heightIn(max = 400.dp)) {
+          items(rows) { row ->
+            ListItem(
+              headlineContent = { Text("#${row.cue.index}  ${row.issues.joinToString(" · ")}") },
+              supportingContent = { Text(row.cue.text, maxLines = 2) },
+              modifier = Modifier.clickable { select(row.cue) }
+            )
+          }
+        }
+      }
+    }, confirmButton = { TextButton(onClick = close) { Text("Close") } })
+}

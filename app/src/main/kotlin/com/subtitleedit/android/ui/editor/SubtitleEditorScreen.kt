@@ -132,6 +132,7 @@ fun SubtitleEditorScreen(
 
   var showToolsMenu by remember { mutableStateOf(false) }
   var showSearchBar by remember { mutableStateOf(false) }
+  var showQuality by remember { mutableStateOf(false) }
   var showShiftDialog by remember { mutableStateOf(false) }
   var showFindReplaceDialog by remember { mutableStateOf(false) }
   var showExportDialog by remember { mutableStateOf(false) }
@@ -318,6 +319,10 @@ fun SubtitleEditorScreen(
               },
             )
             DropdownMenuItem(
+              text = { Text("Quality check") },
+              onClick = { showToolsMenu = false; showQuality = true },
+            )
+            DropdownMenuItem(
               text = { Text("Fix Overlaps") },
               leadingIcon = { Icon(Icons.Default.Build, null) },
               onClick = {
@@ -452,6 +457,8 @@ fun SubtitleEditorScreen(
 
       if (state.showVideoPanel && !isImeVisible) {
         VideoPreviewPanel(
+          document = state.document,
+          positionMs = state.playbackPositionMs,
           videoUri = state.videoUri,
           activeCues = state.activeCuesAtPlayback,
           selectedCue = state.selectedCue,
@@ -561,6 +568,12 @@ fun SubtitleEditorScreen(
         )
       }
     }
+  }
+
+  if (showQuality) QualityDialog(state.document, state.cpsWarningThreshold, { showQuality = false }) {
+    showQuality = false
+    viewModel.selectCue(it.id)
+    seekRequestMs = it.startTimeMs.coerceAtLeast(0)
   }
 
   if (showShiftDialog) {

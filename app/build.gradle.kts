@@ -11,8 +11,8 @@ android {
     applicationId = "com.subtitleedit.android"
     minSdk = 26
     targetSdk = 36
-    versionCode = 15
-    versionName = "0.15"
+    versionCode = 16
+    versionName = "0.16.0-alpha.1"
   }
 
   buildTypes {
@@ -44,6 +44,7 @@ kotlin {
 }
 
 dependencies {
+  implementation("io.github.peerless2012:ass-kt:0.5.1")
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
   androidTestImplementation(composeBom)

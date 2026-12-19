@@ -19,7 +19,7 @@ data class AppReleaseInfo(
 )
 
 object UpdateChecker {
-  const val DEFAULT_GITHUB_REPO = "narutojawad/subtitle-editor-for-android"
+  const val DEFAULT_GITHUB_REPO = "LazySano/SEA-editor"
 
   fun checkLatestRelease(
     currentVersion: String,
