@@ -320,7 +320,7 @@ object MkvSubtitleExtractor {
     if (blockTrackNum > 0 && blockCue != null) {
       val finalCue = if (durationUnits != null) {
         val durMs = (durationUnits * timecodeScaleNs) / 1_000_000L
-        blockCue.copy(endMs = (blockCue.startMs + durMs).coerceAtLeast(blockCue.startMs + 100L))
+        blockCue.copy(endMs = (blockCue.startMs + durMs).coerceAtLeast(blockCue.startMs + 1L))
       } else {
         blockCue
       }
