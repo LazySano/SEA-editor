@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>SEA Editor</title>
+  <defs>
+    <linearGradient id="sea" x1="15%" y1="4%" x2="81%" y2="95%">
+      <stop stop-color="#106487"/><stop offset=".5" stop-color="#073D62"/><stop offset="1" stop-color="#051B36"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="30" fill="url(#sea)"/>
+  <path fill="#62F4DB" d="M25,52 C38,51 40,33 55,30 C65,28 74,32 78,40 C69,35 60,38 56,45 C50,55 36,60 25,52 Z"/>
+  <path fill="#7AD5FF" d="M36,60 C47,60 55,56 62,47 C67,41 76,41 83,48 C74,46 70,51 65,56 C57,64 44,65 36,60 Z"/>
+  <path stroke="#fff" stroke-linecap="round" stroke-width="4.8" d="M35,69 H49 M57,69 H73 M42,77 H66"/>
+</svg>

@@ -1,6 +1,32 @@
-# Changelog
+# SEA Editor changelog
 
-All notable changes to **Subtitle Editor for Android** (Alpha) are documented in this file.
+[English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
+
+## [v0.17.0-alpha.1](docs/releases/v0.17.0-alpha.1.md)
+
+- Introduced the SEA Editor icon and Material 3 Expressive interface, Arabic and English, and a dedicated settings page with offline release notes and update checks.
+- Added recent and pinned projects, a waveform with draggable timing handles, keyframe markers and touch positioning for static ASS lines.
+- Added Arabic cleanup, replacement previews, a glossary, local review notes, file statistics and timing-based source matching.
+
+## [v0.16.0-alpha.4](docs/releases/v0.16.0-alpha.4.md)
+
+- Fixed false libass errors during gaps and when seeking between cues.
+
+## [v0.16.0-alpha.3](docs/releases/v0.16.0-alpha.3.md)
+
+- Switched all subtitle previews to libass and prevented duplicate player subtitles.
+
+## [v0.16.0-alpha.2](docs/releases/v0.16.0-alpha.2.md)
+
+- Improved MKV karaoke playback, attached font support and short animation timing. Prevented opening video as subtitle text.
+
+## [v0.16.0-alpha.1](docs/releases/v0.16.0-alpha.1.md)
+
+- Added libass preview, line looping, quality checks and ASS dialogue metadata preservation.
+
+---
+
+## Original project history
 
 ## v0.15
 - Renamed app and project to **Subtitle Editor for Android**.

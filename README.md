@@ -1,30 +1,53 @@
-# SEA Editor for Android
+<p align="center"><img src="docs/sea-editor.svg" alt="SEA Editor" width="96"></p>
+<h1 align="center">SEA Editor</h1>
+<p align="center">Edit, translate and time subtitles on Android. Preview styled dialogue and karaoke with libass.</p>
+<p align="center"><strong>Android 8.0+</strong> · ASS / SRT / VTT · Arabic &amp; English · Material 3 Expressive</p>
+<p align="center">
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.17.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.17.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="README.ar.md"><strong>الدليل بالعربية</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases">All releases</a>
+</p>
 
-> **Alpha Notice:** This tool is currently in **alpha** (`v0.15`) and under active development. It may contain bugs or incomplete features—please keep backups of important subtitle and video files.
+> **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.17.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.17.0-alpha.1/SHA256SUMS)
 
-A native Kotlin + Jetpack Compose Android subtitle editor inspired by **Subtitle Edit** and **Aegisub**.
+## Inside SEA Editor
 
-## Preview
+| Home | Editor | Tools | Settings |
+| :---: | :---: | :---: | :---: |
+| ![English home screen with recent projects](docs/screenshots/sea-home.png) | ![Arabic subtitle editor with timing controls](docs/screenshots/sea-editor.png) | ![Translation, timing and review tools](docs/screenshots/sea-tools.png) | ![Arabic language and appearance settings](docs/screenshots/sea-settings.png) |
 
-| Editor & Live Video Preview | Styles Manager | MKV Muxer (Tracks + Fonts) |
-| :---: | :---: | :---: |
-| ![Editor and Video Preview](docs/screenshots/editor-preview.png) | ![Styles Manager](docs/screenshots/styles-manager.png) | ![MKV Muxer](docs/screenshots/mkv-muxer.png) |
+The new **Material 3 Expressive** interface puts projects, editing, tools, the font and style library, and settings within reach. Use bottom navigation on phones or a side rail on wider screens. Choose Arabic, English or the system language, and light, dark or system appearance.
+
+## Start with an episode
+
+1. **Open a subtitle file** from Home, or choose **Open an MKV track** to extract an embedded text track for editing. Start with **New** to write your own.
+2. **Load the video** in the editor. For a separate ASS script, use the editor track. To preview embedded subtitles instead, enable built-in subtitles and select the track.
+3. **Select a line** and tap **Waveform**. Drag an edge to adjust its timing, drag the middle to move it, or tap to seek. Use **Loop** and **Play Current Line** to check the result.
+4. **Review and save**. Check timing and reading speed under **Tools → Quality review**, then export a copy in ASS, SRT or VTT.
 
 ## Features
-- **Formats**: Open, edit, and export `.ass`, `.srt`, and `.vtt` (defaults to `.ass`).
-- **Aegisub-Style Styles Manager**: Multiple named `[V4+ Styles]` per script, per-line style assignment, and an **HSV/RGB/Hex** color picker.
-- **Video Preview (Media3 ExoPlayer)**:
-  - Live styled subtitle preview (alignment, scaled font size & margins, outline stroke, shadow, opaque box, and ASS override tags like `{\an8}`, `{\b1}`, `{\i1}`, `{\c&H...&}`, `{\pos(x,y)}`).
-  - **Play Current Line** (auto-stops at cue end), frame step (`-1f`/`+1f`), playback speed (`25%`–`200%`), **Set Start** / **Set End**, and toggleable built-in MKV subtitles.
-- **MKV Tools (Pure Kotlin)**:
-  - Extract text subtitle tracks (`S_TEXT/UTF8`, `S_TEXT/ASS`, `S_TEXT/WEBVTT`) from `.mkv`.
-  - Remux `.mkv` with Audio & Subtitle track management (keep/remove, reorder, Default/Forced, Lang/Name) and attached fonts.
-- **App-Local Fonts Folder**: Import `.ttf` / `.otf` / `.ttc` fonts directly into the app's `fonts/` folder.
-- **Translation Mode & RTL**: Side-by-side original + translation editing, RTL toggle & auto-detection.
-- **Batch Convert & Editor Tools**: 23 batch/line tools (`Remove formatting tags`, `Fix common errors`, `Fix RTL`, `Split long lines`, `Change frame rate`, etc.) with `All` / `Selected` / `From #N onward` scope.
-- **Autosave**: Automatic `<name>_autosave.<ext>` backups to `Documents/SubtitleEdit/`.
 
-## Contributors
-- **Jawad** ([@narutojawad](https://github.com/narutojawad)) — Creator & Maintainer with **Antigravity** (Google Deepmind AI) — Co-developer & Implementation Contributor
-- SEA editor An application built upon the previous foundation, but with new features By **LazySano** ([@LazySano](https://github.com/LazySano))
+| Workspace | What you can do |
+| --- | --- |
+| **Projects** | Pin recent files, restore autosaves and resume a linked video and line when file access persists. |
+| **Timing** | Zoom the audio waveform, snap to nearby changes in audio level, see available keyframes, step through video, change playback speed and sync timings. |
+| **ASS preview** | Render styles, layers, karaoke and animation tags with libass. Position static lines by touch and preview supported MKV font attachments. |
+| **Translation** | Match source lines by timing, edit right-to-left text, consult a glossary and reuse matching translations from the current document. |
+| **Text tools** | Preview regex or whole-word replacements. Remove Arabic diacritics or kashida and convert punctuation. Apply batch tools to selected lines or entire files. |
+| **Review** | Track local notes and line status. Check overlaps, gaps, durations, empty lines, reading speed, line length and missing styles. |
+| **Library and MKV** | Manage named ASS styles, import TTF, OTF and TTC fonts, extract subtitle tracks and remux audio, subtitles and fonts. |
+| **Settings** | Choose language and appearance, adjust autosave and reading-speed warnings, view release notes offline and check for updates. |
 
+### Playback and compatibility
+
+SEA Editor uses **Kotlin**, **Jetpack Compose**, **Media3** for video and audio, and **libass** for all subtitle previews. SRT and VTT use temporary ASS scripts during preview.
+
+- Embedded preview supports text tracks in MKV. Bitmap subtitles such as PGS and VobSub are unsupported.
+- Audio decoding depends on the device. The timing strip stays usable when waveform decoding fails. Waveform windows are limited to 60 seconds.
+- Attached fonts for preview are limited to 12 MiB per font and 24 MiB total. Review notes and statuses stay on the device.
+
+[Changelog](CHANGELOG.md) · [Report a problem](https://github.com/LazySano/SEA-editor/issues)
+
+## Credits
+
+**[LazySano](https://github.com/LazySano)** develops SEA Editor, a fork of **[Subtitle Editor for Android](https://github.com/narutojawad/subtitle-editor-for-android)** by **[Jawad](https://github.com/narutojawad)**. The original project credits **Antigravity** (Google DeepMind) for co-development and implementation. Inspired by Subtitle Edit and Aegisub.
