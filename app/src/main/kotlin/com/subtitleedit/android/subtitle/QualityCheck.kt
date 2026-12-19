@@ -3,7 +3,7 @@ package com.subtitleedit.android.subtitle
 data class Finding(val cue: SubtitleCue, val issues: List<String>)
 
 object QualityCheck {
-  private val tags = Regex("""\{\\[^}]*}""")
+  private val tags = Regex("""\{\\[^}]*\}""")
 
   private val drawing = Regex("""\\p[1-9]""")
   private val motion = Regex("""\\(?:move|pos|clip|iclip|kf|ko|k|K|t\()""")

@@ -56,7 +56,7 @@ internal fun ReviewDialog(state: EditorUiState, close: () -> Unit, select: (Long
   val completed = remember(doc,revision) { cues.count { store.getInt(key(it),0) == 3 } }
   val total = cues.size
   val stats = remember(doc) {
-    val tags = Regex("""\{[^}]*}""")
+    val tags = Regex("""\{[^}]*\}""")
     val spaces = Regex("""\s+""")
     cues.sumOf { line -> line.text.replace(tags,"").split(spaces).count { it.isNotBlank() } } to cues.count { it.text.isBlank() }
   }

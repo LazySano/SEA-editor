@@ -2,6 +2,9 @@
 
 All notable changes to **Subtitle Editor for Android** (Alpha) are documented in this file.
 
+## v0.17.1
+- Fixed Android ICU `PatternSyntaxException` crash in **Quality Check**, **TextTools**, and **Review Notes** (escaped `}` in regexes).
+
 ## v0.16
 - Added **SEA-editor Fork** (`LazySano/SEA-editor`) as an update source alongside **Official** (`narutojawad/subtitle-editor-for-android`).
 - Added release list in **About & Updates** so users can choose which release to download and install.

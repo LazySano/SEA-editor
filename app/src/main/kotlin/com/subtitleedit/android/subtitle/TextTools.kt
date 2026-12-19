@@ -3,7 +3,7 @@ package com.subtitleedit.android.subtitle
 
 
 object TextTools {
-  private val protected = Regex("""\{[^}]*}|<[^>]+>|\\[Nnh]""")
+  private val protected = Regex("""\{[^}]*\}|<[^>]+>|\\[Nnh]""")
   private val drawing = Regex("""\\p(\d+)""")
   private val marks = Regex("""[\u064B-\u065F\u0670]""")
   fun cleanup(text: String, diacritics: Boolean, kashida: Boolean, punctuation: Boolean): String {
