@@ -26,28 +26,35 @@ A native **Kotlin + Jetpack Compose** Android subtitle editor inspired by **Subt
 
 ### 1. Material 3 Workspaces & Bilingual UI
 - **5-Tab Navigation**: Switch between **Home** (recent projects & quick start), **Editor**, **Tools**, **Library** (fonts & autosaves), and **Settings**.
+- **Recent Projects & Opened Videos**: Home lists both subtitle projects (displaying linked video filenames and restoring the video + playback position) and standalone opened videos, with star-pinning to keep active projects at the top.
 - **Bilingual Interface**: Full **English** and **العربية** UI with system/light/dark theme support.
 - **Unsaved Changes Protection**: Prompts for confirmation before discarding unsaved edits when opening, creating, or switching files.
 
 ### 2. Subtitle Formats & Full ASS Support
 - **Formats**: Open, edit, and export **`.ass`** (default), **`.srt`**, and **`.vtt`**.
-- **ASS Metadata Preservation**: Keeps dialogue layers, speaker/actor names, margins (`MarginL`/`MarginR`/`MarginV`), effects, and karaoke tags intact across open/save cycles.
+- **ASS Metadata & `[Fonts]` Preservation**: Keeps dialogue layers, speaker/actor names, margins (`MarginL`/`MarginR`/`MarginV`), effects, karaoke tags, and UU-encoded `.ttf` `[Fonts]` attachments intact across open/save cycles.
 
 ### 3. Native `libass` Video Preview & Audio Timing
 - **Native `libass` Rendering**: Powered by `ass-kt` (`libass`) alongside Media3 ExoPlayer—renders ASS styles, karaoke tags, embedded MKV ASS tracks, and attached fonts accurately on top of the video.
-- **Audio Timing Waveform**: Visualizes audio peaks so you can align cue start/end times to speech.
+- **Audio Timing Waveform**: Visualizes audio peaks with draggable trim edges and snap controls so you can align cue start/end times to speech.
+- **Video Time Slider & One-Tap Frame Stepping**:
+  - **Live-Scrubbing Time Slider**: Scrub smoothly across the video timeline with total duration and live `libass` subtitle updates.
+  - **One-Tap Frame Stepping**: Tap the left half of the video preview to step `-1` frame (`-42 ms`), or the right half to step `+1` frame (`+42 ms`).
 - **Playback Controls**:
   - **Play Current Line**: Plays from the selected cue's start time and automatically pauses at its end time.
   - **Loop Mode**: Repeats the selected line continuously while you fine-tune its timing.
-  - **Frame Step & Speed**: Step `-1f` / `+1f` (`±42ms`), seek `-1s` / `+1s`, or change playback speed (`25%`–`200%`).
-  - **Set Start / Set End**: Snap cue timestamps to the current video position in one tap.
+  - **Frame Step & Speed**: Step `-1f` / `+1f` (`±42 ms`), seek `-1s` / `+1s`, or change playback speed (`25%`–`200%`).
+  - **Set Start / Set End / Shift to Frame**: Snap cue timestamps to the current video position, or **Shift** selected cue(s) so the first selected cue aligns to the current video frame while preserving durations and relative spacing.
   - **Built-in MKV Subtitles Toggle**: Show or hide the player's built-in subtitle layer to avoid overlapping with your edited script.
   - **Visual Sync & ASS Positioning**: Linearly sync timings between first/last cues, or position cues visually on the video frame (`\pos(x,y)`).
 
-### 4. Aegisub-Style Styles Manager & App Fonts
+### 4. Aegisub Tools, Styles Manager & App Fonts
 - **Styles Manager**: Create, edit, copy, and delete multiple named `[V4+ Styles]` (`Default`, `Sign`, `Title`, etc.), and assign any style to a specific line or all lines.
+- **Attachments & Fonts Manager**: View embedded `.ttf` script attachments (`[Fonts]`), attach `.ttf` files or fonts from App Fonts, save attachments to `Downloads/SEA-Editor/Fonts/`, remove attachments, and see which script style fonts are missing locally.
+- **Script Properties & Resample Resolution**: Edit `[Script Info]` (`Title`, `Original Script`, `PlayResX`/`PlayResY`, `WrapStyle`, `ScaledBorderAndShadow`), or proportionally resample style sizes, margins, outlines, shadows, and `\pos`/`\move`/`\fs` tags between resolutions (`720p`/`1080p`/`4K`).
+- **Timing Post-Processor & Tag Toggle (`{\t}`)**: Apply lead-in, lead-out, and adjacent gap snapping without creating overlaps, and toggle hiding `{...}` override tags in the cue list for cleaner reading.
 - **Advanced Color Picker**: Interactive **HSV 2D canvas + Brightness bar**, **Hex (`#RRGGBB`)**, **Red / Green / Blue (0–255)** inputs, and **Alpha** slider for Primary, Secondary, Outline, and Shadow colors.
-- **App-Private Fonts Folder**: Import `.ttf`, `.otf`, and `.ttc` fonts directly into the app's own `fonts/` directory so previews and muxed MKVs don't rely on Android system fonts.
+- **App-Private & Public Fonts**: Import `.ttf`, `.otf`, and `.ttc` fonts directly into the app's own `fonts/` directory (mirrored to `Downloads/SEA-Editor/Fonts/` for `.ttf`/`.otf`/`.ttc`) so previews and muxed MKVs don't rely on Android system fonts.
 
 ### 5. MKV Extraction & Track Manager / Muxer (Pure Kotlin)
 - **Extract from MKV**: Extracts text subtitle tracks (`S_TEXT/UTF8` → `.srt`, `S_TEXT/ASS`/`SSA` → `.ass`, `S_TEXT/WEBVTT` → `.vtt`, including zlib-compressed tracks) directly from `.mkv` files with a track picker.
@@ -65,8 +72,9 @@ A native **Kotlin + Jetpack Compose** Android subtitle editor inspired by **Subt
 - **Batch Convert**: Queue multiple files or scan folders (with subfolder support), choose output format (`.ass`/`.srt`/`.vtt`), encoding (`UTF-8`, `UTF-8 with BOM`, `UTF-16 LE`, `ISO-8859-1`), and apply 23 automated fixes.
 - **In-Editor `Tools ▾` & Multi-Select**: Long-press cue cards to multi-select lines and apply any of the 23 tools to **All lines**, **Selected line(s)**, or **From `#N` onward** (with full Undo/Redo).
 
-### 8. Autosave & Multi-Source In-App Updater
-- **Autosave**: Automatically writes `<name>_autosave.<ext>` on every edit to `Documents/SubtitleEdit/` (or a custom folder) with one-tap restore.
+### 8. Unified `SEA-Editor` Storage, Autosave & Multi-Source Updater
+- **`Downloads/SEA-Editor/` Folder**: Automatically mirrors **Updates** (`Downloads/SEA-Editor/Updates/`), **Fonts** (`Downloads/SEA-Editor/Fonts/`), and **Auto Backups** (`Downloads/SEA-Editor/Auto Backups/`) into user-accessible storage so files are easy to locate and downloaded update APKs remain available even if you uninstall first to switch between Official and Fork builds.
+- **Autosave**: Automatically writes `<name>_autosave.<ext>` on every edit to `Downloads/SEA-Editor/Auto Backups/` (or a custom folder) with one-tap restore.
 - **Multi-Source Updater**: Check for updates inside **Settings** from either **Official (`narutojawad/subtitle-editor-for-android`)** or **SEA-editor Fork (`LazySano/SEA-editor`)**, and choose which release to download and install.
 
 ---
