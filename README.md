@@ -15,3 +15,8 @@ A native Kotlin + Jetpack Compose Android subtitle editor inspired by **Subtitle
 - **Translation Mode & RTL**: Side-by-side original + translation editing, RTL toggle & auto-detection.
 - **Batch Convert & Editor Tools**: 23 batch/line tools (`Remove formatting tags`, `Fix common errors`, `Fix RTL`, `Split long lines`, `Change frame rate`, etc.) with `All` / `Selected` / `From #N onward` scope.
 - **Autosave**: Automatic `<name>_autosave.<ext>` backups to `Documents/SubtitleEdit/`.
+
+## Contributors
+- **Jawad** ([@narutojawad](https://github.com/narutojawad)) — Creator & Maintainer
+- **Antigravity** (Google Deepmind AI) — Co-developer & Implementation Contributor
+
