@@ -1,0 +1,1200 @@
+package com.subtitleedit.android.ui.editor
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMerge
+import androidx.compose.material.icons.automirrored.filled.CallSplit
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.FormatTextdirectionRToL
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.FindReplace
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.NoteAdd
+import androidx.compose.material.icons.filled.PlaylistAddCheck
+import androidx.compose.material.icons.filled.RemoveRedEye
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material.icons.filled.ViewColumn
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Badge
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.subtitleedit.android.BuildConfig
+import com.subtitleedit.android.subtitle.AssStyleConfig
+import com.subtitleedit.android.subtitle.BatchConvertOption
+import com.subtitleedit.android.subtitle.SubtitleCue
+import com.subtitleedit.android.subtitle.SubtitleFormat
+import com.subtitleedit.android.subtitle.TextEncodingOption
+import com.subtitleedit.android.subtitle.TimeUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SubtitleEditorScreen(
+  onOpenBatchConvert: () -> Unit = {},
+  viewModel: EditorViewModel = viewModel(),
+) {
+  val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+  val snackbarHostState = remember { SnackbarHostState() }
+  val listState = rememberLazyListState()
+  val uiScope = androidx.compose.runtime.rememberCoroutineScope()
+  val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
+  var showToolsMenu by remember { mutableStateOf(false) }
+  var showSearchBar by remember { mutableStateOf(false) }
+  var showShiftDialog by remember { mutableStateOf(false) }
+  var showFindReplaceDialog by remember { mutableStateOf(false) }
+  var showExportDialog by remember { mutableStateOf(false) }
+  var showVisualSyncDialog by remember { mutableStateOf(false) }
+  var showAssStyleDialog by remember { mutableStateOf(false) }
+  var showSettingsDialog by remember { mutableStateOf(false) }
+  var showMkvMuxDialog by remember { mutableStateOf(false) }
+  var showAboutDialog by remember { mutableStateOf(false) }
+  var pendingBatchParamOption by remember { mutableStateOf<BatchConvertOption?>(null) }
+  var pendingDiscardAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+  var pendingExportFormat by remember { mutableStateOf(SubtitleFormat.SRT) }
+  var seekRequestMs by remember { mutableStateOf<Long?>(null) }
+
+  val openSubtitleLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenDocument(),
+  ) { uri ->
+    if (uri != null) {
+      val name = queryFileName(context, uri) ?: "subtitles.srt"
+      val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+      if (content != null) {
+        viewModel.loadDocument(content, name)
+      }
+    }
+  }
+
+  val openOriginalLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenDocument(),
+  ) { uri ->
+    if (uri != null) {
+      val name = queryFileName(context, uri) ?: "original.srt"
+      val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+      if (content != null) {
+        viewModel.loadOriginalForTranslation(content, name)
+      }
+    }
+  }
+
+  val saveSubtitleLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
+  ) { uri ->
+    if (uri != null) {
+      uiScope.launch {
+        val result = withContext(Dispatchers.IO) {
+          runCatching {
+            val bytes = viewModel.exportBytes(pendingExportFormat)
+            val stream = context.contentResolver.openOutputStream(uri)
+              ?: error("Unable to open output file")
+            stream.use { it.write(bytes) }
+            queryFileName(context, uri) ?: "subtitles.${pendingExportFormat.extension}"
+          }
+        }
+        result.onSuccess { name ->
+          viewModel.markSaved(name, pendingExportFormat)
+        }.onFailure { err ->
+          val detail = err.message ?: err::class.simpleName ?: "I/O error"
+          snackbarHostState.showSnackbar("Save failed: $detail")
+        }
+      }
+    }
+  }
+
+  val pickVideoLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenDocument(),
+  ) { uri ->
+    if (uri != null) {
+      viewModel.setVideoUri(uri)
+    }
+  }
+
+  val extractMkvLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenDocument(),
+  ) { uri ->
+    if (uri != null) {
+      val name = queryFileName(context, uri) ?: "video.mkv"
+      viewModel.extractFromMkv(context, uri, name)
+    }
+  }
+
+  fun confirmIfDirty(action: () -> Unit) {
+    if (state.document.isDirty) {
+      pendingDiscardAction = action
+    } else {
+      action()
+    }
+  }
+
+  LaunchedEffect(state.statusMessage) {
+    val msg = state.statusMessage
+    if (msg != null) {
+      snackbarHostState.showSnackbar(msg)
+      viewModel.clearStatusMessage()
+    }
+  }
+
+  Scaffold(
+    modifier = Modifier.imePadding(),
+    snackbarHost = { SnackbarHost(snackbarHostState) },
+    topBar = {
+      TopAppBar(
+        title = {
+          Column {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(
+                text = state.document.fileName + if (state.document.isDirty) " *" else "",
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Badge {
+                Text(state.document.format.extension.uppercase())
+              }
+              if (state.isTranslationMode) {
+                Badge(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
+                  Text("TRANS")
+                }
+              }
+            }
+            Text(
+              text = buildString {
+                append("${state.document.cues.size} cues • ${state.encoding.label}")
+                if (state.lastAutosaveName != null) append(" • Autosaved")
+              },
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        },
+        actions = {
+          IconButton(onClick = { viewModel.undo() }, enabled = state.canUndo) {
+            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
+          }
+          IconButton(onClick = { viewModel.redo() }, enabled = state.canRedo) {
+            Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
+          }
+          IconButton(onClick = { showToolsMenu = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = "Tools")
+          }
+          DropdownMenu(
+            expanded = showToolsMenu,
+            onDismissRequest = { showToolsMenu = false },
+          ) {
+            DropdownMenuItem(
+              text = { Text("Load Video") },
+              leadingIcon = { Icon(Icons.Default.VideoFile, null) },
+              onClick = {
+                showToolsMenu = false
+                pickVideoLauncher.launch(arrayOf("video/*"))
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Extract from MKV...") },
+              leadingIcon = { Icon(Icons.Default.Movie, null) },
+              onClick = {
+                showToolsMenu = false
+                confirmIfDirty { extractMkvLauncher.launch(arrayOf("*/*")) }
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Mux MKV (Video + Subs + Fonts)...") },
+              leadingIcon = { Icon(Icons.Default.Movie, null) },
+              onClick = {
+                showToolsMenu = false
+                showMkvMuxDialog = true
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(if (state.showVideoPanel) "Hide Video Panel" else "Show Video Panel") },
+              leadingIcon = {
+                Icon(if (state.showVideoPanel) Icons.Default.VisibilityOff else Icons.Default.Visibility, null)
+              },
+              onClick = {
+                showToolsMenu = false
+                viewModel.toggleVideoPanel()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Shift / Sync Timings") },
+              leadingIcon = { Icon(Icons.Default.Schedule, null) },
+              onClick = {
+                showToolsMenu = false
+                showShiftDialog = true
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Fix Overlaps") },
+              leadingIcon = { Icon(Icons.Default.Build, null) },
+              onClick = {
+                showToolsMenu = false
+                viewModel.fixOverlaps()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Batch Convert...") },
+              leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, null) },
+              onClick = {
+                showToolsMenu = false
+                onOpenBatchConvert()
+              },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
+              text = { Text("Load Sample Subtitles") },
+              onClick = {
+                showToolsMenu = false
+                confirmIfDirty { viewModel.loadSampleDocument() }
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("About & Updates (v${BuildConfig.VERSION_NAME})") },
+              leadingIcon = { Icon(Icons.Default.Info, null) },
+              onClick = {
+                showToolsMenu = false
+                showAboutDialog = true
+              },
+            )
+          }
+        },
+      )
+    },
+    floatingActionButton = {
+      if (!isImeVisible && state.selectedCue == null) {
+        FloatingActionButton(onClick = { viewModel.insertCueAfter(state.selectedCueId) }) {
+          Icon(Icons.Default.Add, contentDescription = "Add Cue")
+        }
+      }
+    },
+  ) { innerPadding ->
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(innerPadding),
+    ) {
+      // Main Subtitle Edit action toolbar
+      EditorActionToolbar(
+        currentFormat = state.document.format,
+        currentEncoding = state.encoding,
+        isTranslationMode = state.isTranslationMode,
+        isRtlMode = state.isRtlMode,
+        onNew = { confirmIfDirty { viewModel.newEmptyDocument() } },
+        onOpen = { confirmIfDirty { openSubtitleLauncher.launch(arrayOf("*/*")) } },
+        onSave = {
+          pendingExportFormat = state.document.format
+          saveSubtitleLauncher.launch(state.document.fileName)
+        },
+        onToggleSearch = { showSearchBar = !showSearchBar },
+        onFindReplace = { showFindReplaceDialog = true },
+        onVisualSync = { showVisualSyncDialog = true },
+        onFixCommonErrors = { viewModel.fixCommonErrors() },
+        onAssStyles = { showAssStyleDialog = true },
+        onToggleTranslationMode = { viewModel.toggleTranslationMode() },
+        onToggleRtlMode = { viewModel.toggleRtlMode() },
+        onSettings = { showSettingsDialog = true },
+        onSelectFormat = { viewModel.setDocumentFormat(it) },
+        onSelectEncoding = { viewModel.setEncoding(it) },
+        onApplyBatchOption = { opt ->
+          pendingBatchParamOption = opt
+        },
+      )
+      HorizontalDivider()
+
+      if (state.isTranslationMode) {
+        Surface(
+          color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+              Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(
+                text = "Original: ${state.originalFileName ?: "current"}",
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+              TextButton(onClick = { openOriginalLauncher.launch(arrayOf("*/*")) }) {
+                Text("Load Original", style = MaterialTheme.typography.labelSmall)
+              }
+              TextButton(onClick = { viewModel.jumpToNextUntranslated() }) {
+                Icon(Icons.Default.SkipNext, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(2.dp))
+                Text("Next", style = MaterialTheme.typography.labelSmall)
+              }
+            }
+          }
+        }
+      }
+
+      if (showSearchBar) {
+        OutlinedTextField(
+          value = state.searchQuery,
+          onValueChange = { viewModel.setSearchQuery(it) },
+          placeholder = { Text("Filter subtitle text...") },
+          singleLine = true,
+          trailingIcon = {
+            IconButton(onClick = {
+              viewModel.setSearchQuery("")
+              showSearchBar = false
+            }) {
+              Icon(Icons.Default.Close, contentDescription = "Close Search")
+            }
+          },
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+      }
+
+      if (state.showVideoPanel && !isImeVisible) {
+        VideoPreviewPanel(
+          videoUri = state.videoUri,
+          activeCues = state.activeCuesAtPlayback,
+          selectedCue = state.selectedCue,
+          documentStyles = state.document.styles,
+          fallbackStyle = state.assStyleConfig,
+          isRtlMode = state.isRtlMode,
+          showBuiltInSubtitles = state.showBuiltInVideoSubtitles,
+          seekRequestMs = seekRequestMs,
+          onSeekConsumed = { seekRequestMs = null },
+          onPlaybackPositionChanged = { pos, playing ->
+            viewModel.updatePlaybackState(pos, playing)
+          },
+          onPickVideo = { pickVideoLauncher.launch(arrayOf("video/*")) },
+          onToggleBuiltInSubtitles = { viewModel.toggleBuiltInVideoSubtitles() },
+          onSetStartFromVideo = {
+            state.selectedCueId?.let { viewModel.setCueStartFromPlayback(it) }
+          },
+          onSetEndFromVideo = {
+            state.selectedCueId?.let { viewModel.setCueEndFromPlayback(it) }
+          },
+        )
+      }
+
+      if (state.isMultiSelectMode) {
+        Surface(
+          color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 12.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = "${state.checkedCueIds.size} line(s) selected",
+              style = MaterialTheme.typography.labelMedium,
+            )
+            Row {
+              TextButton(onClick = { viewModel.selectAllCues() }) {
+                Text("Select All", style = MaterialTheme.typography.labelSmall)
+              }
+              TextButton(onClick = { viewModel.clearCheckedCues() }) {
+                Text("Done", style = MaterialTheme.typography.labelSmall)
+              }
+            }
+          }
+        }
+      }
+
+      LazyColumn(
+        state = listState,
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        items(state.filteredCues, key = { it.id }) { cue ->
+          val isSelected = cue.id == state.selectedCueId
+          val isChecked = cue.id in state.checkedCueIds
+          val isActiveAtPlayback = state.videoUri != null && cue.id == state.activeCueAtPlayback?.id
+          SubtitleCueCard(
+            cue = cue,
+            originalText = if (state.isTranslationMode) state.originalTextFor(cue.index) else null,
+            cpsWarningThreshold = state.cpsWarningThreshold,
+            isRtlMode = state.isRtlMode,
+            isMultiSelectMode = state.isMultiSelectMode,
+            isChecked = isChecked,
+            isSelected = isSelected,
+            isActiveAtPlayback = isActiveAtPlayback,
+            onClick = {
+              if (state.isMultiSelectMode) {
+                viewModel.toggleCueChecked(cue.id)
+              } else {
+                viewModel.selectCue(cue.id)
+                if (state.videoUri != null && state.autoSeekVideoOnTap) {
+                  seekRequestMs = cue.startTimeMs
+                }
+              }
+            },
+            onLongClick = {
+              viewModel.toggleCueChecked(cue.id)
+            },
+          )
+        }
+      }
+
+      val selectedCue = state.selectedCue
+      if (selectedCue != null) {
+        CueEditorBar(
+          cue = selectedCue,
+          availableStyles = state.document.styles,
+          originalText = if (state.isTranslationMode) state.originalTextFor(selectedCue.index) else null,
+          isRtlMode = state.isRtlMode,
+          canMergeNext = state.document.cues.lastOrNull()?.id != selectedCue.id,
+          onTextChange = { viewModel.updateCueText(selectedCue.id, it) },
+          onStyleChange = { styleName -> viewModel.setCueStyle(selectedCue.id, styleName) },
+          onCopyOriginal = { viewModel.copyOriginalToSelected() },
+          onNudgeStart = { delta -> viewModel.nudgeStart(selectedCue.id, delta) },
+          onNudgeEnd = { delta -> viewModel.nudgeEnd(selectedCue.id, delta) },
+          onSplit = { viewModel.splitCue(selectedCue.id) },
+          onMergeNext = { viewModel.mergeWithNext(selectedCue.id) },
+          onInsertAfter = { viewModel.insertCueAfter(selectedCue.id) },
+          onDelete = { viewModel.deleteCue(selectedCue.id) },
+        )
+      }
+    }
+  }
+
+  if (showShiftDialog) {
+    ShiftTimingsDialog(
+      hasSelectedCue = state.selectedCueId != null,
+      onDismiss = { showShiftDialog = false },
+      onApply = { delta, fromSelected -> viewModel.shiftTimings(delta, fromSelected) },
+    )
+  }
+
+  if (showFindReplaceDialog) {
+    FindReplaceDialog(
+      onDismiss = { showFindReplaceDialog = false },
+      onReplaceAll = { q, r, matchCase -> viewModel.replaceAll(q, r, matchCase) },
+    )
+  }
+
+  if (showExportDialog) {
+    ExportFormatDialog(
+      currentFormat = state.document.format,
+      onDismiss = { showExportDialog = false },
+      onSelectFormat = { format ->
+        pendingExportFormat = format
+        val baseName = state.document.fileName.substringBeforeLast('.')
+        saveSubtitleLauncher.launch("$baseName.${format.extension}")
+      },
+    )
+  }
+
+  if (showVisualSyncDialog) {
+    val firstStart = state.document.cues.firstOrNull()?.startTimeMs ?: 0L
+    val lastEnd = state.document.cues.lastOrNull()?.endTimeMs ?: 10_000L
+    VisualSyncDialog(
+      initialFirstStartMs = firstStart,
+      initialLastEndMs = lastEnd,
+      playbackPositionMs = state.playbackPositionMs,
+      hasVideo = state.videoUri != null,
+      onDismiss = { showVisualSyncDialog = false },
+      onApply = { s, e -> viewModel.visualSync(s, e) },
+    )
+  }
+
+  if (showAssStyleDialog) {
+    StylesManagerDialog(
+      styles = state.document.styles,
+      selectedCueIndex = state.selectedCue?.index,
+      onDismiss = { showAssStyleDialog = false },
+      onUpsertStyle = { oldName, cfg -> viewModel.upsertStyle(oldName, cfg) },
+      onDeleteStyle = { styleName -> viewModel.deleteStyle(styleName) },
+      onApplyToSelectedCue = { styleName ->
+        state.selectedCueId?.let { viewModel.setCueStyle(it, styleName) }
+      },
+      onApplyToAllCues = { styleName -> viewModel.applyStyleToAll(styleName) },
+    )
+  }
+
+  if (showSettingsDialog) {
+    EditorSettingsDialog(
+      initialCpsThreshold = state.cpsWarningThreshold,
+      initialAutoSeek = state.autoSeekVideoOnTap,
+      initialAutosaveEnabled = state.autosaveEnabled,
+      autosaveFolderName = state.autosaveFolderName,
+      onDismiss = { showSettingsDialog = false },
+      onSave = { cps, autoSeek, autosave ->
+        viewModel.updateSettings(cps, autoSeek)
+        viewModel.setAutosaveEnabled(autosave)
+      },
+      onPickAutosaveFolder = { uri -> viewModel.setAutosaveFolder(uri) },
+      onRestoreAutosave = { entry -> confirmIfDirty { viewModel.restoreAutosave(entry) } },
+    )
+  }
+
+  if (showAboutDialog) {
+    AboutDialog(
+      versionName = BuildConfig.VERSION_NAME,
+      versionCode = BuildConfig.VERSION_CODE.toLong(),
+      onDismiss = { showAboutDialog = false },
+    )
+  }
+
+  val batchParamOpt = pendingBatchParamOption
+  if (batchParamOpt != null) {
+    val selCount = if (state.checkedCueIds.isNotEmpty()) {
+      state.checkedCueIds.size
+    } else if (state.selectedCueId != null) {
+      1
+    } else {
+      0
+    }
+    ApplyBatchOptionParamDialog(
+      option = batchParamOpt,
+      totalCueCount = state.document.cues.size,
+      selectedCount = selCount,
+      selectedCueIndex = state.selectedCue?.index,
+      onDismiss = { pendingBatchParamOption = null },
+      onApply = { params, scope -> viewModel.applyBatchTool(batchParamOpt, params, scope) },
+    )
+  }
+
+  val discardAction = pendingDiscardAction
+  if (discardAction != null) {
+    androidx.compose.material3.AlertDialog(
+      onDismissRequest = { pendingDiscardAction = null },
+      title = { Text("Unsaved Changes") },
+      text = {
+        Text("You have unsaved changes in \"${state.document.fileName}\". Switch subtitle file and discard unsaved changes?")
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            pendingDiscardAction = null
+            discardAction()
+          },
+        ) {
+          Text("Discard & Switch")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { pendingDiscardAction = null }) {
+          Text("Cancel")
+        }
+      },
+    )
+  }
+
+  if (showMkvMuxDialog) {
+    val snackbarScope = androidx.compose.runtime.rememberCoroutineScope()
+    MkvMuxDialog(
+      currentDocument = state.document,
+      initialVideoUri = state.videoUri,
+      onDismiss = { showMkvMuxDialog = false },
+      onMuxFinished = { msg ->
+        snackbarScope.launch { snackbarHostState.showSnackbar(msg) }
+      },
+    )
+  }
+
+  if (state.pendingMkvTracks.isNotEmpty()) {
+    androidx.compose.material3.AlertDialog(
+      onDismissRequest = { viewModel.dismissMkvTrackPicker() },
+      title = { Text("Select MKV Subtitle Track") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          state.pendingMkvTracks.forEach { track ->
+            val lang = track.language?.uppercase() ?: "UND"
+            val label = buildString {
+              append("Track #${track.trackNumber} ($lang • ${track.format.extension.uppercase()})")
+              if (!track.name.isNullOrBlank()) append(" — ${track.name}")
+              append(" [${track.document.cues.size} cues]")
+            }
+            OutlinedButton(
+              onClick = { viewModel.selectMkvTrack(track) },
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+          }
+        }
+      },
+      confirmButton = {},
+      dismissButton = {
+        TextButton(onClick = { viewModel.dismissMkvTrackPicker() }) {
+          Text("Cancel")
+        }
+      },
+    )
+  }
+}
+
+@Composable
+private fun EditorActionToolbar(
+  currentFormat: SubtitleFormat,
+  currentEncoding: TextEncodingOption,
+  isTranslationMode: Boolean,
+  isRtlMode: Boolean,
+  onNew: () -> Unit,
+  onOpen: () -> Unit,
+  onSave: () -> Unit,
+  onToggleSearch: () -> Unit,
+  onFindReplace: () -> Unit,
+  onVisualSync: () -> Unit,
+  onFixCommonErrors: () -> Unit,
+  onAssStyles: () -> Unit,
+  onToggleTranslationMode: () -> Unit,
+  onToggleRtlMode: () -> Unit,
+  onSettings: () -> Unit,
+  onSelectFormat: (SubtitleFormat) -> Unit,
+  onSelectEncoding: (TextEncodingOption) -> Unit,
+  onApplyBatchOption: (BatchConvertOption) -> Unit,
+) {
+  var showFormatMenu by remember { mutableStateOf(false) }
+  var showEncodingMenu by remember { mutableStateOf(false) }
+  var showBatchToolsMenu by remember { mutableStateOf(false) }
+
+  Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState())
+        .padding(horizontal = 6.dp, vertical = 2.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      IconButton(onClick = onNew, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.NoteAdd, contentDescription = "New", modifier = Modifier.size(20.dp))
+      }
+      IconButton(onClick = onOpen, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.FileOpen, contentDescription = "Open", modifier = Modifier.size(20.dp))
+      }
+      IconButton(onClick = onSave, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.Save, contentDescription = "Save", modifier = Modifier.size(20.dp))
+      }
+      IconButton(onClick = onToggleSearch, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.Search, contentDescription = "Find", modifier = Modifier.size(20.dp))
+      }
+      IconButton(onClick = onFindReplace, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.FindReplace, contentDescription = "Find & Replace", modifier = Modifier.size(20.dp))
+      }
+      IconButton(onClick = onVisualSync, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.RemoveRedEye, contentDescription = "Visual Sync", modifier = Modifier.size(20.dp))
+      }
+      IconButton(onClick = onFixCommonErrors, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.PlaylistAddCheck, contentDescription = "Fix Common Errors", modifier = Modifier.size(20.dp))
+      }
+      IconButton(onClick = onAssStyles, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.FormatSize, contentDescription = "ASS Styles", modifier = Modifier.size(20.dp))
+      }
+      if (isTranslationMode) {
+        FilledTonalIconButton(onClick = onToggleTranslationMode, modifier = Modifier.size(36.dp)) {
+          Icon(Icons.Default.ViewColumn, contentDescription = "Translation Mode", modifier = Modifier.size(20.dp))
+        }
+      } else {
+        IconButton(onClick = onToggleTranslationMode, modifier = Modifier.size(36.dp)) {
+          Icon(Icons.Default.ViewColumn, contentDescription = "Translation Mode", modifier = Modifier.size(20.dp))
+        }
+      }
+      if (isRtlMode) {
+        FilledTonalIconButton(onClick = onToggleRtlMode, modifier = Modifier.size(36.dp)) {
+          Icon(Icons.AutoMirrored.Filled.FormatTextdirectionRToL, contentDescription = "RTL Writing", modifier = Modifier.size(20.dp))
+        }
+      } else {
+        IconButton(onClick = onToggleRtlMode, modifier = Modifier.size(36.dp)) {
+          Icon(Icons.AutoMirrored.Filled.FormatTextdirectionRToL, contentDescription = "RTL Writing", modifier = Modifier.size(20.dp))
+        }
+      }
+      IconButton(onClick = onSettings, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.Settings, contentDescription = "Settings", modifier = Modifier.size(20.dp))
+      }
+
+      Spacer(Modifier.width(4.dp))
+      Box {
+        OutlinedButton(
+          onClick = { showBatchToolsMenu = true },
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+          modifier = Modifier.height(30.dp),
+        ) {
+          Text("Tools ▾", style = MaterialTheme.typography.labelSmall)
+        }
+        DropdownMenu(expanded = showBatchToolsMenu, onDismissRequest = { showBatchToolsMenu = false }) {
+          BatchConvertOption.entries.forEach { opt ->
+            DropdownMenuItem(
+              text = { Text(opt.label) },
+              onClick = {
+                showBatchToolsMenu = false
+                onApplyBatchOption(opt)
+              },
+            )
+          }
+        }
+      }
+
+      Spacer(Modifier.width(4.dp))
+      Box {
+        OutlinedButton(
+          onClick = { showFormatMenu = true },
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+          modifier = Modifier.height(30.dp),
+        ) {
+          Text(currentFormat.extension.uppercase(), style = MaterialTheme.typography.labelSmall)
+        }
+        DropdownMenu(expanded = showFormatMenu, onDismissRequest = { showFormatMenu = false }) {
+          SubtitleFormat.entries.forEach { fmt ->
+            DropdownMenuItem(
+              text = { Text(fmt.displayName) },
+              onClick = {
+                showFormatMenu = false
+                onSelectFormat(fmt)
+              },
+            )
+          }
+        }
+      }
+
+      Spacer(Modifier.width(4.dp))
+      Box {
+        OutlinedButton(
+          onClick = { showEncodingMenu = true },
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+          modifier = Modifier.height(30.dp),
+        ) {
+          Text(currentEncoding.label, style = MaterialTheme.typography.labelSmall)
+        }
+        DropdownMenu(expanded = showEncodingMenu, onDismissRequest = { showEncodingMenu = false }) {
+          TextEncodingOption.entries.forEach { enc ->
+            DropdownMenuItem(
+              text = { Text(enc.label) },
+              onClick = {
+                showEncodingMenu = false
+                onSelectEncoding(enc)
+              },
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SubtitleCueCard(
+  cue: SubtitleCue,
+  originalText: String?,
+  cpsWarningThreshold: Int,
+  isRtlMode: Boolean,
+  isMultiSelectMode: Boolean,
+  isChecked: Boolean,
+  isSelected: Boolean,
+  isActiveAtPlayback: Boolean,
+  onClick: () -> Unit,
+  onLongClick: () -> Unit,
+) {
+  val containerColor = when {
+    isChecked -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
+    isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+    isActiveAtPlayback -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+    else -> MaterialTheme.colorScheme.surfaceContainerLow
+  }
+  val border = when {
+    isChecked -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.tertiary)
+    isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+    else -> null
+  }
+
+  Card(
+    modifier = Modifier
+      .fillMaxWidth()
+      .combinedClickable(
+        onClick = onClick,
+        onLongClick = onLongClick,
+      ),
+    colors = CardDefaults.cardColors(containerColor = containerColor),
+    border = border,
+  ) {
+    Column(modifier = Modifier.padding(12.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        if (isMultiSelectMode) {
+          Checkbox(
+            checked = isChecked,
+            onCheckedChange = { onClick() },
+            modifier = Modifier.size(22.dp).padding(end = 6.dp),
+          )
+        }
+        Text(
+          text = "#${cue.index} [${cue.styleName}] ${TimeUtils.formatSrt(cue.startTimeMs)} → ${TimeUtils.formatSrt(cue.endTimeMs)}",
+          style = MaterialTheme.typography.labelSmall,
+          fontFamily = FontFamily.Monospace,
+          fontWeight = FontWeight.SemiBold,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f).padding(end = 6.dp),
+        )
+        Text(
+          text = "${String.format("%.1f", cue.durationMs / 1000.0)}s • ${cue.charsPerSecond} CPS",
+          style = MaterialTheme.typography.labelSmall,
+          maxLines = 1,
+          softWrap = false,
+          color = if (cue.charsPerSecond > cpsWarningThreshold || cue.hasTimingError) {
+            MaterialTheme.colorScheme.error
+          } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          },
+        )
+      }
+      if (originalText != null) {
+        Spacer(Modifier.height(4.dp))
+        Text(
+          text = originalText.ifBlank { "(empty original)" },
+          style = MaterialTheme.typography.bodySmall,
+          fontStyle = FontStyle.Italic,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier
+            .fillMaxWidth()
+            .background(
+              MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+              RoundedCornerShape(4.dp),
+            )
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        )
+      }
+      Spacer(Modifier.height(4.dp))
+      Text(
+        text = cue.text.ifBlank { "(empty)" },
+        style = MaterialTheme.typography.bodyMedium.copy(
+          textDirection = if (isRtlMode) TextDirection.Rtl else TextDirection.Content,
+        ),
+        color = if (cue.text.isBlank()) {
+          MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+          MaterialTheme.colorScheme.onSurface
+        },
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
+  }
+}
+
+@Composable
+private fun CueEditorBar(
+  cue: SubtitleCue,
+  availableStyles: List<AssStyleConfig>,
+  originalText: String?,
+  isRtlMode: Boolean,
+  canMergeNext: Boolean,
+  onTextChange: (String) -> Unit,
+  onStyleChange: (String) -> Unit,
+  onCopyOriginal: () -> Unit,
+  onNudgeStart: (Long) -> Unit,
+  onNudgeEnd: (Long) -> Unit,
+  onSplit: () -> Unit,
+  onMergeNext: () -> Unit,
+  onInsertAfter: () -> Unit,
+  onDelete: () -> Unit,
+) {
+  var textDraft by remember(cue.id) { mutableStateOf(cue.text) }
+  var showStyleMenu by remember { mutableStateOf(false) }
+  LaunchedEffect(cue.text) {
+    if (textDraft != cue.text) {
+      textDraft = cue.text
+    }
+  }
+
+  Surface(
+    modifier = Modifier.fillMaxWidth(),
+    tonalElevation = 4.dp,
+    shadowElevation = 6.dp,
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+          Text(
+            text = "Editing #${cue.index}",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+          )
+          Box {
+            OutlinedButton(
+              onClick = { showStyleMenu = true },
+              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+              modifier = Modifier.height(28.dp),
+            ) {
+              Text(cue.styleName, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+            DropdownMenu(expanded = showStyleMenu, onDismissRequest = { showStyleMenu = false }) {
+              availableStyles.forEach { st ->
+                DropdownMenuItem(
+                  text = { Text("${st.name} (${st.fontName})") },
+                  onClick = {
+                    showStyleMenu = false
+                    onStyleChange(st.name)
+                  },
+                )
+              }
+            }
+          }
+        }
+        Row {
+          if (originalText != null) {
+            IconButton(onClick = onCopyOriginal, modifier = Modifier.size(36.dp)) {
+              Icon(Icons.Default.ContentCopy, contentDescription = "Copy Original")
+            }
+          }
+          IconButton(onClick = onInsertAfter, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.Add, contentDescription = "Insert Cue After")
+          }
+          IconButton(onClick = onSplit, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.AutoMirrored.Filled.CallSplit, contentDescription = "Split Cue")
+          }
+          IconButton(onClick = onMergeNext, enabled = canMergeNext, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = "Merge with Next")
+          }
+          IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.Delete, contentDescription = "Delete Cue")
+          }
+        }
+      }
+
+      if (originalText != null) {
+        Text(
+          text = "Original: $originalText",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        TimingNudgeControl(
+          label = "Start",
+          timeMs = cue.startTimeMs,
+          onMinus = { onNudgeStart(-100L) },
+          onPlus = { onNudgeStart(100L) },
+        )
+        TimingNudgeControl(
+          label = "End",
+          timeMs = cue.endTimeMs,
+          onMinus = { onNudgeEnd(-100L) },
+          onPlus = { onNudgeEnd(100L) },
+        )
+      }
+
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        listOf(
+          "{\\an8}" to "Top",
+          "{\\an5}" to "Mid",
+          "{\\an2}" to "Bot",
+          "{\\b1}" to "Bold",
+          "{\\i1}" to "Italic",
+        ).forEach { (tag, label) ->
+          OutlinedButton(
+            onClick = {
+              val updated = if (textDraft.startsWith(tag)) textDraft.removePrefix(tag) else "$tag$textDraft"
+              textDraft = updated
+              onTextChange(updated)
+            },
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            modifier = Modifier.height(26.dp),
+          ) {
+            Text(label, style = MaterialTheme.typography.labelSmall)
+          }
+        }
+      }
+
+      val effectiveRtl = isRtlMode || containsRtlChars(textDraft)
+      CompositionLocalProvider(
+        LocalLayoutDirection provides if (effectiveRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+      ) {
+        OutlinedTextField(
+          value = textDraft,
+          onValueChange = {
+            textDraft = it
+            onTextChange(it)
+          },
+          label = { Text(if (originalText != null) "Translation text" else "Subtitle text") },
+          textStyle = LocalTextStyle.current.copy(
+            textDirection = if (effectiveRtl) TextDirection.Rtl else TextDirection.Content,
+          ),
+          maxLines = 3,
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun TimingNudgeControl(
+  label: String,
+  timeMs: Long,
+  onMinus: () -> Unit,
+  onPlus: () -> Unit,
+) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(
+      text = "$label ${TimeUtils.formatCompact(timeMs)}",
+      style = MaterialTheme.typography.labelSmall,
+      fontFamily = FontFamily.Monospace,
+      maxLines = 1,
+      softWrap = false,
+    )
+    TextButton(
+      onClick = onMinus,
+      contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+      modifier = Modifier.height(28.dp),
+    ) {
+      Text("-0.1", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+    }
+    TextButton(
+      onClick = onPlus,
+      contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+      modifier = Modifier.height(28.dp),
+    ) {
+      Text("+0.1", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+    }
+  }
+}
+
+private fun containsRtlChars(text: String): Boolean {
+  for (ch in text) {
+    val dir = Character.getDirectionality(ch)
+    if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+      dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+private fun queryFileName(context: Context, uri: Uri): String? {
+  return context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+    if (nameIdx != -1 && cursor.moveToFirst()) cursor.getString(nameIdx) else null
+  }
+}
