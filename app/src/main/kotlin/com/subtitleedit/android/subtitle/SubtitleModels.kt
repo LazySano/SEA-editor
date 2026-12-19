@@ -54,8 +54,25 @@ data class SubtitleDocument(
   // A data-class copy after any edit deliberately discards the source snapshot.
   internal var originalAss: String? = null
 
-  fun previewScript(): String = originalAss ?: SubtitleSerializer.serialize(this, SubtitleFormat.ASS)
+  fun previewScript(): String {
+    if (format == SubtitleFormat.ASS) return originalAss ?: SubtitleSerializer.serialize(this)
+    val preview = copy(cues = cues.map { it.copy(text = previewMarkup(it.text)) })
+    return SubtitleSerializer.serialize(preview, SubtitleFormat.ASS)
+  }
 
   fun styleFor(styleName: String): AssStyleConfig =
     styles.firstOrNull { it.name.equals(styleName, ignoreCase = true) } ?: styles.firstOrNull() ?: AssStyleConfig()
+}
+
+private val inlineTag = Regex("""<(/?)([bius])>""", RegexOption.IGNORE_CASE)
+private val breakTag = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
+private val metadataTag = Regex("""</?(?:v|lang|c|font)(?:[. ][^>]*)?>|<\d{2}:(?:\d{2}:)?\d{2}\.\d{3}>""", RegexOption.IGNORE_CASE)
+
+private fun previewMarkup(text: String): String {
+  val plain = text.replace(breakTag, "\n").replace(metadataTag, "")
+  return inlineTag.replace(plain) {
+    val tag = it.groupValues[2].lowercase()
+    val value = if (it.groupValues[1].isEmpty()) 1 else 0
+    "{\\$tag$value}"
+  }.replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", "\u00a0").replace("&amp;", "&")
 }

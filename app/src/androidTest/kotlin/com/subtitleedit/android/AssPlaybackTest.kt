@@ -7,6 +7,33 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AssPlaybackTest {
+  @Test fun textFormatsRenderThroughLibassWithoutChangingExport() {
+    for (ext in listOf("srt", "vtt")) {
+      val input = if (ext == "srt") "1\n00:00:00,000 --> 00:00:03,000\n"
+        else "WEBVTT\n\n00:00:00.000 --> 00:00:03.000\n"
+      val doc = SubtitleParser.parse(input + "<i>مرحبا</i> SEA\n", "test.$ext")
+      val before = com.subtitleedit.android.subtitle.SubtitleSerializer.serialize(doc)
+      val lib = Ass()
+      try {
+        val track = lib.createTrack()
+        try {
+          val script = doc.previewScript()
+          assertTrue(script.contains("""{\i1}مرحبا{\i0} SEA"""))
+          track.readBuffer(script.toByteArray())
+          val renderer = lib.createRender()
+          try {
+            renderer.setTrack(track)
+            renderer.setStorageSize(1280, 720)
+            renderer.setFrameSize(640, 360)
+            val images = renderer.renderFrame(1000L, AssTexType.BITMAP_RGBA)?.images
+            assertTrue(ext, images?.any { it.bitmap != null } == true)
+          } finally { renderer.release() }
+        } finally { track.release() }
+      } finally { lib.release() }
+      assertEquals(before, com.subtitleedit.android.subtitle.SubtitleSerializer.serialize(doc))
+    }
+  }
+
   @Test fun dialogueAndKaraokeShareOneScript() {
     val script = """
       [Script Info]

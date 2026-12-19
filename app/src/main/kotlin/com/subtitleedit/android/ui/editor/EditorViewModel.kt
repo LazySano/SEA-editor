@@ -75,11 +75,6 @@ data class EditorUiState(
       playbackPositionMs in it.startTimeMs..it.endTimeMs
     }
 
-  val activeCuesAtPlayback: List<SubtitleCue>
-    get() = document.cues.filter {
-      playbackPositionMs in it.startTimeMs..it.endTimeMs
-    }
-
   val filteredCues: List<SubtitleCue>
     get() = if (searchQuery.isBlank()) {
       document.cues
