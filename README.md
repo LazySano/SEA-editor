@@ -1,6 +1,6 @@
 # Subtitle Editor for Android
 
-> **Alpha Notice:** This app is currently in **alpha** (`v0.17.2`) and under active development. It may contain bugs or incomplete features—always keep backups of your original subtitle and video files.
+> **Alpha Notice:** This app is currently in **alpha** (`v0.17.3`) and under active development. It may contain bugs or incomplete features—always keep backups of your original subtitle and video files.
 
 A native **Kotlin + Jetpack Compose** Android subtitle editor inspired by **Subtitle Edit** and **Aegisub**, featuring native `libass` rendering, an audio timing waveform, Aegisub-style style management, MKV extraction/muxing, and bilingual **English / العربية** support.
 

@@ -54,6 +54,10 @@
 
 ## Original project history
 
+## v0.17.3
+- Fixed soft keyboard not opening in landscape mode when editing subtitles with video preview active (kept editor workspace mounted when IME opens).
+- Updated README feature guide and tablet preview screenshots.
+
 ## v0.17.2
 - Merged **LazySano/SEA-editor** (`v0.17.0-alpha.3`) updates: Arabic text tools & `reviewWordCount` tests, ICU brace-escaping, and docs/UI refinements.
 
