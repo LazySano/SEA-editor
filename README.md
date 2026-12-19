@@ -1,5 +1,7 @@
 # Subtitle Editor for Android
 
+> **Alpha Notice:** This tool is currently in **alpha** (`v0.15`) and under active development. It may contain bugs or incomplete features—please keep backups of important subtitle and video files.
+
 A native Kotlin + Jetpack Compose Android subtitle editor inspired by **Subtitle Edit** and **Aegisub**.
 
 ## Features

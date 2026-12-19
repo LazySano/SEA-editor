@@ -350,9 +350,14 @@ fun AboutDialog(
           style = MaterialTheme.typography.titleMedium,
         )
         Text(
-          text = "Version $versionName (build $versionCode)",
+          text = "Version $versionName (build $versionCode) • Alpha",
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+          text = "This app is in alpha and may contain bugs. Keep backups of important files.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.error,
         )
 
         OutlinedButton(
