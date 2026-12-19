@@ -144,7 +144,7 @@ fun BatchConvertScreen(
         ) {
           val doneCount = state.filteredFiles.count { it.status == BatchItemStatus.DONE }
           Text(
-            text = "${state.filteredFiles.size} file(s) • $doneCount converted",
+            text = tr("${state.filteredFiles.size} file(s) • $doneCount converted","${state.filteredFiles.size} ملف • حُوّل $doneCount"),
             style = MaterialTheme.typography.bodyMedium,
           )
           Button(
@@ -214,7 +214,7 @@ fun BatchConvertScreen(
             Text(tr("Include sub folders","تضمين المجلدات الفرعية"), style = MaterialTheme.typography.bodySmall)
           }
           DropdownSelector(
-            label = "Filter: ${state.filter.label}",
+            label = tr("Filter: ${state.filter.label}","تصفية: ${state.filter.label}"),
             options = BatchFileFilter.entries.map { it.label to it },
             onSelect = { viewModel.setFilter(it) },
           )
@@ -247,7 +247,7 @@ fun BatchConvertScreen(
                       append(item.detectedFormat?.extension?.uppercase() ?: tr("UNKNOWN","غير معروف"))
                       append(" • ${formatSize(item.sizeBytes)}")
                       append(" • ${item.status.label}")
-                      if (item.errorMessage != null) append(" (${item.errorMessage})")
+                      if (item.errorMessage != null) append(tr(" (${item.errorMessage})","الصيغة: ${item.errorMessage}"))
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (item.status == BatchItemStatus.ERROR) {
@@ -324,14 +324,14 @@ fun BatchConvertScreen(
         ) {
           Box(modifier = Modifier.weight(1f)) {
             DropdownSelector(
-              label = "Format: ${state.targetFormat.displayName}",
+              label = tr("Format: ${state.targetFormat.displayName}","الترميز: ${state.targetFormat.displayName}"),
               options = SubtitleFormat.entries.map { it.displayName to it },
               onSelect = { viewModel.setTargetFormat(it) },
             )
           }
           Box(modifier = Modifier.weight(1f)) {
             DropdownSelector(
-              label = "Encoding: ${state.encoding.label}",
+              label = tr("Encoding: ${state.encoding.label}","ترتيب حسب: ${state.encoding.label}"),
               options = TextEncodingOption.entries.map { it.label to it },
               onSelect = { viewModel.setEncoding(it) },
             )
@@ -510,7 +510,7 @@ fun BatchConvertScreen(
 
         if (BatchConvertOption.SORT_BY in state.selectedOptions) {
           DropdownSelector(
-            label = "Sort by: ${state.sortBy.label}",
+            label = tr("Sort by: ${state.sortBy.label}","${state.sortBy.label} بايت"),
             options = BatchSortBy.entries.map { it.label to it },
             onSelect = { viewModel.setSortBy(it) },
           )

@@ -89,7 +89,7 @@ fun VisualSyncDialog(
             onClick = { startText = TimeUtils.formatSrt(playbackPositionMs) },
             modifier = Modifier.fillMaxWidth(),
           ) {
-            Text("Set Start from Video (${TimeUtils.formatCompact(playbackPositionMs)})")
+            Text(tr("Set Start from Video (${TimeUtils.formatCompact(playbackPositionMs)})","بداية من الفيديو (${TimeUtils.formatCompact(playbackPositionMs)})"))
           }
         }
         OutlinedTextField(
@@ -104,7 +104,7 @@ fun VisualSyncDialog(
             onClick = { endText = TimeUtils.formatSrt(playbackPositionMs) },
             modifier = Modifier.fillMaxWidth(),
           ) {
-            Text("Set End from Video (${TimeUtils.formatCompact(playbackPositionMs)})")
+            Text(tr("Set End from Video (${TimeUtils.formatCompact(playbackPositionMs)})","نهاية من الفيديو (${TimeUtils.formatCompact(playbackPositionMs)})"))
           }
         }
       }
@@ -194,7 +194,7 @@ fun EditorSettingsDialog(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Text(
-            text = "Folder: $autosaveFolderName",
+            text = tr("Folder: $autosaveFolderName","المجلد: $autosaveFolderName"),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -207,7 +207,7 @@ fun EditorSettingsDialog(
           }
         }
         if (autosaves.isNotEmpty()) {
-          Text("Saved Autosaves (${autosaves.size})", style = MaterialTheme.typography.labelMedium)
+          Text(tr("Saved Autosaves (${autosaves.size})","النسخ المحفوظة (${autosaves.size})"), style = MaterialTheme.typography.labelMedium)
           autosaves.take(4).forEach { entry ->
             Row(
               modifier = Modifier.fillMaxWidth(),
@@ -248,7 +248,7 @@ fun EditorSettingsDialog(
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          Text("App Fonts (${appFonts.size})", style = MaterialTheme.typography.labelLarge)
+          Text(tr("App Fonts (${appFonts.size})","خطوط التطبيق (${appFonts.size})"), style = MaterialTheme.typography.labelLarge)
           OutlinedButton(onClick = { importFontLauncher.launch(arrayOf("*/*")) }) {
             Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
@@ -341,13 +341,13 @@ fun ApplyBatchOptionParamDialog(
             selected = scope == ToolApplyScope.ALL_LINES,
             onClick = { scope = ToolApplyScope.ALL_LINES },
           )
-          Text("All lines ($totalCueCount)", style = MaterialTheme.typography.bodyMedium)
+          Text(tr("All lines ($totalCueCount)","كل الأسطر ($totalCueCount)"), style = MaterialTheme.typography.bodyMedium)
         }
         if (selectedCount > 0) {
           val selLabel = if (selectedCount == 1 && selectedCueIndex != null) {
-            "Selected line (#$selectedCueIndex)"
+            tr("Selected line (#$selectedCueIndex)","السطر المحدد (#$selectedCueIndex)")
           } else {
-            "Selected lines ($selectedCount)"
+            tr("Selected lines ($selectedCount)","الأسطر المحددة ($selectedCount)")
           }
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -369,7 +369,7 @@ fun ApplyBatchOptionParamDialog(
               selected = scope == ToolApplyScope.FROM_SELECTED_ONWARD,
               onClick = { scope = ToolApplyScope.FROM_SELECTED_ONWARD },
             )
-            Text("From #$selectedCueIndex onward", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("From #$selectedCueIndex onward","من السطر #$selectedCueIndex حتى النهاية"), style = MaterialTheme.typography.bodyMedium)
           }
         }
 

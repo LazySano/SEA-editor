@@ -52,7 +52,7 @@ fun ShiftTimingsDialog(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           listOf(-1000L, -500L, -100L, 100L, 500L, 1000L).forEach { preset ->
-            val label = if (preset > 0) "+${preset}ms" else "${preset}ms"
+            val label = if (preset > 0) tr("+${preset}ms","+${preset} مللي ثانية") else tr("${preset}ms","${preset} مللي ثانية")
             FilterChip(
               selected = deltaText == preset.toString(),
               onClick = { deltaText = preset.toString() },

@@ -74,6 +74,8 @@ import kotlinx.coroutines.delay
 fun VideoPreviewPanel(
   document: com.subtitleedit.android.subtitle.SubtitleDocument,
   positionMs: Long,
+  timing: Boolean,
+  toggleTiming: () -> Unit,
   videoUri: Uri?,
   selectedCue: SubtitleCue?,
   showBuiltInSubtitles: Boolean,
@@ -167,7 +169,7 @@ fun VideoPreviewPanel(
   var showSpeedMenu by remember { mutableStateOf(false) }
 
   LaunchedEffect(videoUri) {
-    player.setMediaItem(MediaItem.fromUri(videoUri))
+    player.setMediaItem(MediaItem.fromUri(videoUri), positionMs.coerceAtLeast(0L))
     player.prepare()
   }
 
@@ -212,6 +214,9 @@ fun VideoPreviewPanel(
     Column(modifier = Modifier.fillMaxWidth()) {
       Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = { repeatLine = !repeatLine }) { Text(if (repeatLine) tr("Loop ✓","تكرار ✓") else tr("Loop","تكرار")) }
+        if (selectedCue != null) TextButton(onClick = toggleTiming) {
+          Text(if (timing) tr("Edit text","تحرير النص") else tr("Waveform","الموجة الصوتية"))
+        }
         Text("libass", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         if (useEmbedded && tracks == null) Text(tr("  Reading MKV tracks…","  جارٍ فحص المسارات…"))
         if (useEmbedded && tracks?.isEmpty() == true) {

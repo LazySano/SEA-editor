@@ -165,7 +165,7 @@ fun MkvMuxDialog(
         if (result.isSuccess) {
           val outName = queryName(context, outUri) ?: "muxed.mkv"
           val keptSubs = trackPlans.count { it.keep && it.isSubtitle }
-          onMuxFinished("Muxed $outName ($keptSubs sub track(s), ${fontsToAttach.size} font(s))")
+          onMuxFinished(tr("Muxed $outName ($keptSubs sub track(s), ${fontsToAttach.size} font(s))","تم دمج $outName (الترجمات: $keptSubs، الخطوط: ${fontsToAttach.size})"))
           onDismiss()
         } else {
           errorText = result.exceptionOrNull()?.message ?: tr("Muxing failed","تعذّر الدمج")
@@ -234,7 +234,7 @@ fun MkvMuxDialog(
           val subTotal = trackPlans.count { it.isSubtitle }
           val subKept = trackPlans.count { it.isSubtitle && it.keep }
 
-          Text("Tracks (${trackPlans.count { it.keep }}/${trackPlans.size} kept)", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Tracks (${trackPlans.count { it.keep }}/${trackPlans.size} kept)","المسارات المحددة (${trackPlans.count { it.keep }/${trackPlans.size})"), style = MaterialTheme.typography.labelLarge)
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (audioTotal > 0) {
               val allAudioSelected = audioKept == audioTotal
@@ -244,7 +244,7 @@ fun MkvMuxDialog(
                 modifier = Modifier.weight(1f),
               ) {
                 Text(
-                  text = if (allAudioSelected) "Deselect Audio ($audioKept/$audioTotal)" else "Select Audio ($audioKept/$audioTotal)",
+                  text = if (allAudioSelected) tr("Deselect Audio ($audioKept/$audioTotal)","إلغاء تحديد الصوت ($audioKept/$audioTotal)") else tr("Select Audio ($audioKept/$audioTotal)","تحديد الصوت ($audioKept/$audioTotal)"),
                   style = MaterialTheme.typography.labelSmall,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
@@ -259,7 +259,7 @@ fun MkvMuxDialog(
                 modifier = Modifier.weight(1f),
               ) {
                 Text(
-                  text = if (allSubsSelected) "Deselect Subs ($subKept/$subTotal)" else "Select Subs ($subKept/$subTotal)",
+                  text = if (allSubsSelected) tr("Deselect Subs ($subKept/$subTotal)","إلغاء تحديد الترجمة ($subKept/$subTotal)") else tr("Select Subs ($subKept/$subTotal)","تحديد الترجمة ($subKept/$subTotal)"),
                   style = MaterialTheme.typography.labelSmall,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
@@ -299,14 +299,14 @@ fun MkvMuxDialog(
               }
             } else {
               val title = when {
-                plan.isNewSubtitle -> "NEW SUB (${currentDocument.format.extension.uppercase()}) • ${currentDocument.cues.size} cues"
+                plan.isNewSubtitle -> tr("NEW SUB (${currentDocument.format.extension.uppercase()}) • ${currentDocument.cues.size} cues","ترجمة جديدة (${currentDocument.format.extension.uppercase()}) • ${currentDocument.cues.size} سطرًا")
                 plan.isAudio -> {
                   val ex = plan.existingTrack!!
-                  "AUDIO #${ex.trackNumber} • ${ex.codecId}"
+                  tr("AUDIO #${ex.trackNumber} • ${ex.codecId}","صوت #${ex.trackNumber} • ${ex.codecId}")
                 }
                 else -> {
                   val ex = plan.existingTrack!!
-                  "SUB #${ex.trackNumber} • ${ex.codecId}"
+                  tr("SUB #${ex.trackNumber} • ${ex.codecId}","ترجمة #${ex.trackNumber} • ${ex.codecId}")
                 }
               }
               Card(
@@ -388,7 +388,7 @@ fun MkvMuxDialog(
         }
 
         HorizontalDivider()
-        Text("Attach Fonts (${selectedFontNames.size}/${appFonts.size})", style = MaterialTheme.typography.labelLarge)
+        Text(tr("Attach Fonts (${selectedFontNames.size}/${appFonts.size})","إرفاق الخطوط (${selectedFontNames.size}/${appFonts.size})"), style = MaterialTheme.typography.labelLarge)
         if (appFonts.isEmpty()) {
           Text(
             text = tr("No fonts in app's fonts folder yet. Import .ttf/.otf in Settings or ASS Styles.","لا توجد خطوط بعد. استورد خطوطًا من المكتبة."),

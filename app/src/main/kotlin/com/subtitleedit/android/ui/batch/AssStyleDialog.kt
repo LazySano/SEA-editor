@@ -75,7 +75,7 @@ private val PRESET_COLORS = listOf(
 )
 
 private val FONT_PRESETS = listOf("Adobe Arabic", "Arial", "Roboto", "Noto Sans", "Segoe UI", "Times New Roman")
-private val WRAP_STYLES = listOf(
+private val WRAP_STYLES get() = listOf(
   0 to tr("0: Smart wrapping, top wider","0: التفاف ذكي، السطر العلوي أطول"),
   1 to tr("1: End-of-line word wrapping","1: التفاف عند نهاية السطر"),
   2 to "2: No word wrapping, \\n & \\N break",
@@ -217,7 +217,7 @@ fun AssStyleDialog(
             val fontItems = remember(appFonts, config.fontName) {
               val names = appFonts.map { it.name }.toMutableList()
               if (names.none { it.equals(config.fontName, ignoreCase = true) }) {
-                names.add(0, "${config.fontName} (not imported)")
+                names.add(0, tr("${config.fontName} (not imported)","${config.fontName} (غير مستورد)"))
               }
               names.map { label ->
                 val clean = label.removeSuffix(tr(" (not imported)"," (غير مستورد)"))
@@ -399,13 +399,13 @@ fun AssStyleDialog(
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(modifier = Modifier.weight(1f)) {
               StyleDropdown(
-                label = "Collision: ${config.collisions}",
-                items = listOf("Normal" to "Normal", "Reverse" to "Reverse"),
+                label = tr("Collision: ${config.collisions}","التداخل: ${config.collisions}"),
+                items = listOf(tr("Normal","عادي") to "Normal", tr("Reverse","معكوس") to "Reverse"),
                 onSelect = { config = config.copy(collisions = it) },
               )
             }
             Box(modifier = Modifier.weight(1.4f)) {
-              val currentWrap = WRAP_STYLES.firstOrNull { it.first == config.wrapStyle }?.second ?: "Wrap ${config.wrapStyle}"
+              val currentWrap = WRAP_STYLES.firstOrNull { it.first == config.wrapStyle }?.second ?: tr("Wrap ${config.wrapStyle}","الالتفاف ${config.wrapStyle}")
               StyleDropdown(
                 label = currentWrap,
                 items = WRAP_STYLES.map { it.second to it.first },
@@ -469,7 +469,7 @@ fun AssStyleDialog(
   val target = activeColorTarget
   if (target != null) {
     AdvancedColorPickerDialog(
-      title = "${target.first} Color",
+      title = tr("${target.first} Color","لون ${target.first}"),
       initialArgb = target.second,
       onDismiss = { activeColorTarget = null },
       onConfirm = { newArgb ->

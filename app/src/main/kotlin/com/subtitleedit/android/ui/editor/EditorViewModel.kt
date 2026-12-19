@@ -89,7 +89,14 @@ data class EditorUiState(
 }
 
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
-  private val _uiState = MutableStateFlow(EditorUiState())
+  private val prefs = application.getSharedPreferences("sea", Context.MODE_PRIVATE)
+  private val _uiState = MutableStateFlow(EditorUiState(
+    cpsWarningThreshold = prefs.getInt("cps", 25),
+    autoSeekVideoOnTap = prefs.getBoolean("autoSeek", true),
+    autosaveEnabled = prefs.getBoolean("autosave", true),
+    autosaveFolderUri = prefs.getString("folderUri", null)?.let(Uri::parse),
+    autosaveFolderName = prefs.getString("folderName", null) ?: "Documents/SubtitleEdit/"
+  ))
   val uiState: StateFlow<EditorUiState> = _uiState.asStateFlow()
 
   private val undoStack = ArrayDeque<SubtitleDocument>()
@@ -143,6 +150,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun setAutosaveEnabled(enabled: Boolean) {
+    prefs.edit().putBoolean("autosave",enabled).apply()
     _uiState.update {
       it.copy(
         autosaveEnabled = enabled,
@@ -153,12 +161,14 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   fun setAutosaveFolder(uri: Uri) {
     val appCtx = getApplication<Application>()
+    runCatching { appCtx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
     val name = DocumentFile.fromTreeUri(appCtx, uri)?.name ?: tr("Custom folder","مجلد مخصص")
+    prefs.edit().putString("folderUri", uri.toString()).putString("folderName",name).apply()
     _uiState.update {
       it.copy(
         autosaveFolderUri = uri,
         autosaveFolderName = name,
-        statusMessage = "Autosave folder: $name",
+        statusMessage = tr("Autosave folder: $name","مجلد الحفظ: $name"),
       )
     }
   }
@@ -171,7 +181,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       if (content != null) {
         loadDocument(content, entry.fileName)
       } else {
-        _uiState.update { it.copy(statusMessage = "Could not read ${entry.fileName}") }
+        _uiState.update { it.copy(statusMessage = tr("Could not read ${entry.fileName}","تعذرت قراءة ${entry.fileName}")) }
       }
     }
   }
@@ -211,7 +221,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         selectedCueId = parsed.cues.firstOrNull()?.id,
         canUndo = false,
         canRedo = false,
-        statusMessage = "Loaded ${parsed.cues.size} lines (${parsed.format.extension.uppercase()})",
+        statusMessage = tr("Loaded ${parsed.cues.size} lines (${parsed.format.extension.uppercase()})","تم تحميل ${parsed.cues.size} سطرًا (${parsed.format.extension.uppercase()})"),
       )
     }
   }
@@ -231,7 +241,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
-            statusMessage = "MKV error: ${result.exceptionOrNull()?.message ?: "failed"}",
+            statusMessage = tr("Unable to read MKV","تعذرت قراءة مسارات MKV"),
           )
         }
       } else if (tracks.isEmpty()) {
@@ -266,7 +276,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         pendingMkvTracks = emptyList(),
         canUndo = false,
         canRedo = false,
-        statusMessage = "Extracted Track #${track.trackNumber} (${track.document.cues.size} cues)",
+        statusMessage = tr("Extracted Track #${track.trackNumber} (${track.document.cues.size} cues)","استُخرج المسار #${track.trackNumber} (${track.document.cues.size} سطرًا)"),
       )
     }
   }
@@ -282,7 +292,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         originalCues = parsed.cues,
         originalFileName = fileName,
         isTranslationMode = true,
-        statusMessage = "Loaded original: $fileName (${parsed.cues.size} cues)",
+        statusMessage = tr("Loaded original: $fileName (${parsed.cues.size} cues)","تم فتح الأصل: $fileName (${parsed.cues.size} سطرًا)"),
       )
     }
   }
@@ -395,7 +405,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun setEncoding(encoding: TextEncodingOption) {
-    _uiState.update { it.copy(encoding = encoding, statusMessage = "Encoding: ${encoding.label}") }
+    _uiState.update { it.copy(encoding = encoding, statusMessage = tr("Encoding: ${encoding.label}","الترميز: ${encoding.label}")) }
   }
 
   fun applyAssStyle(config: AssStyleConfig) {
@@ -431,7 +441,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         assHeader = header,
       ),
     )
-    _uiState.update { it.copy(statusMessage = "Saved style '${newConfig.name}'") }
+    _uiState.update { it.copy(statusMessage = tr("Saved style '${newConfig.name}'","تم حفظ النمط ${newConfig.name}")) }
   }
 
   fun deleteStyle(styleName: String) {
@@ -449,21 +459,21 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         assHeader = remaining.first().toAssHeader(remaining),
       ),
     )
-    _uiState.update { it.copy(statusMessage = "Deleted style '$styleName'") }
+    _uiState.update { it.copy(statusMessage = tr("Deleted style '$styleName'","تم حذف النمط $styleName")) }
   }
 
   fun setCueStyle(cueId: Long, styleName: String) {
     val doc = _uiState.value.document
     val updated = doc.cues.map { if (it.id == cueId) it.copy(styleName = styleName) else it }
     commitDocument(doc.copy(cues = updated), cueId)
-    _uiState.update { it.copy(statusMessage = "Applied '$styleName' to line") }
+    _uiState.update { it.copy(statusMessage = tr("Applied '$styleName' to line","طُبّق النمط $styleName على السطر")) }
   }
 
   fun applyStyleToAll(styleName: String) {
     val doc = _uiState.value.document
     val updated = doc.cues.map { it.copy(styleName = styleName) }
     commitDocument(doc.copy(cues = updated))
-    _uiState.update { it.copy(statusMessage = "Applied '$styleName' to all lines") }
+    _uiState.update { it.copy(statusMessage = tr("Applied '$styleName' to all lines","طُبّق النمط $styleName على جميع الأسطر")) }
   }
 
   fun exportBytes(format: SubtitleFormat = _uiState.value.document.format): ByteArray {
@@ -481,7 +491,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update {
       it.copy(
         document = it.document.copy(fileName = fileName, format = format, isDirty = false),
-        statusMessage = "Saved $fileName",
+        statusMessage = tr("Saved $fileName","حُفظ $fileName"),
       )
     }
   }
@@ -529,7 +539,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   fun updateCueTiming(cueId: Long, startTimeMs: Long, endTimeMs: Long) {
     val clampedStart = startTimeMs.coerceAtLeast(0L)
-    val clampedEnd = endTimeMs.coerceAtLeast(clampedStart + 100L)
+    val clampedEnd = endTimeMs.coerceAtLeast(clampedStart + 10L)
     val doc = _uiState.value.document
     val updated = doc.cues.map {
       if (it.id == cueId) it.copy(startTimeMs = clampedStart, endTimeMs = clampedEnd) else it
@@ -614,7 +624,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
     val updated = SubtitleOperations.shiftTimings(doc.cues, deltaMs, fromIdx)
     commitDocument(doc.copy(cues = updated))
-    _uiState.update { it.copy(statusMessage = "Shifted timings by ${deltaMs}ms") }
+    _uiState.update { it.copy(statusMessage = tr("Shifted timings by ${deltaMs}ms","أزيح التوقيت بمقدار ${deltaMs} مللي ثانية")) }
   }
 
   fun visualSync(firstCueStartMs: Long, lastCueEndMs: Long) {
@@ -698,7 +708,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
       )
     }
     commitDocument(updated)
-    _uiState.update { it.copy(statusMessage = "Applied ${option.label} (${targetIds.size} line(s))") }
+    _uiState.update { it.copy(statusMessage = tr("Applied ${option.label} (${targetIds.size} line(s))","طُبّق ${option.label} على ${targetIds.size} سطرًا")) }
   }
 
   fun fixOverlaps() {
@@ -714,11 +724,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     if (count > 0) {
       commitDocument(doc.copy(cues = updated))
     }
-    _uiState.update { it.copy(statusMessage = "Replaced $count occurrence(s)") }
+    _uiState.update { it.copy(statusMessage = tr("Replaced $count occurrence(s)","تم الاستبدال $count مرة")) }
     return count
   }
 
   fun updateSettings(cpsThreshold: Int, autoSeekOnTap: Boolean) {
+    prefs.edit().putInt("cps",cpsThreshold.coerceIn(10,60)).putBoolean("autoSeek",autoSeekOnTap).apply()
     _uiState.update {
       it.copy(
         cpsWarningThreshold = cpsThreshold.coerceIn(10, 60),
@@ -733,7 +744,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun setVideoUri(uri: Uri?) {
-    _uiState.update { it.copy(videoUri = uri, showVideoPanel = uri != null) }
+    _uiState.update { it.copy(videoUri = uri, playbackPositionMs = 0L, showVideoPanel = uri != null) }
   }
 
   fun toggleVideoPanel() {

@@ -4,6 +4,7 @@ import com.subtitleedit.android.ui.theme.tr
 
 import com.subtitleedit.android.subtitle.SubtitleInput
 import android.content.Context
+import androidx.compose.foundation.verticalScroll
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -136,6 +137,7 @@ fun SubtitleEditorScreen(
 
   var showToolsMenu by remember { mutableStateOf(false) }
   var showSearchBar by remember { mutableStateOf(false) }
+  var timing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
   var showQuality by remember { mutableStateOf(false) }
   var showShiftDialog by remember { mutableStateOf(false) }
   var showFindReplaceDialog by remember { mutableStateOf(false) }
@@ -172,7 +174,7 @@ fun SubtitleEditorScreen(
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
       } catch (e: Exception) {
-        snackbarHostState.showSnackbar(e.message ?: tr("Unable to read subtitle","تعذّرت قراءة الترجمة"))
+        snackbarHostState.showSnackbar(e.message?.let { com.subtitleedit.android.ui.theme.localized(it) } ?: tr("Unable to read subtitle","تعذّرت قراءة الترجمة"))
       }
     }
   }
@@ -201,7 +203,7 @@ fun SubtitleEditorScreen(
           viewModel.markSaved(name, pendingExportFormat)
         }.onFailure { err ->
           val detail = err.message ?: err::class.simpleName ?: tr("I/O error","خطأ في القراءة أو الكتابة")
-          snackbarHostState.showSnackbar("Save failed: $detail")
+          snackbarHostState.showSnackbar(tr("Save failed: $detail","تعذّر الحفظ: $detail"))
         }
       }
     }
@@ -257,8 +259,9 @@ fun SubtitleEditorScreen(
       Action.Styles -> showAssStyleDialog = true
       Action.Preferences -> showSettingsDialog = true
       Action.Sample -> confirmIfDirty { viewModel.loadSampleDocument(); page = Page.Editor }
-      Action.Translate -> { if (!state.isTranslationMode) viewModel.toggleTranslationMode(); page = Page.Editor }
+      Action.Translate -> { timing = false; if (!state.isTranslationMode) viewModel.toggleTranslationMode(); page = Page.Editor }
       Action.Timing -> {
+        timing = true
         if (!state.showVideoPanel) viewModel.toggleVideoPanel()
         page = Page.Editor
         if (state.videoUri == null) pickVideoLauncher.launch(arrayOf("video/*"))
@@ -302,7 +305,7 @@ fun SubtitleEditorScreen(
             }
             Text(
               text = buildString {
-                append("${state.document.cues.size} cues • ${state.encoding.label}")
+                append(tr("${state.document.cues.size} cues • ${state.encoding.label}","${state.document.cues.size} سطرًا • ${state.encoding.label}"))
                 if (state.lastAutosaveName != null) append(tr(" • Autosaved"," • حُفظ تلقائيًا"))
               },
               style = MaterialTheme.typography.labelSmall,
@@ -465,7 +468,7 @@ fun SubtitleEditorScreen(
               Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(16.dp))
               Spacer(Modifier.width(6.dp))
               Text(
-                text = "Original: ${state.originalFileName ?: "current"}",
+                text = tr("Original: ", "الأصل: ") + (state.originalFileName ?: tr("current","الحالي")),
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -505,10 +508,16 @@ fun SubtitleEditorScreen(
         )
       }
 
+      val timingCue = state.selectedCue
+      val timingVideo = state.videoUri
+      val timingActive = timing && timingCue != null && timingVideo != null && state.showVideoPanel && !isImeVisible
+      val media: @Composable () -> Unit = {
       if (state.showVideoPanel && !isImeVisible) {
         VideoPreviewPanel(
           document = state.document,
           positionMs = state.playbackPositionMs,
+          timing = timing,
+          toggleTiming = { timing = !timing },
           videoUri = state.videoUri,
           selectedCue = state.selectedCue,
           showBuiltInSubtitles = state.showBuiltInVideoSubtitles,
@@ -528,6 +537,15 @@ fun SubtitleEditorScreen(
         )
       }
 
+      }
+      val workspace: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize()) {
+      if (timingActive && timingCue != null && timingVideo != null) {
+        TimingStrip(timingVideo, timingCue, state.playbackPositionMs, { seekRequestMs = it }) { start, end ->
+          viewModel.updateCueTiming(timingCue.id, start, end)
+          seekRequestMs = start
+        }
+      }
       if (state.isMultiSelectMode) {
         Surface(
           color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
@@ -541,7 +559,7 @@ fun SubtitleEditorScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Text(
-              text = "${state.checkedCueIds.size} line(s) selected",
+              text = tr("${state.checkedCueIds.size} line(s) selected","تم تحديد ${state.checkedCueIds.size} سطرًا"),
               style = MaterialTheme.typography.labelMedium,
             )
             Row {
@@ -595,7 +613,7 @@ fun SubtitleEditorScreen(
       }
 
       val selectedCue = state.selectedCue
-      if (selectedCue != null) {
+      if (selectedCue != null && !timingActive) {
         CueEditorBar(
           cue = selectedCue,
           availableStyles = state.document.styles,
@@ -612,6 +630,22 @@ fun SubtitleEditorScreen(
           onInsertAfter = { viewModel.insertCueAfter(selectedCue.id) },
           onDelete = { viewModel.deleteCue(selectedCue.id) },
         )
+      }
+
+        }
+      }
+      androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight && maxWidth >= 560.dp && state.videoUri != null && state.showVideoPanel && !isImeVisible) {
+          Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { media() }
+            Box(Modifier.weight(1f)) { workspace() }
+          }
+        } else {
+          Column(Modifier.fillMaxSize()) {
+            media()
+            Box(Modifier.weight(1f)) { workspace() }
+          }
+        }
       }
     }
   }
@@ -717,7 +751,7 @@ fun SubtitleEditorScreen(
       onDismissRequest = { pendingDiscardAction = null },
       title = { Text(tr("Unsaved Changes","تغييرات غير محفوظة")) },
       text = {
-        Text("You have unsaved changes in \"${state.document.fileName}\". Switch subtitle file and discard unsaved changes?")
+        Text(tr("Discard unsaved changes to ${state.document.fileName}?", "هل تريد تجاهل التغييرات غير المحفوظة في ${state.document.fileName}؟"))
       },
       confirmButton = {
         TextButton(
@@ -758,9 +792,9 @@ fun SubtitleEditorScreen(
           state.pendingMkvTracks.forEach { track ->
             val lang = track.language?.uppercase() ?: tr("UND","غير محدد")
             val label = buildString {
-              append("Track #${track.trackNumber} ($lang • ${track.format.extension.uppercase()})")
+              append(tr("Track #${track.trackNumber} ($lang • ${track.format.extension.uppercase()})","المسار #${track.trackNumber} ($lang • ${track.format.extension.uppercase()})"))
               if (!track.name.isNullOrBlank()) append(" — ${track.name}")
-              append(" [${track.document.cues.size} cues]")
+              append(tr(" [${track.document.cues.size} cues]"," [${track.document.cues.size} سطرًا]"))
             }
             OutlinedButton(
               onClick = { viewModel.selectMkvTrack(track) },
@@ -1061,8 +1095,8 @@ private fun CueEditorBar(
 
   Surface(
     modifier = Modifier.fillMaxWidth(),
-    tonalElevation = 4.dp,
-    shadowElevation = 6.dp,
+    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
   ) {
     Column(
       modifier = Modifier
@@ -1077,7 +1111,7 @@ private fun CueEditorBar(
       ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(
-            text = "Editing #${cue.index}",
+            text = tr("Editing #${cue.index}","تحرير #${cue.index}"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
           )
@@ -1125,7 +1159,7 @@ private fun CueEditorBar(
 
       if (originalText != null) {
         Text(
-          text = "Original: $originalText",
+          text = tr("Original: $originalText","الأصل: $originalText"),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 2,

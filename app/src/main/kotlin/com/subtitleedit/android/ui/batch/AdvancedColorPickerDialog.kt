@@ -260,7 +260,7 @@ fun AdvancedColorPickerDialog(
 
         // Opacity / Alpha slider
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-          Text("Alpha ($alpha)", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(72.dp))
+          Text(tr("Alpha ($alpha)","الشفافية ($alpha)"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(72.dp))
           Slider(
             value = alpha.toFloat(),
             onValueChange = { alpha = it.toInt().coerceIn(0, 255) },

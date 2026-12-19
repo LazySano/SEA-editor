@@ -124,7 +124,7 @@ fun StylesManagerDialog(
                   Column {
                     Text(style.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                      text = "${style.fontName} • ${style.fontSize.toInt()}pt • Align ${style.alignment}",
+                      text = tr("${style.fontName} • ${style.fontSize.toInt()}pt • Align ${style.alignment}","${style.fontName} • ${style.fontSize.toInt()} نقطة • محاذاة ${style.alignment}"),
                       style = MaterialTheme.typography.bodySmall,
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -146,7 +146,7 @@ fun StylesManagerDialog(
           OutlinedButton(onClick = {
             val nextNum = styles.size + 1
             editingOldName = null
-            editingConfig = AssStyleConfig(name = "Style $nextNum")
+            editingConfig = AssStyleConfig(name = tr("Style $nextNum","نمط $nextNum"))
           }) {
             Text(tr("New","جديد"))
           }
@@ -165,7 +165,7 @@ fun StylesManagerDialog(
             onClick = {
               if (selectedStyle != null) {
                 editingOldName = null
-                editingConfig = selectedStyle.copy(name = "${selectedStyle.name} Copy")
+                editingConfig = selectedStyle.copy(name = tr("${selectedStyle.name} Copy","نسخة ${selectedStyle.name}"))
               }
             },
             enabled = selectedStyle != null,
@@ -187,7 +187,7 @@ fun StylesManagerDialog(
               onApplyToSelectedCue(selectedStyle.name)
               onDismiss()
             }) {
-              Text("Apply to #$selectedCueIndex")
+              Text(tr("Apply to #$selectedCueIndex","تطبيق على #$selectedCueIndex"))
             }
           }
           if (selectedStyle != null) {

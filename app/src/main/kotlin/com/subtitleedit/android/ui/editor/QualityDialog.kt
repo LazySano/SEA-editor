@@ -24,11 +24,11 @@ internal fun QualityDialog(doc: SubtitleDocument, cps: Int, close: () -> Unit, s
       val rows = findings
       if (rows == null) LinearProgressIndicator()
       else Column {
-        Text("Flagged lines  ${rows.size} / ${doc.cues.size}")
+        Text(tr("Flagged lines  ${rows.size} / ${doc.cues.size}","أسطر تحتاج للمراجعة  ${rows.size} / ${doc.cues.size}"))
         LazyColumn(Modifier.heightIn(max = 400.dp)) {
           items(rows) { row ->
             ListItem(
-              headlineContent = { Text("#${row.cue.index}  ${row.issues.joinToString(" · ")}") },
+              headlineContent = { Text("#${row.cue.index}  ${row.issues.joinToString(" · ") { com.subtitleedit.android.ui.theme.localized(it) }}") },
               supportingContent = { Text(row.cue.text, maxLines = 2) },
               modifier = Modifier.clickable { select(row.cue) }
             )

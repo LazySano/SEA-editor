@@ -109,7 +109,7 @@ class BatchConvertViewModel : ViewModel() {
     _uiState.update {
       it.copy(
         files = it.files + newItems,
-        statusMessage = if (newItems.isNotEmpty()) "Added ${newItems.size} file(s)" else null,
+        statusMessage = if (newItems.isNotEmpty()) tr("Added ${newItems.size} file(s)","أُضيف ${newItems.size} ملف") else null,
       )
     }
   }
@@ -134,7 +134,7 @@ class BatchConvertViewModel : ViewModel() {
           } else {
             it.outputFolderName
           },
-          statusMessage = "Found ${unique.size} subtitle file(s)",
+          statusMessage = tr("Found ${unique.size} subtitle file(s)","عُثر على ${unique.size} ملف ترجمة"),
         )
       }
     }
@@ -359,7 +359,7 @@ class BatchConvertViewModel : ViewModel() {
               item.parentTreeUri ?: snapshot.outputFolderUri
             } else {
               snapshot.outputFolderUri
-            } ?: error("No writable folder for ${item.fileName}; pick an output folder")
+            } ?: error(tr("No writable folder for ${item.fileName}; pick an output folder","تعذرت كتابة ${item.fileName}. اختر مجلد الإخراج"))
 
             val destDir = DocumentFile.fromTreeUri(context, destDirUri)
               ?: error(tr("Cannot access destination folder","تعذّر الوصول إلى مجلد الوجهة"))
@@ -367,17 +367,17 @@ class BatchConvertViewModel : ViewModel() {
             val existing = destDir.findFile(outName)
             val targetDoc = if (existing != null) {
               if (!snapshot.overwriteFiles) {
-                error("File exists: $outName")
+                error(tr("File exists: $outName","الملف موجود: $outName"))
               }
               existing
             } else {
               destDir.createFile(snapshot.targetFormat.mimeType, outName)
-                ?: error("Could not create $outName")
+                ?: error(tr("Could not create $outName","تعذر إنشاء $outName"))
             }
 
             context.contentResolver.openOutputStream(targetDoc.uri)?.use { out ->
               out.write(bytes)
-            } ?: error("Could not write $outName")
+            } ?: error(tr("Could not write $outName","تعذرت كتابة $outName"))
           }
         }
 
@@ -392,7 +392,7 @@ class BatchConvertViewModel : ViewModel() {
       _uiState.update {
         it.copy(
           isConverting = false,
-          statusMessage = "Converted $successCount of ${targets.size} file(s)",
+          statusMessage = tr("Converted $successCount of ${targets.size} file(s)","تم تحويل $successCount من ${targets.size} ملف"),
         )
       }
     }
