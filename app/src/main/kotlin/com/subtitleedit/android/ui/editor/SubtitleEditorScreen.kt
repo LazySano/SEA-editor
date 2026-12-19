@@ -676,9 +676,11 @@ fun SubtitleEditorScreen(
         }
       }
       androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight && maxWidth >= 560.dp && state.videoUri != null && state.showVideoPanel && !isImeVisible) {
+        if (maxWidth > maxHeight && maxWidth >= 560.dp && state.videoUri != null && state.showVideoPanel) {
           Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { media() }
+            if (!isImeVisible) {
+              Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { media() }
+            }
             Box(Modifier.weight(1f)) { workspace() }
           }
         } else {
