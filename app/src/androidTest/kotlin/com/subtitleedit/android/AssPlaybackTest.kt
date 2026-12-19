@@ -1,12 +1,52 @@
 package com.subtitleedit.android
 
 import com.subtitleedit.android.subtitle.SubtitleParser
+import com.subtitleedit.android.ui.editor.previewImages
 import io.github.peerless2012.ass.Ass
 import io.github.peerless2012.ass.AssTexType
 import org.junit.Assert.*
 import org.junit.Test
 
 class AssPlaybackTest {
+  @Test fun previewContinuesAcrossEmptyIntervalsAndSeeks() {
+    val doc = SubtitleParser.parse("""
+      1
+      00:00:47,090 --> 00:00:48,130
+      First
+
+      2
+      00:00:49,380 --> 00:00:51,390
+      Second
+    """.trimIndent(), "gap.srt")
+    val lib = Ass()
+    try {
+      val track = lib.createTrack()
+      try {
+        track.readBuffer(doc.previewScript().toByteArray())
+        val renderer = lib.createRender()
+        try {
+          renderer.setTrack(track)
+          renderer.setStorageSize(1280, 720)
+          renderer.setFrameSize(640, 360)
+          var images = renderer.previewImages(0L, null)
+          assertNull(images)
+          fun checkPosition(ms: Long, visible: Boolean) {
+            images = renderer.previewImages(ms, images)
+            assertEquals("visibility at $ms ms", visible, images?.any { it.bitmap != null } == true)
+          }
+          checkPosition(47500, true)
+          checkPosition(47540, true)
+          checkPosition(48500, false)
+          checkPosition(49000, false)
+          checkPosition(49500, true)
+          checkPosition(48500, false)
+          checkPosition(47500, true)
+          checkPosition(52000, false)
+        } finally { renderer.release() }
+      } finally { track.release() }
+    } finally { lib.release() }
+  }
+
   @Test fun textFormatsRenderThroughLibassWithoutChangingExport() {
     for (ext in listOf("srt", "vtt")) {
       val input = if (ext == "srt") "1\n00:00:00,000 --> 00:00:03,000\n"

@@ -15,18 +15,23 @@ import io.github.peerless2012.ass.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 
+// libass returns no frame for an empty interval. An unchanged frame instead
+// refers to the last set of bitmaps and must keep them on screen.
+internal fun AssRender.previewImages(ms: Long, previous: Array<AssTex>?): Array<AssTex>? {
+  val frame = renderFrame(ms, AssTexType.BITMAP_RGBA) ?: return null
+  return if (frame.changed == 0) previous else frame.images
+}
+
 @Composable
 internal fun NativePreview(document: SubtitleDocument, position: Long, width: Int, height: Int,
                           storageWidth: Int, storageHeight: Int, modifier: Modifier) {
   val context = LocalContext.current.applicationContext
   val now by rememberUpdatedState(position)
   var images by remember { mutableStateOf<Array<AssTex>?>(null) }
-  var ready by remember { mutableStateOf(false) }
   var failed by remember { mutableStateOf(false) }
   var retry by remember { mutableIntStateOf(0) }
   LaunchedEffect(document, width, height, storageWidth, storageHeight, retry) {
     failed = false
-    ready = false
     images = null
     if (width <= 0 || height <= 0) return@LaunchedEffect
     try {
@@ -51,11 +56,9 @@ internal fun NativePreview(document: SubtitleDocument, position: Long, width: In
               renderer.setStorageSize(storageWidth, storageHeight)
               renderer.setFrameSize(width, height)
               snapshotFlow { now }.distinctUntilChanged().collect { ms ->
-                val frame = renderer.renderFrame(ms, AssTexType.BITMAP_RGBA)
+                val next = renderer.previewImages(ms, images)
                 ensureActive()
-                checkNotNull(frame)
-                if (frame.changed != 0 || !ready) images = frame.images
-                ready = true
+                images = next
               }
             } finally { renderer.release() }
           } finally { track.release() }
@@ -66,14 +69,14 @@ internal fun NativePreview(document: SubtitleDocument, position: Long, width: In
     } catch (e: LinkageError) {
       android.util.Log.w("SEA", "libass unavailable", e)
       failed = true
-      ready = false
+      images = null
     } catch (e: Exception) {
       android.util.Log.w("SEA", "ASS preview failed", e)
       failed = true
-      ready = false
+      images = null
     }
   }
-  if (ready) Canvas(modifier) {
+  if (images != null) Canvas(modifier) {
     drawIntoCanvas { canvas ->
       images?.forEach { part ->
         part.bitmap?.let { canvas.nativeCanvas.drawBitmap(it, part.x.toFloat(), part.y.toFloat(), null) }
