@@ -327,8 +327,7 @@ class BatchConvertViewModel : ViewModel() {
               tracks.firstOrNull()?.document ?: error("No text subtitle track in MKV")
             } else {
               val content = context.contentResolver.openInputStream(item.uri)
-                ?.bufferedReader()
-                ?.use { it.readText() }
+                ?.use { com.subtitleedit.android.subtitle.SubtitleInput.read(it, item.fileName) }
                 ?: error("Unable to read file")
               SubtitleParser.parse(content, item.fileName)
             }

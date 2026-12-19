@@ -497,8 +497,7 @@ object MkvMuxer {
     isAss: Boolean,
   ): ByteArray {
     val textPayload = if (isAss) {
-      val body = cue.text.replace("\n", "\\N")
-      "${cue.index},0,Default,,0,0,0,,$body"
+      AssBlock.encode(cue)
     } else {
       cue.text
     }

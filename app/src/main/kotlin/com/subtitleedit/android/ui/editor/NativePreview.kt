@@ -30,6 +30,10 @@ internal fun NativePreview(document: SubtitleDocument, position: Long, width: In
             ensureActive()
             library.addFont(it.name, it.readBytes())
           }
+          document.embeddedFonts.forEach { (name, bytes) ->
+            ensureActive()
+            library.addFont(name, bytes)
+          }
           val track = library.createTrack()
           try {
             track.readBuffer(SubtitleSerializer.serialize(document, SubtitleFormat.ASS).toByteArray())

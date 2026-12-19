@@ -11,8 +11,8 @@ android {
     applicationId = "com.subtitleedit.android"
     minSdk = 26
     targetSdk = 36
-    versionCode = 16
-    versionName = "0.16.0-alpha.1"
+    versionCode = 17
+    versionName = "0.16.0-alpha.2"
   }
 
   buildTypes {

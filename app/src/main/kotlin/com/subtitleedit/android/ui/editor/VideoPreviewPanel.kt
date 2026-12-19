@@ -68,6 +68,9 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.subtitleedit.android.subtitle.MkvSubtitleExtractor
+import com.subtitleedit.android.subtitle.MkvSubtitleTrack
+import com.subtitleedit.android.subtitle.SubtitleFormat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -143,6 +146,31 @@ fun VideoPreviewPanel(
   var rangeStart by remember { mutableStateOf(0L) }
   var videoSize by remember(videoUri) { mutableStateOf(player.videoSize) }
   var nativeEnabled by remember { mutableStateOf(true) }
+  var tracks by remember(videoUri) { mutableStateOf<List<MkvSubtitleTrack>?>(null) }
+  var trackIndex by remember(videoUri) { mutableStateOf(0) }
+  var menuOpen by remember(videoUri) { mutableStateOf(false) }
+  val useEmbedded = showBuiltInSubtitles && nativeEnabled
+  LaunchedEffect(videoUri, useEmbedded) {
+    if (!useEmbedded || tracks != null) return@LaunchedEffect
+    tracks = try {
+      kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        context.contentResolver.openInputStream(videoUri)?.buffered()?.use { input ->
+          input.mark(4)
+          val mkv = input.read() == 0x1A && input.read() == 0x45 && input.read() == 0xDF && input.read() == 0xA3
+          input.reset()
+          if (mkv) MkvSubtitleExtractor.extractTracks(input, "preview.mkv")
+            .filter { it.format == SubtitleFormat.ASS && it.document.cues.isNotEmpty() }
+          else emptyList()
+        }.orEmpty()
+      }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      android.util.Log.w("SEA", "Embedded ASS unavailable", e)
+      emptyList()
+    }
+  }
+  val embedded = if (useEmbedded) tracks?.getOrNull(trackIndex) else null
   var playRangeEndMs by remember { mutableStateOf<Long?>(null) }
   var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
   var showSpeedMenu by remember { mutableStateOf(false) }
@@ -191,11 +219,25 @@ fun VideoPreviewPanel(
     tonalElevation = 2.dp,
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-      Row {
+      Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = { repeatLine = !repeatLine }) { Text(if (repeatLine) "Loop ✓" else "Loop") }
-        if (document.format == com.subtitleedit.android.subtitle.SubtitleFormat.ASS) {
+        if (document.format == SubtitleFormat.ASS || showBuiltInSubtitles) {
           TextButton(onClick = { nativeEnabled = !nativeEnabled }) {
             Text(if (nativeEnabled) "Prefer libass" else "Basic preview")
+          }
+        }
+        if (useEmbedded && tracks == null) Text("Reading ASS…")
+        if (useEmbedded && !tracks.isNullOrEmpty()) Box {
+          TextButton(onClick = { menuOpen = true }) {
+            Text(embedded?.let { "ASS #${it.trackNumber} ${it.language.orEmpty()}" } ?: "Player subtitles")
+          }
+          DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            tracks.orEmpty().forEachIndexed { i, track ->
+              DropdownMenuItem(text = { Text("#${track.trackNumber} ${track.language.orEmpty()} ${track.name.orEmpty()}") },
+                onClick = { trackIndex = i; menuOpen = false })
+            }
+            DropdownMenuItem(text = { Text("Player subtitles") },
+              onClick = { trackIndex = -1; menuOpen = false })
           }
         }
       }
@@ -214,7 +256,7 @@ fun VideoPreviewPanel(
             PlayerView(ctx).apply {
               this.player = player
               useController = false
-              subtitleView?.visibility = if (showBuiltInSubtitles) View.VISIBLE else View.GONE
+              subtitleView?.visibility = if (showBuiltInSubtitles && embedded == null) View.VISIBLE else View.GONE
               layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -222,7 +264,7 @@ fun VideoPreviewPanel(
             }
           },
           update = { playerView ->
-            playerView.subtitleView?.visibility = if (showBuiltInSubtitles) View.VISIBLE else View.GONE
+            playerView.subtitleView?.visibility = if (showBuiltInSubtitles && embedded == null) View.VISIBLE else View.GONE
           },
           modifier = Modifier.fillMaxSize(),
         )
@@ -230,12 +272,26 @@ fun VideoPreviewPanel(
         val ratio = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height.coerceAtLeast(1)
         val w = minOf(boxWidthPx, boxHeightPx * ratio)
         val h = if (ratio > 0) w / ratio else 0f
+        val target = embedded?.document ?: document
         val native = if (nativeEnabled && w >= 1 && h >= 1 &&
-          document.format == com.subtitleedit.android.subtitle.SubtitleFormat.ASS) {
-          NativePreview(document, positionMs, w.toInt(), h.toInt(), videoSize.width, videoSize.height,
-            Modifier.align(Alignment.Center).size(with(density) { w.toDp() }, with(density) { h.toDp() }))
+          target.format == SubtitleFormat.ASS && target.cues.isNotEmpty()) {
+          androidx.compose.runtime.key(embedded?.trackNumber, videoUri) {
+            NativePreview(target, positionMs, w.toInt(), h.toInt(), videoSize.width,
+              videoSize.height, Modifier.align(Alignment.Center).size(with(density) { w.toDp() }, with(density) { h.toDp() }))
+          }
         } else false
-        if (!native) activeCues.filter { it.text.isNotBlank() }.forEach { cue ->
+        if (native || embedded != null || (target.format == SubtitleFormat.ASS && target.cues.isNotEmpty())) {
+          Text(if (native) "libass" else "Basic", color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.align(Alignment.TopStart).background(Color.Black.copy(alpha = 0.55f)).padding(4.dp))
+        }
+        if (!native && embedded != null) {
+          embedded.document.cues.filter { positionMs >= it.startTimeMs && positionMs < it.endTimeMs }.forEach {
+            Text(AssTagParser.parse(it.text).displayText, color = Color.White,
+              modifier = Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(alpha = 0.65f)))
+          }
+        }
+        if (!native && embedded == null) activeCues.filter { it.text.isNotBlank() }.forEach { cue ->
           val parsed = remember(cue.id, cue.text) { AssTagParser.parse(cue.text) }
           if (parsed.displayText.isBlank()) return@forEach
 

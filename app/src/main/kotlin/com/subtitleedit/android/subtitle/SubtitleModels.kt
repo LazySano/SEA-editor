@@ -48,6 +48,7 @@ data class SubtitleDocument(
   val cues: List<SubtitleCue> = emptyList(),
   val isDirty: Boolean = false,
   val assHeader: String? = null,
+  val embeddedFonts: Map<String, ByteArray> = emptyMap(),
   val styles: List<AssStyleConfig> = listOf(AssStyleConfig()),
 ) {
   fun styleFor(styleName: String): AssStyleConfig =

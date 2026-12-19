@@ -1,5 +1,6 @@
 package com.subtitleedit.android.ui.editor
 
+import com.subtitleedit.android.subtitle.SubtitleInput
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -146,30 +147,31 @@ fun SubtitleEditorScreen(
   var pendingExportFormat by remember { mutableStateOf(SubtitleFormat.SRT) }
   var seekRequestMs by remember { mutableStateOf<Long?>(null) }
 
-  val openSubtitleLauncher = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.OpenDocument(),
-  ) { uri ->
-    if (uri != null) {
-      val name = queryFileName(context, uri) ?: "subtitles.srt"
-      val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-      if (content != null) {
-        viewModel.loadDocument(content, name)
+  fun openText(uri: Uri?, original: Boolean) {
+    if (uri == null) return
+    uiScope.launch {
+      try {
+        val (name, text) = withContext(Dispatchers.IO) {
+          val file = queryFileName(context, uri) ?: error("Missing subtitle filename")
+          val content = context.contentResolver.openInputStream(uri)?.use { SubtitleInput.read(it, file) }
+            ?: error("Unable to open subtitle")
+          file to content
+        }
+        if (original) viewModel.loadOriginalForTranslation(text, name) else viewModel.loadDocument(text, name)
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        snackbarHostState.showSnackbar(e.message ?: "Unable to read subtitle")
       }
     }
   }
 
-  val openOriginalLauncher = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.OpenDocument(),
-  ) { uri ->
-    if (uri != null) {
-      val name = queryFileName(context, uri) ?: "original.srt"
-      val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-      if (content != null) {
-        viewModel.loadOriginalForTranslation(content, name)
-      }
-    }
+  val openSubtitleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+    openText(it, false)
   }
-
+  val openOriginalLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+    openText(it, true)
+  }
   val saveSubtitleLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
   ) { uri ->
@@ -378,7 +380,7 @@ fun SubtitleEditorScreen(
         isTranslationMode = state.isTranslationMode,
         isRtlMode = state.isRtlMode,
         onNew = { confirmIfDirty { viewModel.newEmptyDocument() } },
-        onOpen = { confirmIfDirty { openSubtitleLauncher.launch(arrayOf("*/*")) } },
+        onOpen = { confirmIfDirty { openSubtitleLauncher.launch(SubtitleInput.types) } },
         onSave = {
           pendingExportFormat = state.document.format
           saveSubtitleLauncher.launch(state.document.fileName)
@@ -422,7 +424,7 @@ fun SubtitleEditorScreen(
               )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-              TextButton(onClick = { openOriginalLauncher.launch(arrayOf("*/*")) }) {
+              TextButton(onClick = { openOriginalLauncher.launch(SubtitleInput.types) }) {
                 Text("Load Original", style = MaterialTheme.typography.labelSmall)
               }
               TextButton(onClick = { viewModel.jumpToNextUntranslated() }) {
