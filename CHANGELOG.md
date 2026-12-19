@@ -1,6 +1,61 @@
-# Changelog
+# SEA Editor changelog
 
-All notable changes to **Subtitle Editor for Android** (Alpha) are documented in this file.
+[English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
+
+## [v0.17.0-alpha.3](docs/releases/v0.17.0-alpha.3.md)
+
+### العربية
+
+- أصلحنا خطأً قد يتسبب في إغلاق التطبيق عند فحص جودة الترجمة أو استخدام أدوات النص أو فتح ملاحظات المراجعة على أندرويد.
+- أضفنا اختبارًا على أندرويد للتأكد من تجاهل وسوم ASS عند حساب طول السطر وعدد الكلمات، والحفاظ على وسوم الخط والكاريوكي أثناء تصحيح علامات الترقيم العربية.
+
+### English
+
+- Fixed an Android regex error that could crash Quality Check, Text Tools or Review Notes.
+- Added an Android regression test to check that line length and word counts exclude ASS tags and that Arabic punctuation cleanup preserves font and karaoke tags.
+
+## [v0.17.0-alpha.2](docs/releases/v0.17.0-alpha.2.md)
+
+### العربية
+
+- من الإعدادات، اختر مصدر التحديثات وتصفّح آخر عشرة إصدارات وملاحظاتها. يبقى SEA Editor الخيار الافتراضي.
+- عند اختيار التطبيق الأصلي يظهر تنبيه لاختلاف الميزات واحتمال تعثّر التحديث، وزر يفتح مستودعه للتثبيت من المصدر.
+- التنزيل المباشر من المحرّر متاح لإصدارات SEA Editor الأحدث فقط.
+
+### English
+
+- Choose a source in Settings to browse up to ten recent releases and their notes. SEA Editor remains the default.
+- Selecting the original app shows a compatibility warning and a shortcut to its repository for installation.
+- In-app downloads are limited to newer SEA Editor releases.
+
+## [v0.17.0-alpha.1](docs/releases/v0.17.0-alpha.1.md)
+
+- Introduced the SEA Editor icon and Material 3 Expressive interface, Arabic and English, and a dedicated settings page with offline release notes and update checks.
+- Added recent and pinned projects, a waveform with draggable timing handles, keyframe markers and touch positioning for static ASS lines.
+- Added Arabic cleanup, replacement previews, a glossary, local review notes, file statistics and timing-based source matching.
+
+## [v0.16.0-alpha.4](docs/releases/v0.16.0-alpha.4.md)
+
+- Fixed false libass errors during gaps and when seeking between cues.
+
+## [v0.16.0-alpha.3](docs/releases/v0.16.0-alpha.3.md)
+
+- Switched all subtitle previews to libass and prevented duplicate player subtitles.
+
+## [v0.16.0-alpha.2](docs/releases/v0.16.0-alpha.2.md)
+
+- Improved MKV karaoke playback, attached font support and short animation timing. Prevented opening video as subtitle text.
+
+## [v0.16.0-alpha.1](docs/releases/v0.16.0-alpha.1.md)
+
+- Added libass preview, line looping, quality checks and ASS dialogue metadata preservation.
+
+---
+
+## Original project history
+
+## v0.17.2
+- Merged **LazySano/SEA-editor** (`v0.17.0-alpha.3`) updates: Arabic text tools & `reviewWordCount` tests, ICU brace-escaping, and docs/UI refinements.
 
 ## v0.17.1
 - Fixed Android ICU `PatternSyntaxException` crash in **Quality Check**, **TextTools**, and **Review Notes** (escaped `}` in regexes).

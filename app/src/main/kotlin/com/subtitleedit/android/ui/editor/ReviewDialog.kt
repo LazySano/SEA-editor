@@ -56,9 +56,7 @@ internal fun ReviewDialog(state: EditorUiState, close: () -> Unit, select: (Long
   val completed = remember(doc,revision) { cues.count { store.getInt(key(it),0) == 3 } }
   val total = cues.size
   val stats = remember(doc) {
-    val tags = Regex("""\{[^}]*\}""")
-    val spaces = Regex("""\s+""")
-    cues.sumOf { line -> line.text.replace(tags,"").split(spaces).count { it.isNotBlank() } } to cues.count { it.text.isBlank() }
+    reviewWordCount(cues) to cues.count { it.text.isBlank() }
   }
   AlertDialog(onDismissRequest = close,
     title = { Text(tr("Project review","مراجعة المشروع")) },
@@ -101,4 +99,10 @@ internal fun ReviewDialog(state: EditorUiState, close: () -> Unit, select: (Long
         }
       }
     }, confirmButton = { TextButton(onClick = close) { Text(tr("Done","تم")) } })
+}
+
+internal fun reviewWordCount(cues: List<SubtitleCue>): Int {
+  val tags = Regex("""\{[^}]*\}""")
+  val spaces = Regex("""\s+""")
+  return cues.sumOf { line -> line.text.replace(tags,"").split(spaces).count { it.isNotBlank() } }
 }
