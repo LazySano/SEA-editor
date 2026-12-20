@@ -35,6 +35,7 @@ internal object SeaSpeech {
   private external fun decode(handle: Long, pcm: FloatArray, count: Int, language: String): ByteArray?
 
   suspend fun transcribe(context: Context, uri: Uri, track: SpeechTrack, language: String,
+                         fromMs: Long = 0, spanMs: Long = Long.MAX_VALUE / 1000,
                          progress: (Long) -> Unit): List<SubtitleCue> = gate.withLock {
     System.loadLibrary("seaspeech")
     val model = File(context.noBackupFilesDir, "tiny-81871056.bin")
@@ -70,7 +71,7 @@ internal object SeaSpeech {
             }
           }
         }
-        progress(base + size / 16)
+        progress(base + size / 16 - fromMs)
         size = 0
         voiced = 0
         quiet = 0
@@ -85,7 +86,7 @@ internal object SeaSpeech {
       var previous = -1L
       var sum = 0f
       var count = 0
-      decodeAudio(context, uri, 0L, Long.MAX_VALUE / 1000, track.index) { us, mono, _ ->
+      decodeAudio(context, uri, fromMs, spanMs, track.index) { us, mono, _ ->
         val index = us * 16 / 1000
         if (index >= previous) {
           if (index != previous) {
@@ -97,7 +98,7 @@ internal object SeaSpeech {
             previous = index
             count = 0
             sum = 0f
-            if (index % 16000 == 0L) progress(index / 16)
+            if (index % 16000 == 0L) progress(index / 16 - fromMs)
           }
           sum += mono
           count++

@@ -17,6 +17,16 @@ class SpeechTest {
     instrumentation.context.assets.open("speech.mp4").use { src -> file.outputStream().use { src.copyTo(it) } }
     val uri = Uri.fromFile(file)
     val track = speechTracks(context, uri).single()
+    var first = Long.MAX_VALUE
+    var last = 0L
+    runBlocking {
+      decodeAudio(context, uri, 6000L, 30000L, track.index) { us, _, _ ->
+        first = minOf(first, us)
+        last = maxOf(last, us)
+      }
+    }
+    assertTrue("Preview starts at $first", first in 6000000L..6050000L)
+    assertTrue("Preview ends at $last", last in 13500000L..14500000L)
     val lines = runBlocking { SeaSpeech.transcribe(context, uri, track, "en") {} }
     val text = lines.joinToString(" ") { it.text }.lowercase()
     val report = lines.joinToString { "${it.startTimeMs}-${it.endTimeMs}: ${it.text}" }

@@ -932,7 +932,7 @@ fun SubtitleEditorScreen(
   }
 
   if (showSpeech) state.videoUri?.let { video ->
-    SpeechDialog(video, { showSpeech = false }) { lines ->
+    SpeechDialog(video, state.playbackPositionMs, { showSpeech = false }) { lines ->
       showSpeech = false
       confirmIfDirty { projectUri = null; viewModel.openTranscript(lines) }
     }

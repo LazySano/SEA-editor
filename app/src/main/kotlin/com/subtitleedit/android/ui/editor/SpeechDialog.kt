@@ -14,7 +14,7 @@ import com.subtitleedit.android.ui.theme.tr
 import kotlinx.coroutines.*
 
 @Composable
-internal fun SpeechDialog(video: Uri, dismiss: () -> Unit, apply: (List<SubtitleCue>) -> Unit) {
+internal fun SpeechDialog(video: Uri, positionMs: Long, dismiss: () -> Unit, apply: (List<SubtitleCue>) -> Unit) {
   val context = LocalContext.current.applicationContext
   var tracks by remember(video) { mutableStateOf<List<SpeechTrack>?>(null) }
   var track by remember(video) { mutableIntStateOf(0) }
@@ -24,6 +24,8 @@ internal fun SpeechDialog(video: Uri, dismiss: () -> Unit, apply: (List<Subtitle
   var error by remember { mutableStateOf("") }
   var lines by remember { mutableStateOf(emptyList<SubtitleCue>()) }
   val scope = rememberCoroutineScope()
+  val start = remember(video) { positionMs.coerceAtLeast(0) }
+  var preview by remember { mutableStateOf(false) }
   val running = job != null
   val selected = tracks?.getOrNull(track)
   val languages = linkedMapOf("auto" to tr("Detect language","اكتشاف اللغة"), "ar" to "العربية",
@@ -43,7 +45,9 @@ internal fun SpeechDialog(video: Uri, dismiss: () -> Unit, apply: (List<Subtitle
           tracks == null -> LinearProgressIndicator()
           selected == null -> Text(tr("No readable audio track.","لم يُعثر على مسار صوتي قابل للقراءة."))
           running -> {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            val duration = if (preview) 30000L else selected.durationMs
+            if (duration > 0) LinearProgressIndicator(progress = { (elapsed.toFloat() / duration).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+            else LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(tr("Processing audio · ${elapsed / 1000} s","جارٍ تحليل الصوت · ${elapsed / 1000} ث"))
             Text(tr("Keep this dialog open. Cancellation waits for the current segment.",
               "أبقِ النافذة مفتوحة. قد يستغرق الإلغاء حتى نهاية المقطع الحالي."))
@@ -58,6 +62,9 @@ internal fun SpeechDialog(video: Uri, dismiss: () -> Unit, apply: (List<Subtitle
             }, track) { track = it }
             SpeechChoice(tr("Speech language","لغة الكلام"), languages.values.toList(),
               languages.keys.indexOf(language)) { language = languages.keys.elementAt(it) }
+            SpeechChoice(tr("Range","النطاق"), listOf(tr("Full video","الفيديو كاملًا"),
+              tr("30 seconds from ${start / 1000} s","30 ثانية من الثانية ${start / 1000}")),
+              if (preview) 1 else 0) { preview = it == 1 }
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
           }
         }
@@ -72,7 +79,8 @@ internal fun SpeechDialog(video: Uri, dismiss: () -> Unit, apply: (List<Subtitle
           job = scope.launch {
             try {
               lines = withContext(Dispatchers.IO) {
-                SeaSpeech.transcribe(context, video, selected, language) { elapsed = it }
+                SeaSpeech.transcribe(context, video, selected, language,
+                  if (preview) start else 0L, if (preview) 30000L else Long.MAX_VALUE / 1000) { elapsed = it }
               }
               if (lines.isEmpty()) error = tr("No speech detected. Try another track or language.",
                 "لم يُكتشف كلام. جرّب مسارًا أو لغة أخرى.")

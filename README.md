@@ -3,12 +3,12 @@
 <p align="center">Edit, translate and time subtitles on Android. Preview styled dialogue and karaoke with libass.</p>
 <p align="center"><strong>Android 8.0+</strong> · ASS / SRT / VTT · Arabic &amp; English · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.18.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.18.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.19.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.19.0-alpha.1</strong></a> &nbsp; · &nbsp;
   <a href="README.ar.md"><strong>الدليل بالعربية</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/LazySano/SEA-editor/releases">All releases</a>
 </p>
 
-> **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.18.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.18.0-alpha.1/SHA256SUMS)
+> **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.19.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.19.0-alpha.1/SHA256SUMS)
 
 ## Inside SEA Editor
 
@@ -26,6 +26,8 @@ The new **Material 3 Expressive** interface puts projects, editing, tools, the f
 4. **Review and save**. Check timing and reading speed under **Tools → Quality review**, then export a copy in ASS, SRT or VTT.
 
 ## Features
+
+**Offline speech transcription** · Open a video → editor menu → Transcribe video audio. Select a track, language and 30-second preview or full video. [Usage and limitations](docs/releases/v0.19.0-alpha.1.md)
 
 **New in 0.18** · ASS font attachments and script properties, resolution resampling, timing adjustments, tag visibility, video scrubbing and recent videos. [Release details](docs/releases/v0.18.0-alpha.1.md)
 
@@ -53,3 +55,7 @@ SEA Editor uses **Kotlin**, **Jetpack Compose**, **Media3** for video and audio,
 ## Credits
 
 **[LazySano](https://github.com/LazySano)** develops SEA Editor, a fork of **[Subtitle Editor for Android](https://github.com/narutojawad/subtitle-editor-for-android)** by **[Jawad](https://github.com/narutojawad)**. The original project credits **Antigravity** (Google DeepMind) for co-development and implementation. Inspired by Subtitle Edit and Aegisub.
+
+### Building with speech recognition
+
+Run `bash scripts/prepare-speech.sh` before Gradle on Linux (or pass `test` with FFmpeg installed for the emulator fixture). This fetches pinned [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/a8d002cfd879315632a579e73f0148d06959de36) and the checksum-verified [multilingual Tiny model](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny-q5_1.bin). Both MIT notices are bundled in the APK.

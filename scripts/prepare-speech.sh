@@ -10,7 +10,7 @@ if [[ ! -f speech-deps/$rev/LICENSE ]]; then
 fi
 model=app/src/main/assets/whisper-tiny.bin
 digest=818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7
-if ! echo "$digest  $model" | sha256sum -c - 2>/dev/null; then
+if [[ ! -f $model ]] || ! echo "$digest  $model" | sha256sum -c - 2>/dev/null; then
   curl -fLsS --retry 4 "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin?download=true" -o speech-deps/model
   echo "$digest  speech-deps/model" | sha256sum -c -
   mv speech-deps/model "$model"
