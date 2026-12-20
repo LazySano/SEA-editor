@@ -34,7 +34,7 @@ internal fun slideInterval(start: Long, end: Long, delta: Long, mode: Int, limit
 
 @Composable
 internal fun TimingStrip(uri: Uri, cue: SubtitleCue, position: Long, seek: (Long) -> Unit,
-                         apply: (Long, Long) -> Unit) {
+                         panelHeight: Int? = null, apply: (Long, Long) -> Unit) {
   val ctx = LocalContext.current.applicationContext
   val colors = MaterialTheme.colorScheme
   var zoom by remember { mutableIntStateOf(1) }
@@ -83,7 +83,7 @@ internal fun TimingStrip(uri: Uri, cue: SubtitleCue, position: Long, seek: (Long
         FilterChip(selected = snap, enabled = samples != null, onClick = { snap = !snap },
           label = { Text(tr("Snap","محاذاة")) })
       }
-      Canvas(Modifier.fillMaxWidth().height(68.dp)
+      Canvas(Modifier.fillMaxWidth().height(if (panelHeight == null) 68.dp else (panelHeight - 90).coerceAtLeast(48).dp)
         .pointerInput(left, span) {
           detectTapGestures { point -> seek(left + (point.x / size.width * span).roundToLong()) }
         }

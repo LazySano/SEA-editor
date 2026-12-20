@@ -79,6 +79,7 @@ fun VideoPreviewPanel(
   document: com.subtitleedit.android.subtitle.SubtitleDocument,
   positionMs: Long,
   timing: Boolean,
+  fitPanel: Boolean = false,
   toggleTiming: () -> Unit,
   setPosition: (Long, String) -> Unit,
   videoUri: Uri?,
@@ -224,7 +225,7 @@ fun VideoPreviewPanel(
       Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = { repeatLine = !repeatLine }) { Text(if (repeatLine) tr("Loop ✓","تكرار ✓") else tr("Loop","تكرار")) }
         if (selectedCue != null) TextButton(onClick = toggleTiming) {
-          Text(if (timing) tr("Edit text","تحرير النص") else tr("Waveform","الموجة الصوتية"))
+          Text(if (timing && fitPanel) tr("Hide waveform","إخفاء الموجة") else if (timing) tr("Edit text","تحرير النص") else tr("Waveform","الموجة الصوتية"))
         }
         if (canPosition && selectedCue != null) TextButton(onClick = {
           placing = !placing
@@ -258,7 +259,7 @@ fun VideoPreviewPanel(
       BoxWithConstraints(
         modifier = Modifier
           .fillMaxWidth()
-          .aspectRatio(16f / 9f)
+          .then(if (fitPanel) Modifier.weight(1f) else Modifier.aspectRatio(16f / 9f))
           .background(Color.Black),
       ) {
         val density = LocalDensity.current

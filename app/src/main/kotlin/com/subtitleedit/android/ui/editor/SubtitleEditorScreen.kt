@@ -45,6 +45,7 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Build
@@ -144,9 +145,21 @@ fun SubtitleEditorScreen(
   val uiScope = androidx.compose.runtime.rememberCoroutineScope()
   val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
+  val wideLayout = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 660
+  val layoutKey = if (wideLayout) "expanded" else "compact"
+  val layouts = remember(context) { context.getSharedPreferences("workspace_layout_v1", 0) }
+  var plan by remember(layoutKey) { mutableStateOf(PanelPlan.restore(layouts.getString(layoutKey,null), wideLayout)) }
+  var designing by remember { mutableStateOf(false) }
   var showToolsMenu by remember { mutableStateOf(false) }
   var showSearchBar by remember { mutableStateOf(false) }
   var timing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+  androidx.compose.runtime.LaunchedEffect(layoutKey) { timing = plan?.wave ?: false }
+  if (designing) LayoutDesigner(plan, wideLayout, { designing = false }) { updated ->
+    plan = updated
+    timing = updated?.wave ?: false
+    layouts.edit().putString(layoutKey, updated?.encode()).apply()
+    designing = false
+  }
   var showQuality by remember { mutableStateOf(false) }
   var showShiftDialog by remember { mutableStateOf(false) }
   var showCleanup by remember { mutableStateOf(false) }
@@ -395,6 +408,11 @@ fun SubtitleEditorScreen(
             onDismissRequest = { showToolsMenu = false },
           ) {
             DropdownMenuItem(
+              text = { Text(tr("Customize layout","تخصيص التخطيط")) },
+              leadingIcon = { Icon(Icons.Default.Tune, null) },
+              onClick = { showToolsMenu = false; designing = true },
+            )
+            DropdownMenuItem(
               text = { Text(tr("Load Video","تحميل فيديو")) },
               leadingIcon = { Icon(Icons.Default.VideoFile, null) },
               onClick = {
@@ -540,7 +558,9 @@ fun SubtitleEditorScreen(
         .fillMaxSize()
         .padding(innerPadding),
     ) {
-      // Main Subtitle Edit action toolbar
+      val custom = plan
+      val tools: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth()) {
       EditorActionToolbar(
         currentFormat = state.document.format,
         currentEncoding = state.encoding,
@@ -571,7 +591,9 @@ fun SubtitleEditorScreen(
         },
       )
       HorizontalDivider()
-
+        }
+      }
+      if (custom == null) tools()
       if (state.isTranslationMode) {
         Surface(
           color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
@@ -637,7 +659,14 @@ fun SubtitleEditorScreen(
           document = state.document,
           positionMs = state.playbackPositionMs,
           timing = timing,
-          toggleTiming = { timing = !timing },
+          fitPanel = custom != null,
+          toggleTiming = {
+            timing = !timing
+            if (custom != null) {
+              plan = custom.copy(wave = timing)
+              layouts.edit().putString(layoutKey, plan?.encode()).apply()
+            }
+          },
           setPosition = viewModel::updateCueText,
           videoUri = state.videoUri,
           selectedCue = state.selectedCue,
@@ -660,14 +689,16 @@ fun SubtitleEditorScreen(
       }
 
       }
-      val workspace: @Composable () -> Unit = {
-        Column(Modifier.fillMaxSize()) {
+      val waveform: @Composable () -> Unit = {
       if (timingActive && timingCue != null && timingVideo != null) {
-        TimingStrip(timingVideo, timingCue, state.playbackPositionMs, { seekRequestMs = it }) { start, end ->
+        TimingStrip(timingVideo, timingCue, state.playbackPositionMs, { seekRequestMs = it }, custom?.size(Panel.WAVE)) { start, end ->
           viewModel.updateCueTiming(timingCue.id, start, end)
           seekRequestMs = start
         }
       }
+      }
+      val dialogue: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize()) {
       if (state.isMultiSelectMode) {
         Surface(
           color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
@@ -735,10 +766,14 @@ fun SubtitleEditorScreen(
         }
       }
 
+        }
+      }
+      val textPanel: @Composable () -> Unit = {
       val selectedCue = state.selectedCue
-      if (selectedCue != null && !timingActive) {
+      if (selectedCue != null && (!timingActive || custom != null)) {
         CueEditorBar(
           cue = selectedCue,
+          editorHeight = custom?.size(Panel.TEXT),
           availableStyles = state.document.styles,
           originalText = if (state.isTranslationMode) state.originalTextFor(selectedCue.index) else null,
           isRtlMode = state.isRtlMode,
@@ -755,9 +790,32 @@ fun SubtitleEditorScreen(
         )
       }
 
+      }
+      val workspace: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize()) {
+          waveform()
+          Box(Modifier.weight(1f)) { dialogue() }
+          textPanel()
         }
       }
-      androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+      if (custom != null) {
+        val shown = buildSet {
+          if (!isImeVisible) add(Panel.TOOLS)
+          if (state.showVideoPanel && !isImeVisible) add(Panel.VIDEO)
+          if (timingActive) add(Panel.WAVE)
+          if (!isImeVisible || state.selectedCue == null || showSearchBar) add(Panel.LINES)
+          if (state.selectedCue != null && !(isImeVisible && showSearchBar)) add(Panel.TEXT)
+        }
+        CustomWorkspace(custom, shown, isImeVisible, state.videoUri != null) { panel, _ ->
+          when (panel) {
+            Panel.VIDEO -> media()
+            Panel.LINES -> dialogue()
+            Panel.TOOLS -> Column(Modifier.verticalScroll(rememberScrollState())) { tools() }
+            Panel.WAVE -> Column(Modifier.verticalScroll(rememberScrollState())) { waveform() }
+            Panel.TEXT -> Column(Modifier.verticalScroll(rememberScrollState())) { textPanel() }
+          }
+        }
+      } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight && maxWidth >= 560.dp && state.videoUri != null && state.showVideoPanel) {
           Row(Modifier.fillMaxSize()) {
             if (!isImeVisible) {
@@ -1269,6 +1327,7 @@ private fun SubtitleCueCard(
 
 @Composable
 private fun CueEditorBar(
+  editorHeight: Int?,
   cue: SubtitleCue,
   availableStyles: List<AssStyleConfig>,
   originalText: String?,
@@ -1308,7 +1367,7 @@ private fun CueEditorBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(
             text = tr("Editing #${cue.index}","تحرير #${cue.index}"),
             style = MaterialTheme.typography.labelLarge,
@@ -1425,8 +1484,8 @@ private fun CueEditorBar(
           textStyle = LocalTextStyle.current.copy(
             textDirection = if (effectiveRtl) TextDirection.Rtl else TextDirection.Content,
           ),
-          maxLines = 3,
-          modifier = Modifier.fillMaxWidth(),
+          maxLines = if (editorHeight == null) 3 else Int.MAX_VALUE,
+          modifier = Modifier.fillMaxWidth().then(if (editorHeight == null) Modifier else Modifier.height((editorHeight - 155).coerceAtLeast(68).dp)),
         )
       }
     }
