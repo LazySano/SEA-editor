@@ -12,9 +12,17 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     minSdk = 26
     targetSdk = 36
-    versionCode = 23
-    versionName = "0.18.0-alpha.1"
+    versionCode = 24
+    versionName = "0.19.0-alpha.1"
   }
+
+  externalNativeBuild {
+    cmake {
+      path = file("src/main/cpp/CMakeLists.txt")
+      version = "3.22.1"
+    }
+  }
+  androidResources { noCompress += "bin" }
 
   buildTypes {
     release {

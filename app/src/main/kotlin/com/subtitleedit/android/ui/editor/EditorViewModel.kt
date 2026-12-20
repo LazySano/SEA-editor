@@ -359,6 +359,17 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
+  fun openTranscript(cues: List<SubtitleCue>) {
+    if (cues.isEmpty()) return
+    newEmptyDocument()
+    _uiState.update {
+      it.copy(document = it.document.copy(fileName = "speech-${System.currentTimeMillis()}.ass",
+        cues = cues.map { cue -> cue.copy(styleName = it.assStyleConfig.name) }, isDirty = true),
+        selectedCueId = cues.first().id)
+    }
+    scheduleAutosave()
+  }
+
   fun newEmptyDocument() {
     val cue = SubtitleCue(
       id = SubtitleParser.nextId(),

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatTextdirectionRT
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Build
@@ -155,6 +156,7 @@ fun SubtitleEditorScreen(
   var showVisualSyncDialog by remember { mutableStateOf(false) }
   var showAssStyleDialog by remember { mutableStateOf(false) }
   var showSettingsDialog by remember { mutableStateOf(false) }
+  var showSpeech by remember { mutableStateOf(false) }
   var showMkvMuxDialog by remember { mutableStateOf(false) }
   var showAttachmentsDialog by remember { mutableStateOf(false) }
   var showScriptPropsDialog by remember { mutableStateOf(false) }
@@ -399,6 +401,12 @@ fun SubtitleEditorScreen(
                 showToolsMenu = false
                 pickVideoLauncher.launch(arrayOf("video/*"))
               },
+            )
+            DropdownMenuItem(
+              text = { Text(tr("Transcribe video audio…","تفريغ صوت الفيديو…")) },
+              leadingIcon = { Icon(Icons.Default.Mic, null) },
+              enabled = state.videoUri != null,
+              onClick = { showToolsMenu = false; showSpeech = true },
             )
             DropdownMenuItem(
               text = { Text(tr("Extract from MKV...","استخراج من MKV…")) },
@@ -923,6 +931,12 @@ fun SubtitleEditorScreen(
     )
   }
 
+  if (showSpeech) state.videoUri?.let { video ->
+    SpeechDialog(video, { showSpeech = false }) { lines ->
+      showSpeech = false
+      confirmIfDirty { projectUri = null; viewModel.openTranscript(lines) }
+    }
+  }
   if (showMkvMuxDialog) {
     val snackbarScope = androidx.compose.runtime.rememberCoroutineScope()
     MkvMuxDialog(
