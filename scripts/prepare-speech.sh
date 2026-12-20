@@ -20,4 +20,8 @@ sed 's/^Copyright (c).*/Copyright (c) 2022 OpenAI/' speech-deps/$rev/LICENSE > a
 if [[ "${1:-}" == test ]]; then
   mkdir -p app/src/androidTest/assets
   ffmpeg -loglevel error -y -f lavfi -i color=size=160x120:rate=10:duration=16 -itsoffset 3 -i speech-deps/$rev/samples/jfk.wav -c:v mpeg4 -c:a aac -ar 48000 -ac 2 app/src/androidTest/assets/speech.mp4
+  # Synthetic Japanese test only. HTS Voice Mei, MMDAgent Project Team (CC BY 3.0).
+  curl -fsSL --retry 3 https://raw.githubusercontent.com/hecomi/node-openjtalk/9919a2c574f1183cfa42e02d94d0a26ad5055eb2/voice/mei/mei_normal.htsvoice -o speech-deps/mei.htsvoice
+  echo 'こんにちは。今日はとてもいい天気です。明日は友達と一緒に東京に行きます。' | open_jtalk -x /var/lib/mecab/dic/open-jtalk/naist-jdic -m speech-deps/mei.htsvoice -ow speech-deps/japanese.wav
+  ffmpeg -loglevel error -y -f lavfi -i color=size=160x120:rate=10:duration=20 -itsoffset 2 -i speech-deps/japanese.wav -c:v mpeg4 -c:a aac -ar 44100 -ac 2 app/src/androidTest/assets/japanese.mp4
 fi

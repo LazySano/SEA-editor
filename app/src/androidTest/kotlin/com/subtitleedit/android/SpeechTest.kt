@@ -10,6 +10,23 @@ import org.junit.Test
 import java.io.File
 
 class SpeechTest {
+  @Test fun japaneseSpeechWithVideoOffset() {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val context = instrumentation.targetContext
+    val file = File(context.cacheDir, "japanese.mp4")
+    instrumentation.context.assets.open(file.name).use { src -> file.outputStream().use { src.copyTo(it) } }
+    val uri = Uri.fromFile(file)
+    val track = speechTracks(context, uri).single()
+    val lines = runBlocking { SeaSpeech.transcribe(context, uri, track, "ja", 1000L, 30000L) {} }
+    val report = lines.joinToString { "${it.startTimeMs}-${it.endTimeMs}: ${it.text}" }
+    android.util.Log.i("SeaSpeechTest", report)
+    val text = lines.joinToString("") { it.text }.replace(" ", "")
+    val keywords = listOf("こんにちは", "今日", "天気", "明日", "友達", "東京")
+    assertTrue(report, keywords.count { it in text } >= 3)
+    assertTrue(report, lines.first().startTimeMs in 1800L..3400L)
+    assertTrue(report, lines.all { it.durationMs > 0 })
+  }
+
   @Test fun videoWithDelayedSpeech() {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val context = instrumentation.targetContext
