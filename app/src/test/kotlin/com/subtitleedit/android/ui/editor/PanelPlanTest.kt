@@ -12,6 +12,13 @@ class PanelPlanTest {
     assertNull(PanelPlan.restore("broken",false))
     assertNull(PanelPlan.restore(PanelPlan.initial(true).encode(),false))
   }
+  @Test fun compactLayoutUsesFreeSpaceButHonorsUserHeights() {
+    val panels = Panel.entries.filterNot { it == Panel.WAVE }
+    val plan = PanelPlan.initial(false)
+    assertEquals(530,plan.heights(panels,530,false).values.sum())
+    assertEquals(350,plan.resize(Panel.LINES,350).heights(panels,530,false)[Panel.LINES])
+    assertEquals(Panel.LINES.min,plan.heights(panels,200,true)[Panel.LINES])
+  }
   @Test fun allMovesPreserveEveryPanelAndSizeLimits() {
     val source = PanelPlan.initial(true)
     for (panel in Panel.entries) for (lane in source.lanes.indices) {

@@ -1,13 +1,13 @@
 ## العربية
 
-- افتح فيديو ثم اختر «تفريغ صوت الفيديو» من قائمة المحرّر. حدّد مسار الصوت ولغة الكلام أو استخدم الاكتشاف التلقائي.
-- فرّغ الفيديو كاملًا أو جرّب 30 ثانية من موضع التشغيل. راجع المعاينة وافتح النتيجة كملف جديد ثم احفظها بصيغة ASS أو SRT أو VTT.
-- يعمل Whisper Tiny محليًا دون إرسال الصوت. النموذج المضمّن يزيد حجم التنزيل بنحو 32 ميغابايت. قد يستغرق التفريغ وقتًا طويلًا. أبقِ النافذة مفتوحة وراجع النص والتوقيت، خصوصًا مع الموسيقى وتداخل الأصوات.
-- التفريغ بلغة المتحدث. لا يترجم بين اللغات ولا يقرأ النص المحروق على الصورة. لاستخراج مسار ترجمة نصي موجود بتوقيته الأصلي استخدم «استخراج من MKV».
+- افتح قائمة المحرّر واختر «تخصيص التخطيط». اسحب لوحة الفيديو أو الموجة الصوتية أو الحوارات أو محرّر النص أو شريط الأدوات إلى موضعها الجديد. يوضّح الخط الملوّن مكان الإدراج.
+- حدّد لوحة واضبط ارتفاعها من الشريط السفلي. على الشاشات الواسعة يمكنك ترتيب اللوحات في عمودين وسحب الفاصل لتغيير عرضهما.
+- فعّل «إظهار الموجة» لمعاينتها مع الفيديو والنص عند اختيار سطر. إذا ضاقت المساحة يمكنك تمرير العمود للوصول إلى باقي اللوحات.
+- اضغط «تطبيق» لحفظ التخطيط على الجهاز. للشاشات الضيقة والواسعة إعدادات منفصلة. يعيد «استعادة الافتراضي» تخطيط المقاس الحالي فقط، دون تغيير ملفات الترجمة.
 
 ## English
 
-- Open a video and choose Transcribe video audio from the editor menu. Pick an audio track and spoken language or use automatic detection.
-- Process the whole video or try 30 seconds from the playhead. Preview the result, open it as a new subtitle file and save as ASS, SRT or VTT.
-- Whisper Tiny runs locally without uploading audio. The bundled model adds about 32 MB. Processing can take time. Keep the dialog open and review text and timing, especially with music or overlapping voices.
-- Transcription keeps the spoken language. It does not translate or read burned-in captions. Use Extract from MKV for an existing text track with its original timing.
+- Choose Customize layout in the editor menu. Drag video, waveform, dialogue, text editor and toolbar panels. A highlighted line marks the insertion point.
+- Select a panel and adjust its height with the bottom slider. On wide screens, use two columns and drag the divider to change their widths.
+- Enable Show waveform to see timing alongside the video and text with a cue selected. Scroll a column to reach panels that do not fit.
+- Apply saves your layout locally. Compact and wide windows keep separate settings. Restore default resets only the current size without changing subtitle files.

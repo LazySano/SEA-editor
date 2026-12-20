@@ -1,8 +1,8 @@
 package com.subtitleedit.android.ui.editor
 
 internal enum class Panel(val initial: Int, val min: Int, val max: Int) {
-  TOOLS(60, 54, 96), VIDEO(330, 230, 880), WAVE(154, 130, 460),
-  LINES(230, 120, 960), TEXT(245, 180, 720)
+  TOOLS(60, 60, 96), VIDEO(330, 230, 880), WAVE(154, 130, 460),
+  LINES(230, 100, 960), TEXT(245, 180, 720)
 }
 
 internal data class PanelPlan(
@@ -15,6 +15,17 @@ internal data class PanelPlan(
   fun resize(panel: Panel, height: Int) = copy(sizes = sizes.toMutableList().apply {
     this[panel.ordinal] = height.coerceIn(panel.min, panel.max)
   })
+
+  // Only the standard list or video stretches. Explicit user heights take priority.
+  fun heights(panels: List<Panel>, height: Int, hasVideo: Boolean): Map<Panel, Int> {
+    val heights = panels.associateWith { if (it == Panel.VIDEO && !hasVideo) 90 else size(it) }.toMutableMap()
+    val free = height - heights.values.sum()
+    val flexible = listOf(Panel.LINES, Panel.VIDEO).firstOrNull {
+      it in panels && size(it) == it.initial && (it != Panel.VIDEO || hasVideo)
+    }
+    if (flexible != null) heights[flexible] = (size(flexible) + free).coerceIn(flexible.min, flexible.max)
+    return heights
+  }
 
   fun move(panel: Panel, lane: Int, insertion: Int): PanelPlan {
     val oldIndex = lanes[lane].indexOf(panel)

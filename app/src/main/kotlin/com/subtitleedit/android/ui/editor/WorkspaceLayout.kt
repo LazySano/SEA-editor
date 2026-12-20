@@ -83,6 +83,7 @@ internal fun LayoutDesigner(initial: PanelPlan?, wide: Boolean, dismiss: () -> U
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) {
           var board by remember { mutableStateOf(Rect.Zero) }
           val available = maxHeight
+          val minSplit = (32000f / (maxWidth.value - 32f).coerceAtLeast(1f)).roundToInt().coerceIn(25,50)
           val density = LocalDensity.current
           val pixels = with(density) { (maxWidth - 32.dp).toPx().coerceAtLeast(1f) }
           Row(Modifier.fillMaxWidth().onGloballyPositioned { board = it.boundsInRoot() }.verticalScroll(rememberScrollState())
@@ -94,7 +95,7 @@ internal fun LayoutDesigner(initial: PanelPlan?, wide: Boolean, dismiss: () -> U
                     var fraction = 0f
                     detectDragGestures(onDragStart = { fraction = draft.split.toFloat() }) { change, delta ->
                       change.consume()
-                      fraction = (fraction + delta.x * (if (rtl) -100 else 100) / pixels).coerceIn(25f,75f)
+                      fraction = (fraction + delta.x * (if (rtl) -100 else 100) / pixels).coerceIn(minSplit.toFloat(),100f - minSplit)
                       draft = draft.copy(split = fraction.roundToInt())
                     }
                   }, contentAlignment = Alignment.Center) {
@@ -170,12 +171,13 @@ internal fun LayoutDesigner(initial: PanelPlan?, wide: Boolean, dismiss: () -> U
           }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-          Text(selected.title(), style = MaterialTheme.typography.labelMedium)
+          Text(selected.title(), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
           Slider(value = draft.size(selected).toFloat(), onValueChange = {
             draft = draft.resize(selected, it.roundToInt())
           }, valueRange = selected.min.toFloat()..selected.max.toFloat(),
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp).testTag("panel-height"))
-          Text("${draft.size(selected)} dp", style = MaterialTheme.typography.labelMedium)
+          Text(if (selected in listOf(Panel.VIDEO,Panel.LINES) && draft.size(selected) == selected.initial)
+            tr("Auto","تلقائي") else "${draft.size(selected)} dp", style = MaterialTheme.typography.labelMedium)
         }
       }
     }
@@ -198,15 +200,13 @@ internal fun CustomWorkspace(plan: PanelPlan, visible: Set<Panel>, ime: Boolean,
       lanes.forEachIndexed { i, panels ->
         key(i) {
           if (panels.isNotEmpty()) {
-            fun wanted(p: Panel) = if (p == Panel.VIDEO && !hasVideo) 100 else plan.size(p)
-            val extra = (height - panels.sumOf { wanted(it) }).coerceAtLeast(0)
-            val grow = if (Panel.LINES in panels) Panel.LINES else panels.firstOrNull { it == Panel.VIDEO && hasVideo }
+            val heights = plan.heights(panels, height, hasVideo)
             Column(Modifier.weight(if (i == 0) share else 1f - share).fillMaxHeight()
               .verticalScroll(rememberScrollState())) {
               panels.forEach { panel ->
                 key(panel) {
                   val h = if (ime && panel == Panel.TEXT) maxOf(height, plan.size(panel))
-                    else wanted(panel) + if (panel == grow) extra else 0
+                    else heights.getValue(panel)
                   Box(Modifier.fillMaxWidth().height(h.dp).clipToBounds().testTag("workspace-${panel.name}")) {
                     render(panel,h)
                   }

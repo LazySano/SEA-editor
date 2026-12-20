@@ -55,8 +55,12 @@ class WorkspaceTest {
     val back = lines.fetchSemanticsNode().boundsInRoot.center - text.fetchSemanticsNode().boundsInRoot.center
     text.performTouchInput { swipe(center, center + back + Offset(0f,60f), 650) }
     ui.onNodeWithTag("panel-height").performTouchInput { click(Offset(width * 0.15f,center.y)) }
+    val wave = ui.onNodeWithTag("layout-WAVE")
+    val above = ui.onNodeWithTag("layout-VIDEO").fetchSemanticsNode().boundsInRoot.top - wave.fetchSemanticsNode().boundsInRoot.center.y
+    wave.performTouchInput { swipe(center, center + Offset(0f, above + 6f), 600) }
     ui.onNodeWithText("Apply").performClick()
     val boxes = Panel.entries.map { ui.onNodeWithTag("workspace-${it.name}").fetchSemanticsNode().boundsInRoot }
+    assertTrue(boxes[Panel.WAVE.ordinal].bottom <= boxes[Panel.VIDEO.ordinal].top)
     boxes.forEachIndexed { i, box ->
       assertTrue(box.width > 0 && box.height > 0)
       boxes.drop(i+1).forEach { assertFalse(box.overlaps(it)) }
