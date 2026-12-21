@@ -354,7 +354,7 @@ private fun SettingsContent(preferences: () -> Unit) {
     Section(tr("Updates","التحديثات"))
     Choice(
       tr("Update source","مصدر التحديثات"),
-      UpdateSource.entries.map { it.repoSlug to tr(it.label, it.label) },
+      UpdateSource.entries.map { it.repoSlug to tr(it.label, it.arabicLabel) },
       selectedSource.repoSlug,
     ) { slug ->
       if (progress == null) {

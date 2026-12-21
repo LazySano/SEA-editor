@@ -9,9 +9,9 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-enum class UpdateSource(val label: String, val repoSlug: String) {
-  OFFICIAL("Official (narutojawad)", "narutojawad/subtitle-editor-for-android"),
-  SEA_EDITOR_FORK("SEA-editor Fork (LazySano)", "LazySano/SEA-editor"),
+enum class UpdateSource(val label: String, val arabicLabel: String, val repoSlug: String) {
+  OFFICIAL("Main · Stable (narutojawad)", "الرئيسي · مستقر (narutojawad)", "narutojawad/subtitle-editor-for-android"),
+  SEA_EDITOR_FORK("Nightly · Alpha (LazySano)", "ليلي · ألفا (LazySano)", "LazySano/SEA-editor"),
 }
 
 data class AppReleaseInfo(

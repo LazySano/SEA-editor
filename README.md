@@ -39,7 +39,7 @@ The **Material 3 Expressive** interface organizes **Home**, **Editor**, **Tools*
 | **Styles & Color Picker** | Create, edit, copy, and delete `[V4+ Styles]` with an advanced color picker (HSV 2D canvas, Brightness, Hex, RGB, Alpha) and apply styles to one line or all lines. |
 | **Translation, RTL & Review** | Side-by-side **Translation Mode**, automatic and manual **RTL** support, Arabic punctuation/spacing cleanup, per-line review notes, glossary, and **Quality Check**. |
 | **Batch Convert & MKV Muxer** | Process multiple files/folders with 23 automated tools, extract text tracks from `.mkv`, and mux video + audio + subtitles + fonts with track reordering, language/name editing, and Default/Forced flags. |
-| **Multi-Source Updater** | Check for updates inside **Settings** from **Official (`narutojawad`)** or **SEA-editor Fork (`LazySano/SEA-editor`)**; downloaded APKs are saved in `Downloads/SEA-Editor/Updates/` so they stay available if you need to uninstall first. |
+| **Multi-Source Updater** | Check for updates inside **Settings** from **Main · Stable (`narutojawad`)** or **Nightly · Alpha (`LazySano/SEA-editor`)**; downloaded APKs are saved in `Downloads/SEA-Editor/Updates/` so they stay available if you need to uninstall first. |
 
 ## Compatibility & Notes
 
