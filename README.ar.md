@@ -3,8 +3,8 @@
 <p align="center" dir="rtl">محرّر ترجمة لأندرويد مستوحى من <strong>Subtitle Edit</strong> و<strong>Aegisub</strong> مع معاينة أصلية عبر <code>libass</code> وموجة صوتية وإدارة أنماط وملفات MKV ودعم كامل للعربية والإنجليزية.</p>
 <p align="center" dir="rtl">أندرويد 8.0 فأحدث · ASS وSRT وVTT · العربية والإنجليزية</p>
 <p align="center">
-  <a href="https://github.com/narutojawad/subtitle-editor-for-android/releases/latest"><strong>تحميل أحدث إصدار APK</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/narutojawad/subtitle-editor-for-android/releases/tag/v0.18.0">v0.18.0</a> &nbsp; · &nbsp;
+  <a href="https://github.com/narutojawad/SEA-Editor/releases/latest"><strong>تحميل أحدث إصدار APK</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/narutojawad/SEA-Editor/releases/tag/v0.18.0">v0.18.0</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
 
@@ -51,7 +51,7 @@
 - تدعم مرفقات `[Fonts]` في ملفات ASS خطوط `.ttf` فقط.
 - يعتمد فك الصوت للموجة الصوتية على الجهاز، ويبقى شريط التوقيت متاحًا إذا تعذّرت قراءة الصوت (الحد الأقصى لنافذة الموجة 60 ثانية).
 
-[سجل التغييرات](CHANGELOG.md) · [الإبلاغ عن مشكلة](https://github.com/narutojawad/subtitle-editor-for-android/issues)
+[سجل التغييرات](CHANGELOG.md) · [الإبلاغ عن مشكلة](https://github.com/narutojawad/SEA-Editor/issues)
 
 ## المساهمون
 

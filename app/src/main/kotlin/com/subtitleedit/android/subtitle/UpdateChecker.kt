@@ -10,7 +10,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 enum class UpdateSource(val label: String, val arabicLabel: String, val repoSlug: String) {
-  OFFICIAL("Main · Stable (narutojawad)", "الرئيسي · مستقر (narutojawad)", "narutojawad/subtitle-editor-for-android"),
+  OFFICIAL("Main · Stable (narutojawad)", "الرئيسي · مستقر (narutojawad)", "narutojawad/SEA-Editor"),
   SEA_EDITOR_FORK("Nightly · Alpha (LazySano)", "ليلي · ألفا (LazySano)", "LazySano/SEA-editor"),
 }
 
@@ -26,7 +26,7 @@ data class AppReleaseInfo(
 )
 
 object UpdateChecker {
-  const val DEFAULT_GITHUB_REPO = "narutojawad/subtitle-editor-for-android"
+  const val DEFAULT_GITHUB_REPO = "narutojawad/SEA-Editor"
 
   fun fetchReleases(
     currentVersion: String,

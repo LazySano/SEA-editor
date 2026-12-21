@@ -3,8 +3,8 @@
 <p align="center">A native <strong>Kotlin + Jetpack Compose</strong> Android subtitle editor inspired by <strong>Subtitle Edit</strong> and <strong>Aegisub</strong>, featuring native <code>libass</code> rendering, an audio timing waveform, Aegisub-style tools, MKV extraction/muxing, and bilingual <strong>English / العربية</strong> support.</p>
 <p align="center">Android 8.0+ · ASS, SRT &amp; VTT · English &amp; العربية</p>
 <p align="center">
-  <a href="https://github.com/narutojawad/subtitle-editor-for-android/releases/latest"><strong>Download Latest APK</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/narutojawad/subtitle-editor-for-android/releases/tag/v0.18.0">v0.18.0</a> &nbsp; · &nbsp;
+  <a href="https://github.com/narutojawad/SEA-Editor/releases/latest"><strong>Download Latest APK</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/narutojawad/SEA-Editor/releases/tag/v0.18.0">v0.18.0</a> &nbsp; · &nbsp;
   <a href="README.ar.md">العربية</a>
 </p>
 
@@ -50,8 +50,8 @@ The **Material 3 Expressive** interface organizes **Home**, **Editor**, **Tools*
 ## Building from Source
 
 ```bash
-git clone https://github.com/narutojawad/subtitle-editor-for-android.git
-cd subtitle-editor-for-android
+git clone https://github.com/narutojawad/SEA-Editor.git
+cd SEA-Editor
 ./gradlew testDebugUnitTest assembleDebug
 ```
 

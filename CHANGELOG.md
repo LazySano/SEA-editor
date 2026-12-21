@@ -1,6 +1,6 @@
 # SEA Editor changelog
 
-[English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/subtitle-editor-for-android/releases)
+[English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/SEA-Editor/releases)
 
 ## v1.0.0-beta.2
 - Added **Custom Color Themes** in **Settings** (`Ocean`, `Emerald`, `Violet`, `Rose`, `Amber`, plus `Custom` using the HSV/Brightness/Hex/RGB color picker) with full Material 3 Light and Dark palette generation.
