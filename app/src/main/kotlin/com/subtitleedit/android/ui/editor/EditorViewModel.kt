@@ -114,7 +114,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   internal fun applyExtension(preview: com.subtitleedit.android.extensions.Preview): Boolean {
     val current = _uiState.value.document
     if (current !== preview.source || preview.count == 0) return false
-    commitDocument(preview.applyToSource())
+    val next = preview.applyToSource()
+    val selected = _uiState.value.selectedCueId
+    commitDocument(next, selected?.takeIf { id -> next.cues.any { it.id==id } } ?: next.cues.firstOrNull()?.id)
+    _uiState.update { s -> s.copy(checkedCueIds = s.checkedCueIds.intersect(next.cues.map { it.id }.toSet())) }
     return true
   }
 

@@ -9,6 +9,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ExtensionsUiTest {
+  @Test fun luaRoundTrip() {
+    val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+    val ext=Studio.importLua(ctx,"""aegisub.register_macro("Test","",function(s,sel)
+      local i=sel[1] local line=s[i] line.text=line.text.."!" s[i]=line
+      local style=s[1] style.fontsize=45 s[1]=style
+    end)""")
+    val doc=SubtitleDocument(cues=listOf(SubtitleCue(1,1,500,3000,"عربي"),SubtitleCue(2,2,3000,4000,"B")))
+    val preview=ExtensionRuntime.preview(ctx,ext,doc,setOf(1L),emptyMap(),"")
+    val next=preview.applyToSource()
+    assertEquals("عربي!",next.cues.first().text)
+    assertEquals("B",next.cues.last().text)
+    assertEquals(45f,next.styles.first().fontSize,0.01f)
+    assertEquals("عربي",doc.cues.first().text)
+  }
+
   @Test fun isolationTransactionsAndRendering() {
     val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     val store = ExtensionStore(ctx)

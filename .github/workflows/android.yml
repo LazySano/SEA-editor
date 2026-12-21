@@ -23,7 +23,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: API 1 packaging and SDK contracts
-        run: node tools/check-api-1.mjs
+        run: node tools/check-api-1.mjs && node tools/check-api-2.mjs
       - name: Prepare offline speech recognition
         run: |
           bash scripts/prepare-speech.sh

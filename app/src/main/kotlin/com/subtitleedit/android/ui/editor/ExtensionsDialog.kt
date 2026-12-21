@@ -30,6 +30,7 @@ import com.subtitleedit.android.ui.theme.SeaPreferences
 import com.subtitleedit.android.ui.theme.tr
 import kotlinx.coroutines.*
 import java.io.InputStream
+import kotlinx.serialization.json.*
 
 private fun Extension.title() = if (SeaPreferences.arabic) nameAr ?: name else name
 private fun Extension.details() = if (SeaPreferences.arabic) descriptionAr ?: description else description
@@ -43,7 +44,7 @@ private fun ExtensionCard(ext: Extension) {
       Text(ext.details(),style = MaterialTheme.typography.bodyMedium)
       Text("${ext.author} · v${ext.version} · API ${ext.api}",style = MaterialTheme.typography.labelMedium)
       Text(ext.id, style = MaterialTheme.typography.bodySmall)
-      Text(if (ext.remote) ext.endpoint.orEmpty() else tr("Local JavaScript","JavaScript محلي"),
+      Text(if (ext.engine=="automation4") "Aegisub Automation 4 · Lua" else if (ext.remote) ext.endpoint.orEmpty() else tr("Local JavaScript","JavaScript محلي"),
         style = MaterialTheme.typography.labelLarge, color = if (ext.remote) colors.error else colors.primary)
     }
   }
@@ -67,6 +68,14 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
   var consent by remember { mutableStateOf(false) }
   var error by remember { mutableStateOf("") }
   var busy by remember { mutableStateOf(false) }
+  var macros by remember { mutableStateOf(emptyList<String>()) }
+  var macro by remember { mutableIntStateOf(1) }
+  var prompt by remember { mutableStateOf<JsonObject?>(null) }
+  var answer by remember { mutableStateOf<JsonObject?>(null) }
+  var file by remember { mutableStateOf<android.net.Uri?>(null) }
+  var model by remember { mutableStateOf<android.net.Uri?>(null) }
+  val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file=it }
+  val chooseModel = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { model=it }
   val state = editor.uiState.value
   val ids = state.checkedCueIds.ifEmpty { setOfNotNull(state.selectedCueId) }
   val current = selected
@@ -87,6 +96,10 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
     scope.launch {
       try { action() }
       catch (e: CancellationException) { throw e }
+      catch (e: StudioPrompt) {
+        if (selected!=null && answer==null && validPrompt(e.data)) prompt=e.data
+        else error=tr("Unsupported form or multiple dialogs.","نموذج غير مدعوم أو أكثر من نافذة.")
+      }
       catch (e: ExtensionFailure) { error = tr(e.en,e.ar) }
       catch (e: java.util.concurrent.TimeoutException) { error = tr("Script timed out.","تجاوز السكربت الوقت المسموح.") }
       catch (e: Exception) { error = tr("Invalid package or result. Check the API and input size.",
@@ -96,7 +109,8 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
   }
   fun inspect(stream: () -> InputStream?) = task {
     candidate = withContext(Dispatchers.IO) {
-      requireNotNull(stream()).use { ExtensionApi.parse(ExtensionApi.bounded(it)) }
+      val raw=requireNotNull(stream()).use(ExtensionApi::bounded)
+      if(raw.trimStart().startsWith("{")) ExtensionApi.parse(raw) else Studio.importLua(context,raw)
     }
   }
   val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -107,6 +121,8 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
     error = ""
     token = ""
     consent = false
+    prompt=null
+    answer=null
     when {
       result != null -> preview = null
       pending != null -> candidate = null
@@ -150,6 +166,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
               }
               item { Text(if (pending.remote) tr("Requests may send the selected content to ${pending.endpoint} after approval.",
                 "قد تُرسل بيانات النطاق المحدّد إلى ${pending.endpoint} بعد الموافقة.")
+                else if(pending.api==2) tr("Offline. Only explicitly chosen inputs are shared.","محلي. يُسمح فقط بالمدخلات التي توافق عليها.")
                 else tr("Runs locally without file or network access.","تعمل محليًا دون وصول للملفات أو الشبكة."),color = colors.primary) }
               item { Text(tr("Publisher details are self-declared. Install only from trusted sources.",
                 "بيانات الناشر يكتبها المطوّر بنفسه. ثبّت من مصدر تثق به فقط."), style = MaterialTheme.typography.bodySmall) }
@@ -161,6 +178,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                   style = MaterialTheme.typography.titleMedium,color = colors.primary)
                 Text(tr("Apply together and undo in one step.","طبّقها دفعة واحدة وتراجع عنها بخطوة واحدة."))
               }
+              items(result.review) { Text(it,style=MaterialTheme.typography.bodyMedium) }
               if (result.additions.isNotEmpty()) {
                 item { LayerPreview(result) }
                 items(result.additions, key = { it.id }) { cue ->
@@ -192,6 +210,27 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                 }
                 Text(accessLabel(current),style = MaterialTheme.typography.bodySmall)
               }
+              items(macros.size) { i ->
+                TextButton(enabled=!busy,onClick={ macro=i+1; answer=null }) {
+                  Text((if(macro==i+1) "✓ " else "")+macros[i])
+                }
+              }
+              if ("file.read" in current.permissions) item {
+                OutlinedButton(onClick={ chooseFile.launch(arrayOf("*/*")) }) {
+                  Text(tr("Choose UTF-8 file","اختر ملف نص UTF-8") + if(file!=null) " ✓" else "")
+                }
+              }
+              if ("model.read" in current.permissions) item {
+                OutlinedButton(onClick={ chooseModel.launch(arrayOf("*/*")) }) {
+                  Text(tr("Choose local model JSON","اختر نموذج JSON محليًا") + if(model!=null) " ✓" else "")
+                }
+              }
+              if(current.permissions.size>1 && current.api==2) item {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                  Checkbox(consent,{consent=it},enabled=!busy)
+                  Text(tr("Share listed inputs for this preview","السماح بقراءة المدخلات المذكورة لهذه المعاينة"))
+                }
+              }
               items(current.controls) { control ->
                 val value = options.getValue(control.key)
                 Text((if (SeaPreferences.arabic) control.labelAr ?: control.label else control.label) + " · " + value)
@@ -219,7 +258,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                   Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Extension,null)
                     Text(tr("Add a tool","أضف أداة"), style = MaterialTheme.typography.titleLarge)
-                    Text(tr("Choose a .sea.json file from a trusted developer.","اختر ملف ‎.sea.json من مطوّر تثق به."))
+                    Text(tr("Choose .sea.json or an Aegisub .lua macro. Import checks registration in isolation.","اختر ملف ‎.sea.json أو سكربت Aegisub ‎.lua موثوقًا. يُفحص تسجيل الأوامر في بيئة معزولة."))
                     Button(onClick = { picker.launch(arrayOf("*/*")) },enabled = !busy) {
                       Text(tr("Import extension","استيراد إضافة"))
                     }
@@ -234,7 +273,11 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                     Switch(ext.id !in disabled,{ on -> store.toggle(ext,on); disabled = if (on) disabled - ext.id else disabled + ext.id })
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { remove = ext }) { Icon(Icons.Default.DeleteOutline,tr("Remove","إزالة")) }
-                    FilledTonalButton(onClick = { options = ext.controls.associate { it.key to it.initial }; selected = ext; all = false; error = "" },
+                    FilledTonalButton(onClick = { task {
+                        macros=if(ext.engine=="automation4") withContext(Dispatchers.IO){Studio.macros(context,ext)} else emptyList()
+                        macro=1; file=null; model=null; answer=null; consent=false
+                        options = ext.controls.associate { it.key to it.initial }; selected = ext; all = false; error = ""
+                      } },
                       enabled = !busy && ext.id !in disabled, modifier = Modifier.testTag("run-"+ext.id)) {
                       Text(tr("Run","تشغيل"))
                     }
@@ -247,7 +290,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
         if (pending != null || current != null) Button(
           enabled = !busy && when {
             result != null -> result.count > 0
-            current != null -> (all || ids.isNotEmpty()) && (!current.remote || consent)
+            current != null -> (all || ids.isNotEmpty()) && (!(current.remote || (current.api==2 && current.permissions.size>1)) || consent)
             else -> true
           },
           modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("extension-confirm"),
@@ -270,8 +313,12 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                 token = ""
                 consent = false
                 val diff = withContext(Dispatchers.IO) {
-                  ExtensionRuntime.preview(context,current,doc,scopeIds,options,key,state.playbackPositionMs,approved)
+                  val media=if(current.api==2 && approved)
+                    StudioMedia.read(context,current,state.videoUri,state.playbackPositionMs,file,model) else JsonObject(emptyMap())
+                  ExtensionRuntime.preview(context,current,doc,scopeIds,options,key,state.playbackPositionMs,approved,
+                    StudioSession(macro,answer,media))
                 }
+                answer=null
                 if (diff.count == 0) error = tr("No changes.","لا توجد تغييرات.") else preview = diff
               }
             }
@@ -285,6 +332,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
         }
       }
     }
+    prompt?.let { data -> StudioForm(data,{prompt=null},{ answer=it; prompt=null }) }
     remove?.let { ext ->
       AlertDialog(onDismissRequest = { remove = null }, title = { Text(tr("Remove extension?","إزالة الإضافة؟")) },
         text = { Text(ext.title()) },confirmButton = { TextButton(onClick = {
@@ -296,6 +344,15 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
 }
 
 private fun accessLabel(ext: Extension) = when {
+  ext.api==2 -> tr("Edit selected raw ASS lines and global styles. Other lines using a style may change.",
+    "تعديل سطور ASS المحددة بوسومها والأنماط العامة. قد تتأثر سطور أخرى تستخدم النمط نفسه.") +
+    ext.permissions.drop(1).joinToString("") { "\n• "+when(it) {
+      "frames.read" -> tr("Video frame pixels","بكسلات إطارات الفيديو")
+      "audio.read" -> tr("Audio waveform","الموجة الصوتية")
+      "ocr.read" -> tr("Text recognized in video","النص المستخرج من الفيديو")
+      "file.read" -> tr("Selected text file","ملف نص تختاره")
+      else -> tr("Selected model","نموذج تختاره")
+    } }
   ext.layers -> tr("Read dialogue and add ASS layers.", "قراءة الحوار وإضافة طبقات ASS.")
   ext.timing -> tr("Read dialogue and change timing, styles and layers.", "قراءة الحوار وتغيير التوقيت والأنماط والطبقات.")
   else -> tr("Read dialogue and edit text only.", "قراءة الحوار وتعديل النص فقط.")

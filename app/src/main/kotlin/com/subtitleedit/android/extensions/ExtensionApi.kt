@@ -30,9 +30,10 @@ internal data class Extension(
 
 internal class ExtensionFailure(val en: String, val ar: String) : Exception(en)
 internal data class Preview(val source: SubtitleDocument, val changes: Map<Long,String>, val additions: List<SubtitleCue> = emptyList(),
-                            val retimed: Map<Long,SubtitleCue> = emptyMap()) {
-  val count get() = additions.size + changes.size + retimed.size
-  fun applyToSource() = source.copy(cues = source.cues.map { cue ->
+                            val retimed: Map<Long,SubtitleCue> = emptyMap(), val revised: SubtitleDocument? = null,
+                            val review: List<String> = emptyList()) {
+  val count get() = review.size + additions.size + changes.size + retimed.size
+  fun applyToSource() = revised ?: source.copy(cues = source.cues.map { cue ->
     retimed[cue.id] ?: changes[cue.id]?.let { cue.copy(text = it) } ?: cue
   } + additions)
 }
@@ -65,7 +66,7 @@ internal object ExtensionApi {
   fun parse(raw: String): Extension {
     require(raw.toByteArray().size <= LIMIT)
     val ext = Json.decodeFromString<Extension>(raw)
-    if (ext.api != 1) throw ExtensionFailure("Unsupported extension API. Expected 1.","واجهة الإضافة غير مدعومة. المطلوب API 1.")
+    if (ext.api !in 1..2) throw ExtensionFailure("Unsupported extension API. Expected 1 or 2.","واجهة الإضافة غير مدعومة. المطلوب API 1 أو 2.")
     require(ext.id.length <= 64 && identifier.matches(ext.id) && ext.version > 0)
     for (label in listOfNotNull(ext.name,ext.author,ext.nameAr))
       require(label.isNotBlank() && label.length <= 64 && !invalid.containsMatchIn(label))
@@ -78,6 +79,14 @@ internal object ExtensionApi {
       listOfNotNull(control.label,control.labelAr).forEach {
         require(it.isNotBlank() && it.length <= 48 && !invalid.containsMatchIn(it))
       }
+    }
+    if (ext.api == 2) {
+      require(ext.engine in setOf("automation4","studio") && !ext.script.isNullOrBlank())
+      require(ext.endpoint == null && ext.request == null)
+      require(ext.permissions.firstOrNull()=="ass.write" && ext.permissions.distinct()==ext.permissions)
+      require(ext.permissions.drop(1).all { it in setOf("frames.read","ocr.read","audio.read","file.read","model.read") })
+      if (ext.engine=="automation4") require(ext.permissions.size==1)
+      return ext
     }
     val capability = when (ext.engine) {
       "timing" -> "timing.write"

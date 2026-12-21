@@ -51,7 +51,7 @@ internal object ExtensionRuntime {
 
   @Synchronized
   private fun evaluate(context: Context, ext: Extension, lines: List<Line>,
-                       project: ProjectInfo, options: Map<String,Int>, body: String, response: String): String {
+                       project: ProjectInfo, options: Map<String,Int>, body: String, response: String, studioCode: String? = null): String {
     for (control in ext.controls) require(options.getValue(control.key) in control.min..control.max)
     require(options.size == ext.controls.size)
     if (!JavaScriptSandbox.isSupported()) unavailable()
@@ -69,7 +69,7 @@ internal object ExtensionRuntime {
       box.createIsolate(limits).use { isolate ->
         val input = Json.encodeToString(lines) + "," + Json.encodeToString(project) + "," + Json.encodeToString(options)
         val helpers = context.assets.open("sea-api-1.js").bufferedReader().use { it.readText() }
-        val code = helpers + "\nJSON.stringify((function(cues, project, options, response){\n'use strict';\n" + body + "\n})(" + input + ",JSON.parse(" + Json.encodeToString(response) + ")))"
+        val code = studioCode ?: (helpers + "\nJSON.stringify((function(cues, project, options, response){\n'use strict';\n" + body + "\n})(" + input + ",JSON.parse(" + Json.encodeToString(response) + ")))")
         val raw = isolate.evaluateJavaScriptAsync(code).get(5,TimeUnit.SECONDS)
         require(raw.toByteArray().size <= ExtensionApi.LIMIT)
         return raw
@@ -77,9 +77,20 @@ internal object ExtensionRuntime {
     }
   }
 
+  fun studio(context: Context, ext: Extension, input: String, options: Map<String,Int>): String {
+    fun asset(name:String) = context.assets.open(name).bufferedReader().use { it.readText() }
+    val data = "JSON.parse(" + Json.encodeToString(input) + ")"
+    val base = asset("sea-api-1.js")+"\n"+asset("sea-api-2.js")+"\n"
+    val code = if(ext.engine=="automation4")
+      asset("fengari.js")+"\n"+base+"JSON.stringify(automation("+data+","+Json.encodeToString(asset("automation.lua"))+"))"
+    else base+"JSON.stringify((function(input){'use strict';\n"+ext.script+"\n})("+data+"))"
+    return evaluate(context,ext,emptyList(),ProjectInfo("ASS",1,1,emptyList(),0,2),options,"","null",code)
+  }
+
   fun preview(context: Context, ext: Extension, doc: com.subtitleedit.android.subtitle.SubtitleDocument,
               ids: Set<Long>?, options: Map<String,Int>, key: String, positionMs: Long = 0,
-              consent: Boolean = false): Preview {
+              consent: Boolean = false, session: StudioSession = StudioSession()): Preview {
+    if (ext.api==2) return Studio.preview(context,ext,doc,ids,options,positionMs,session)
     val lines = ExtensionApi.lines(doc,ids)
     if (ext.layers && doc.format != com.subtitleedit.android.subtitle.SubtitleFormat.ASS)
       throw ExtensionFailure("Choose an ASS project first.","اختر مشروع ASS أولًا.")
