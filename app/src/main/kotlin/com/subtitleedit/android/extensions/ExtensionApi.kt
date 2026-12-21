@@ -22,6 +22,7 @@ internal data class Extension(
   val controls: List<Control> = emptyList(),
   val nameAr: String? = null,
   val descriptionAr: String? = null,
+  val modules: Map<String,String> = emptyMap(),
 ) {
   val timing get() = engine == "timing"
   val layers get() = engine == "ass-layers"
@@ -80,12 +81,16 @@ internal object ExtensionApi {
         require(it.isNotBlank() && it.length <= 48 && !invalid.containsMatchIn(it))
       }
     }
+    if(ext.modules.isNotEmpty()) {
+      require(ext.api==2 && ext.engine=="automation4" && ext.modules.size<=12)
+      require(ext.modules.keys.all { it.matches(Regex("[A-Za-z0-9_.-]{1,100}")) })
+    }
     if (ext.api == 2) {
       require(ext.engine in setOf("automation4","studio") && !ext.script.isNullOrBlank())
       require(ext.endpoint == null && ext.request == null)
       require(ext.permissions.firstOrNull()=="ass.write" && ext.permissions.distinct()==ext.permissions)
       require(ext.permissions.drop(1).all { it in setOf("frames.read","ocr.read","audio.read","file.read","model.read") })
-      if (ext.engine=="automation4") require(ext.permissions.size==1)
+      if (ext.engine=="automation4") require(ext.permissions.size==1 && ext.controls.isEmpty())
       return ext
     }
     val capability = when (ext.engine) {

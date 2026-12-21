@@ -9,6 +9,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ExtensionsUiTest {
+  @Test fun mediaSnapshot() = kotlinx.coroutines.runBlocking {
+    val instrumentation=InstrumentationRegistry.getInstrumentation()
+    val ctx=instrumentation.targetContext
+    val video=java.io.File.createTempFile("studio-check",".mp4",ctx.cacheDir)
+    try {
+      instrumentation.context.assets.open("studio-check.mp4").use { input ->
+        video.outputStream().use { input.copyTo(it) }
+      }
+      val ext=Extension(2,"qa.media",1,"QA","QA","QA","studio",
+        listOf("ass.write","audio.read","frames.read","ocr.read"),"return {rows:input.rows}")
+      val media=StudioMedia.read(ctx,ext,android.net.Uri.fromFile(video),0,null,null)
+      val peaks=media.getValue("peaks") as kotlinx.serialization.json.JsonArray
+      assertEquals(480,peaks.size)
+      assertTrue(peaks.any { it.toString().toFloat()>0f })
+      assertTrue(media.getValue("ocr").toString().contains("SEA"))
+      val frames=media.getValue("frames") as kotlinx.serialization.json.JsonArray
+      assertEquals(2,frames.size)
+      val doc=SubtitleDocument(cues=listOf(SubtitleCue(1,1,500,3000,"A")))
+      val preview=ExtensionRuntime.preview(ctx,ext,doc,null,emptyMap(),"",consent=true,session=StudioSession(media=media))
+      assertEquals(0,preview.count)
+    } finally { video.delete() }
+  }
+
   @Test fun luaRoundTrip() {
     val ctx=InstrumentationRegistry.getInstrumentation().targetContext
     val ext=Studio.importLua(ctx,"""aegisub.register_macro("Test","",function(s,sel)

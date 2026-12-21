@@ -107,11 +107,38 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
       finally { busy = false }
     }
   }
-  fun inspect(stream: () -> InputStream?) = task {
-    candidate = withContext(Dispatchers.IO) {
-      val raw=requireNotNull(stream()).use(ExtensionApi::bounded)
-      if(raw.trimStart().startsWith("{")) ExtensionApi.parse(raw) else Studio.importLua(context,raw)
+  var luaSource by remember { mutableStateOf<String?>(null) }
+  val libraries=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    val source=luaSource
+    if (source!=null && uris.isNotEmpty()) task {
+      candidate=withContext(Dispatchers.IO) {
+        require(uris.size<=12)
+        val libs=mutableMapOf<String,String>()
+        var size=source.toByteArray().size
+        for (uri in uris) {
+          val column=android.provider.OpenableColumns.DISPLAY_NAME
+          val name=context.contentResolver.query(uri,arrayOf(column),null,null,null)?.use {
+            require(it.moveToFirst())
+            it.getString(0)
+          } ?: error("name")
+          require(name.endsWith(".lua") && name.matches(Regex("[A-Za-z0-9_.-]{1,100}")))
+          val content=requireNotNull(context.contentResolver.openInputStream(uri)).use(ExtensionApi::bounded)
+          size+=content.toByteArray().size
+          require(size<=ExtensionApi.LIMIT && libs.put(name.dropLast(4),content)==null)
+        }
+        Studio.importLua(context,source,libs)
+      }
+      luaSource=null
     }
+  }
+  fun inspect(stream: () -> InputStream?) = task {
+    luaSource=null
+    val raw=withContext(Dispatchers.IO) { requireNotNull(stream()).use(ExtensionApi::bounded) }
+    if(!raw.trimStart().startsWith("{")) luaSource=raw
+    candidate=withContext(Dispatchers.IO) {
+      if(luaSource==null) ExtensionApi.parse(raw) else Studio.importLua(context,raw)
+    }
+    luaSource=null
   }
   val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     if (uri != null) inspect { context.contentResolver.openInputStream(uri) }
@@ -261,6 +288,13 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                     Text(tr("Choose .sea.json or an Aegisub .lua macro. Import checks registration in isolation.","اختر ملف ‎.sea.json أو سكربت Aegisub ‎.lua موثوقًا. يُفحص تسجيل الأوامر في بيئة معزولة."))
                     Button(onClick = { picker.launch(arrayOf("*/*")) },enabled = !busy) {
                       Text(tr("Import extension","استيراد إضافة"))
+                    }
+                    if(luaSource!=null && !busy) {
+                      Text(tr("Missing Lua modules? Select trusted library files together and retry.",
+                        "إذا كانت هناك مكتبات ناقصة، اختر ملفات Lua الموثوقة معًا وأعد الفحص."))
+                      OutlinedButton(onClick={libraries.launch(arrayOf("*/*"))}) {
+                        Text(tr("Add Lua libraries","إضافة مكتبات Lua"))
+                      }
                     }
                   }
                 }

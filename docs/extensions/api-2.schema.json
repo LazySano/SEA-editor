@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SEA Editor Studio API 2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "api",
+    "id",
+    "version",
+    "name",
+    "author",
+    "description",
+    "engine",
+    "permissions",
+    "script"
+  ],
+  "properties": {
+    "api": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "name": {
+      "$ref": "#/$defs/label"
+    },
+    "nameAr": {
+      "$ref": "#/$defs/label"
+    },
+    "author": {
+      "$ref": "#/$defs/label"
+    },
+    "description": {
+      "$ref": "#/$defs/description"
+    },
+    "descriptionAr": {
+      "$ref": "#/$defs/description"
+    },
+    "engine": {
+      "const": "studio"
+    },
+    "permissions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "prefixItems": [
+        {
+          "const": "ass.write"
+        }
+      ],
+      "items": {
+        "enum": [
+          "frames.read",
+          "ocr.read",
+          "audio.read",
+          "file.read",
+          "model.read"
+        ]
+      }
+    },
+    "script": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "controls": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "min",
+          "max",
+          "initial"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "$ref": "#/$defs/controlLabel"
+          },
+          "labelAr": {
+            "$ref": "#/$defs/controlLabel"
+          },
+          "min": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 16384
+          },
+          "max": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 16384
+          },
+          "initial": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 16384
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^(?!\\s*$)[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!\\s*$)[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$"
+    },
+    "controlLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 48,
+      "pattern": "^(?!\\s*$)[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$"
+    }
+  }
+}

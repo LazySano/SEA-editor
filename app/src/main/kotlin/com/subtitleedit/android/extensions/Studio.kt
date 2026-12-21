@@ -21,15 +21,16 @@ internal object Studio {
     r["prompt"]?.let { throw StudioPrompt(it.jsonObject) }
     return r
   }
+  private fun modules(ext:Extension)=JsonObject(ext.modules.mapValues { JsonPrimitive(it.value) })
   fun macros(context:Context,ext:Extension):List<String> {
-    val input=buildJsonObject { put("source",ext.script) }
+    val input=buildJsonObject { put("source",ext.script); put("modules",modules(ext)) }
     return response(ExtensionRuntime.studio(context,ext,input.toString(),emptyMap()))
       .getValue("names").jsonArray.map { it.jsonPrimitive.content.take(100) }
   }
-  fun importLua(context:Context,raw:String):Extension {
-    val id=java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray())
+  fun importLua(context:Context,raw:String,libs:Map<String,String> = emptyMap()):Extension {
+    val id=java.security.MessageDigest.getInstance("SHA-256").digest((raw+if(libs.isEmpty()) "" else libs.toSortedMap().toString()).toByteArray())
       .take(12).joinToString("") { "%02x".format(it) }
-    val ext=Extension(2,"lua.$id",1,"Lua","Automation 4","Lua macro","automation4",listOf("ass.write"),raw)
+    val ext=Extension(2,"lua.$id",1,"Lua","Automation 4","Lua macro","automation4",listOf("ass.write"),raw,modules=libs)
     val names=macros(context,ext)
     return ExtensionApi.parse(Json.encodeToString(Extension.serializer(),ext.copy(name=names.first().take(64),
       description="Lua · "+names.joinToString(" / ").take(235))))
@@ -97,10 +98,15 @@ internal object Studio {
   fun preview(context:Context,ext:Extension,doc:SubtitleDocument,ids:Set<Long>?,options:Map<String,Int>,
               position:Long,session:StudioSession):Preview {
     if(doc.format!=SubtitleFormat.ASS) throw ExtensionFailure("Open ASS first.","افتح ملف ASS أولًا.")
+    if(ext.permissions.size>1 && ext.permissions.drop(1).any {
+      (when(it) { "audio.read" -> "peaks"; else -> it.substringBefore('.') }) !in session.media
+    }) throw ExtensionFailure("Approve required inputs.","وافق على المدخلات المطلوبة.")
     val cues=doc.cues.filter { ids==null || it.id in ids }
     if(cues.size !in 1..500) throw ExtensionFailure("Select 1–500 cues.","حدّد من سطر واحد إلى 500 سطر.")
     val header=doc.assHeader ?: doc.styles.first().toAssHeader(doc.styles)
-    val styles=styleRows(header)
+    val styles=try { styleRows(header) } catch (_:Exception) {
+      throw ExtensionFailure("Expected a standard ASS V4+ style header.","يلزم ملف ASS بترويسة أنماط V4+ قياسية.")
+    }
     val rows=JsonArray(styles+cues.map(::row))
     require(rows.toString().toByteArray().size<=ExtensionApi.LIMIT)
     val input=buildJsonObject {
@@ -110,7 +116,7 @@ internal object Studio {
       put("options",JsonObject(options.mapValues { JsonPrimitive(it.value) }))
       put("media",session.media)
       put("macro",session.macro)
-      if(ext.engine=="automation4") put("source",ext.script)
+      if(ext.engine=="automation4") { put("source",ext.script); put("modules",modules(ext)) }
       session.answer?.let { put("answer",it) }
     }
     val result=response(ExtensionRuntime.studio(context,ext,input.toString(),options))
@@ -130,7 +136,8 @@ internal object Studio {
       for(line in oldLines-styleLines.toSet()) review.add("− $line")
       for(line in styleLines-oldLines.toSet()) review.add("+ $line")
       require(review.isNotEmpty())
-      header.replaceRange(block.range,"[V4+ Styles]\n$format\n"+styleLines.joinToString("\n")+"\n\n")
+      val notes=block.value.lines().filter { it.trimStart().startsWith(";") }
+      header.replaceRange(block.range,(listOf("[V4+ Styles]",format)+notes+styleLines).joinToString("\n")+"\n\n")
     }
     val updated=events.mapIndexed { i,r ->
       val old=cues.getOrNull(i)

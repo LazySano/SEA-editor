@@ -19,7 +19,7 @@ Based on: `+Ut.LUA_COPYRIGHT;ke.exports.FENGARI_AUTHORS=Of;ke.exports.FENGARI_CO
 fengari/src/fengari.js:
   (**
   @license MIT
-  
+
   Copyright © 2017-2019 Benoit Giannangeli
   Copyright © 2017-2019 Daurnimator
   Copyright © 1994–2017 Lua.org, PUC-Rio.

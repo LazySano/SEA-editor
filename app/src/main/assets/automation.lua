@@ -42,14 +42,26 @@ aegisub = {
  dialog={display=display}, gettext=function(s) return s end,
  cancel=function() error("Cancelled",0) end,
  video_size=function() return input.project.width,input.project.height end,
- project_properties=function() return {video_position=0} end
+ project_properties=function() return {} end
 }
+local compile,loaded=load,{}
 local function module(name)
-  if name=="utils.lua" or name=="utils" then return {copy=copy,deepcopy=copy} end
-  return missing(name)
+  local key=name:gsub("%.lua$",""):gsub("/",".")
+  if loaded[key] then return loaded[key] end
+  local src=(input.modules or {})[key]
+  if src then
+    local chunk=assert(compile(src,"@"..key..".lua","t"))
+    loaded[key]=true
+    loaded[key]=chunk(key) or true
+  elseif key=="utils" then
+    loaded[key]={copy=copy,deepcopy=copy}
+  elseif key=="unicode" or key=="aegisub.unicode" then
+    loaded[key]={len=utf8.len,codepoint=utf8.codepoint,char=utf8.char,
+      chars=function(s) return s:gmatch(utf8.charpattern) end}
+  else return missing(name) end
+  return loaded[key]
 end
 include,require=module,module
-local compile=load
 io,os,debug,package,dofile,loadfile,load,print=nil,nil,nil,nil,nil,nil,nil
 local function execute()
   local chunk,err=compile(input.source,"@macro.lua","t")

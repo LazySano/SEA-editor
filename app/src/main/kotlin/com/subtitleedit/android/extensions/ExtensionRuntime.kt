@@ -90,7 +90,10 @@ internal object ExtensionRuntime {
   fun preview(context: Context, ext: Extension, doc: com.subtitleedit.android.subtitle.SubtitleDocument,
               ids: Set<Long>?, options: Map<String,Int>, key: String, positionMs: Long = 0,
               consent: Boolean = false, session: StudioSession = StudioSession()): Preview {
-    if (ext.api==2) return Studio.preview(context,ext,doc,ids,options,positionMs,session)
+    if (ext.api==2) {
+      require(ext.permissions.size==1 || consent)
+      return Studio.preview(context,ext,doc,ids,options,positionMs,session)
+    }
     val lines = ExtensionApi.lines(doc,ids)
     if (ext.layers && doc.format != com.subtitleedit.android.subtitle.SubtitleFormat.ASS)
       throw ExtensionFailure("Choose an ASS project first.","اختر مشروع ASS أولًا.")

@@ -17,11 +17,19 @@ for (const k of Object.keys(data)) {
       data[k].trim() && new RegExp(rule.pattern).test(data[k]),'Invalid '+k);
   }
 }
+if(data.api===2){
+  assert.equal(data.engine,'studio');
+  assert(!request && !('endpoint' in data));
+  assert(Array.isArray(data.permissions) && data.permissions[0]==='ass.write');
+  assert.equal(new Set(data.permissions).size,data.permissions.length);
+  assert(data.permissions.slice(1).every(p=>['frames.read','ocr.read','audio.read','file.read','model.read'].includes(p)));
+} else {
 assert.equal(data.api,1);
 const variant = schema.oneOf.find(v=>v.properties.engine.const === data.engine && !!v.required === !!request);
 assert(variant,'Invalid engine');
 assert.deepEqual(data.permissions,variant.properties.permissions.const);
-const params = ['cues','project','options','response'];
+}
+const params = data.api===2 ? ['input'] : ['cues','project','options','response'];
 if (request) {
   assert(typeof data.endpoint === 'string' && data.endpoint.length <= 256 &&
     new RegExp(schema.properties.endpoint.pattern).test(data.endpoint) && new URL(data.endpoint).hostname,
