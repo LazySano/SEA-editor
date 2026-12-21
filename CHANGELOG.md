@@ -2,6 +2,9 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/subtitle-editor-for-android/releases)
 
+## v1.0.0-beta.2
+- Added **Custom Color Themes** in **Settings** (`Ocean`, `Emerald`, `Violet`, `Rose`, `Amber`, plus `Custom` using the HSV/Brightness/Hex/RGB color picker) with full Material 3 Light and Dark palette generation.
+
 ## v1.0.0-beta.1
 - Merged **LazySano/SEA-editor** (`v0.18.0-alpha.1` through `v0.21.0-alpha.1`):
   - Local **Whisper** speech transcription (`whisper-tiny`) with 30-second preview & media timestamp preservation.

@@ -322,6 +322,7 @@ private fun SettingsContent(preferences: () -> Unit) {
   val links = LocalUriHandler.current
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
+  var showCustomColorPicker by remember { mutableStateOf(false) }
   var selectedSource by remember { mutableStateOf(UpdateSource.OFFICIAL) }
   val repo = "https://github.com/" + UpdateChecker.DEFAULT_GITHUB_REPO
   val version = BuildConfig.VERSION_NAME
@@ -348,6 +349,31 @@ private fun SettingsContent(preferences: () -> Unit) {
       SeaPreferences.language, SeaPreferences::chooseLanguage)
     Choice(tr("Appearance","المظهر"), listOf(system,"light" to tr("Light","فاتح"),"dark" to tr("Dark","داكن")),
       SeaPreferences.appearance, SeaPreferences::chooseTheme)
+    Choice(
+      tr("Theme color","لون المظهر"),
+      listOf(
+        "ocean" to tr("Ocean","محيطي"),
+        "emerald" to tr("Emerald","زمردي"),
+        "violet" to tr("Violet","بنفسجي"),
+        "rose" to tr("Rose","وردي"),
+        "amber" to tr("Amber","كهرماني"),
+        "custom" to tr("Custom","مخصص"),
+      ),
+      SeaPreferences.themeAccent,
+    ) { code ->
+      if (code == "custom") {
+        showCustomColorPicker = true
+      } else {
+        SeaPreferences.chooseThemeAccent(code)
+      }
+    }
+    Tile(
+      Icons.Default.Palette,
+      tr("Pick custom theme color","اختيار لون مظهر مخصص"),
+      String.format("#%06X", SeaPreferences.customColorArgb and 0xFFFFFF),
+    ) {
+      showCustomColorPicker = true
+    }
     Section(tr("Editing","التحرير"))
     Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
@@ -441,6 +467,17 @@ private fun SettingsContent(preferences: () -> Unit) {
         (if (SeaPreferences.arabic) parts.first() else parts.last()).removePrefix("## العربية").trim()
       }
       Text(notes, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+    if (showCustomColorPicker) {
+      com.subtitleedit.android.ui.batch.AdvancedColorPickerDialog(
+        title = tr("Custom Theme Color", "لون المظهر المخصص"),
+        initialArgb = SeaPreferences.customColorArgb,
+        onDismiss = { showCustomColorPicker = false },
+        onConfirm = { argb ->
+          SeaPreferences.chooseCustomColor(argb)
+          showCustomColorPicker = false
+        },
+      )
     }
     Tile(Icons.Default.History,tr("All SEA Editor releases","كل إصدارات SEA Editor")) { links.openUri("$repo/releases") }
     Tile(Icons.Default.Code,tr("Source and contributors","المصدر والمساهمون"),UpdateChecker.DEFAULT_GITHUB_REPO) { links.openUri(repo) }
