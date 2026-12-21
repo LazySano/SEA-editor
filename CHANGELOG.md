@@ -1,6 +1,14 @@
 # SEA Editor changelog
 
-[English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
+[English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/subtitle-editor-for-android/releases)
+
+## v1.0.0-beta.1
+- Merged **LazySano/SEA-editor** (`v0.18.0-alpha.1` through `v0.21.0-alpha.1`):
+  - Local **Whisper** speech transcription (`whisper-tiny`) with 30-second preview & media timestamp preservation.
+  - Draggable adaptive editor workspace with saved phone & tablet layouts.
+  - Independent recoverable project tabs, incoming `Open with` intent handling, and generic `BIN` subtitle provider support.
+- Labeled update channels as **Main · Stable (`narutojawad`)** and **Nightly · Alpha (`LazySano`)**.
+- Added missing icons to all editor overflow menu items.
 
 ## [v0.21.0-alpha.1](docs/releases/v0.21.0-alpha.1.md)
 
