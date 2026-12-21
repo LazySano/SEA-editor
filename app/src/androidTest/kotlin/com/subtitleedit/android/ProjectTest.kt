@@ -41,6 +41,9 @@ class ProjectTest {
       }
       val video = File(ctx.cacheDir,"timed.mkv")
       io.context.assets.open(video.name).use { input -> video.outputStream().use { input.copyTo(it) } }
+      // Resolve the implicit file manager request before launching so ActivityScenario
+      // can match the exact target component across lifecycle callbacks.
+      view.component = requireNotNull(view.resolveActivity(ctx.packageManager))
       ActivityScenario.launch<MainActivity>(view).use { scene ->
         ui.waitUntil(20000) { ui.onAllNodesWithContentDescription("Tools").fetchSemanticsNodes().isNotEmpty() }
         scene.onActivity { activity ->
@@ -62,7 +65,12 @@ class ProjectTest {
           assertEquals(3500L, cue.endTimeMs)
           vm.updateCueText(cue.id,"ثاني مشروع")
         }
-        ui.onNodeWithTag("project-0").performClick()
+        scene.onActivity { it.startActivity(Intent(view).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+        ui.waitUntil(10000) {
+          var firstActive = false
+          scene.onActivity { firstActive = tabs(it).all.size == 2 && tabs(it).active == tabs(it).all.first() }
+          firstActive
+        }
         scene.onActivity { assertEquals("أول مشروع", tabs(it).active.editor.uiState.value.selectedCue?.text) }
       }
       ActivityScenario.launch(MainActivity::class.java).use { scene ->

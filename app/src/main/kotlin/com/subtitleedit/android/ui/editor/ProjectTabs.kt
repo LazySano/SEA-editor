@@ -17,6 +17,7 @@ internal class ProjectTab(app: Application, val id: String = UUID.randomUUID().t
   val uriState = mutableStateOf<String?>(null)
   var source by uriState
   var opened by mutableStateOf(false)
+  val hasContent get() = opened || editor.uiState.value.let { it.document.cues.isNotEmpty() || it.document.isDirty || it.videoUri != null }
   var listener: Job? = null
   fun clear() {
     listener?.cancel()
@@ -74,7 +75,7 @@ internal class ProjectTabs(private val app: Application) : AndroidViewModel(app)
     val reusable = !active.opened && old.document.cues.isEmpty() && !old.document.isDirty &&
       (old.videoUri == null || video == old.videoUri)
     val tab = if (reusable) active else ProjectTab(app)
-    if (video != null) tab.editor.setVideoUri(video)
+    if (video != null && video != tab.editor.uiState.value.videoUri) tab.editor.setVideoUri(video)
     create(tab.editor)
     tab.opened = true
     if (!reusable) {
@@ -108,7 +109,7 @@ internal class ProjectTabs(private val app: Application) : AndroidViewModel(app)
   fun flush() {
     if (loading || ask || cleared) return
     lastWrite = android.os.SystemClock.elapsedRealtime()
-    val snapshots = all.filter { it.opened || it.editor.uiState.value.videoUri != null }.map { it.snapshot() }
+    val snapshots = all.filter { it.hasContent }.map { it.snapshot() }
     val selected = active.id
     // Complete a queued stop/save even after the activity's view model is cleared.
     CoroutineScope(storage).launch {

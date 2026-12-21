@@ -20,7 +20,6 @@ class MainActivity : ComponentActivity() {
     val uri = intent.data ?: return
     if (intent.action != Intent.ACTION_VIEW || uri.scheme != "content" || uri.authority == "$packageName.fileprovider") return
     tabs.incoming.add(uri)
-    setIntent(Intent(this,MainActivity::class.java))
   }
 
   override fun onNewIntent(intent: Intent) {

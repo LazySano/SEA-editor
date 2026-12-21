@@ -42,7 +42,12 @@ internal class SessionFiles(private val app: Application) {
   private val dir = File(app.noBackupFilesDir,"projects-v1")
   private val index = AtomicFile(File(dir,"tabs.json"))
   private val json = Json { ignoreUnknownKeys = true }
-  private val written = mutableMapOf<String,WeakReference<EditorUiState>>()
+  private class Saved(state: EditorUiState) {
+    val document = WeakReference(state.document)
+    val original = WeakReference(state.originalCues)
+    val name = state.originalFileName
+  }
+  private val written = mutableMapOf<String,Saved>()
 
   fun exists() = index.baseFile.isFile
   private fun file(id: String): File {
@@ -67,9 +72,9 @@ internal class SessionFiles(private val app: Application) {
       index.delete()
     } else {
       for ((info,state) in snapshots) {
-        val last = written[info.id]?.get()
-        if (last != null && last.document === state.document && last.originalCues === state.originalCues &&
-          last.originalFileName == state.originalFileName) continue
+        val last = written[info.id]
+        if (last != null && last.document.get() === state.document && last.original.get() === state.originalCues &&
+          last.name == state.originalFileName) continue
         val doc = state.document
         atomic(AtomicFile(file(info.id))) { out ->
           val wrapper = object : java.io.FilterOutputStream(out) { override fun close() = flush()
@@ -88,7 +93,7 @@ internal class SessionFiles(private val app: Application) {
             }
           }
         }
-        written[info.id] = WeakReference(state)
+        written[info.id] = Saved(state)
       }
       atomic(index) { json.encodeToStream(SessionIndex(active,snapshots.map { it.info }),it) }
     }
