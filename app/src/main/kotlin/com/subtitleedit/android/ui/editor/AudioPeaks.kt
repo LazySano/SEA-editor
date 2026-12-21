@@ -14,26 +14,38 @@ import kotlinx.coroutines.ensureActive
 
 // Decode just the selection window. Never hold a whole episode or PCM track in memory.
 internal suspend fun audioPeaks(context: Context, uri: Uri, startMs: Long, spanMs: Long): FloatArray {
+  val peaks = FloatArray(480)
+  decodeAudio(context, uri, startMs, spanMs) { timeUs, _, peak ->
+    val bin = ((timeUs - startMs * 1000) * peaks.size / (spanMs * 1000)).toInt()
+    peaks[bin] = max(peaks[bin], peak)
+  }
+  return peaks
+}
+
+internal suspend fun decodeAudio(
+  context: Context, uri: Uri, startMs: Long, spanMs: Long, trackIndex: Int? = null,
+  sample: (Long, Float, Float) -> Unit
+) {
   val extractor = MediaExtractor()
   try {
     extractor.setDataSource(context, uri, emptyMap())
-    val track = (0 until extractor.trackCount).first {
+    val track = trackIndex ?: (0 until extractor.trackCount).first {
       extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
     }
     val format = extractor.getTrackFormat(track)
     extractor.selectTrack(track)
     val first = startMs * 1000L
     val span = spanMs * 1000L
-    extractor.seekTo(first, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+    if (first > 0L) extractor.seekTo(first, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
     val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
     try {
       codec.configure(format, null, null, 0)
       codec.start()
-      val peaks = FloatArray(480)
+      var ended = false
       val info = MediaCodec.BufferInfo()
       var inputDone = false
       var idle = 0
-      var samples = 0
+      var samples = 0L
       while (idle++ < 180) {
         currentCoroutineContext().ensureActive()
         if (!inputDone) {
@@ -65,21 +77,22 @@ internal suspend fun audioPeaks(context: Context, uri: Uri, startMs: Long, spanM
             for (i in 0 until frames) {
               val t = info.presentationTimeUs - first + i * 1000000L / rate
               var peak = 0f
+              var sum = 0f
               repeat(channels) {
-                peak = max(peak, abs(if (floating) data.float else data.short / 32768f))
+                val value = if (floating) data.float else data.short / 32768f
+                sum += value
+                peak = max(peak, abs(value))
               }
               if (t in 0 until span) {
-                val bin = (t * peaks.size / span).toInt()
-                peaks[bin] = max(peaks[bin], peak)
+                sample(t + first, sum / channels, peak)
                 samples++
               }
             }
           }
         } finally { codec.releaseOutputBuffer(out, false) }
-        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) { ended = true; break }
       }
-      check(samples > 0)
-      return peaks
+      check(samples > 0 && ended)
     } finally { codec.release() }
   } finally { extractor.release() }
 }

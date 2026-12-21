@@ -1,0 +1,99 @@
+package com.subtitleedit.android
+
+import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.subtitleedit.android.ui.editor.ProjectTabs
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+
+class ProjectTest {
+  @get:Rule val ui = createEmptyComposeRule()
+  private val io = InstrumentationRegistry.getInstrumentation()
+  private val ctx = io.targetContext
+  private fun waitTag(tag: String) {
+    ui.waitUntil(20000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+  }
+  private fun tabs(activity: MainActivity) = ViewModelProvider(activity)[ProjectTabs::class.java]
+
+  @Test fun externalOpenTrackEditsAndColdRestore() {
+    val resolver = ctx.contentResolver
+    val uri = requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,ContentValues().apply {
+      put(MediaStore.MediaColumns.DISPLAY_NAME,"episode.ass")
+      put(MediaStore.MediaColumns.MIME_TYPE,"application/octet-stream")
+    }))
+    try {
+      resolver.openOutputStream(uri)!!.bufferedWriter().use {
+        it.write("[Script Info]\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hello")
+      }
+      val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/octet-stream")
+        .setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      for (mime in listOf("application/octet-stream","text/x-ass","application/x-subrip","text/vtt")) {
+        assertNotNull(Intent(view).setDataAndType(uri,mime).resolveActivity(ctx.packageManager))
+      }
+      val video = File(ctx.cacheDir,"timed.mkv")
+      io.context.assets.open(video.name).use { input -> video.outputStream().use { input.copyTo(it) } }
+      // Resolve the implicit file manager request before launching so ActivityScenario
+      // can match the exact target component across lifecycle callbacks.
+      view.component = requireNotNull(view.resolveActivity(ctx.packageManager))
+      ActivityScenario.launch<MainActivity>(view).use { scene ->
+        android.util.Log.i("ProjectTest","external launch")
+        ui.waitUntil(20000) { ui.onAllNodesWithContentDescription("Tools").fetchSemanticsNodes().isNotEmpty() }
+        scene.onActivity { activity ->
+          val vm = tabs(activity).active.editor
+          val cue = vm.uiState.value.document.cues.single()
+          assertEquals("Hello",cue.text)
+          vm.updateCueText(cue.id,"أول مشروع")
+          vm.setVideoUri(Uri.fromFile(video))
+        }
+        ui.onNodeWithContentDescription("Tools").performClick()
+        ui.onNodeWithText("Open subtitles from current video").performClick()
+        ui.waitUntil(20000) { ui.onAllNodesWithText("Track #", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Track #", substring = true).performClick()
+        waitTag("project-1")
+        android.util.Log.i("ProjectTest","track opened")
+        scene.onActivity { activity ->
+          val vm = tabs(activity).active.editor
+          val cue = vm.uiState.value.document.cues.single()
+          assertEquals(1250L, cue.startTimeMs)
+          assertEquals(3500L, cue.endTimeMs)
+          vm.updateCueText(cue.id,"ثاني مشروع")
+        }
+        // ActivityScenario attaches CLEAR_TASK to its startup intent. A second file
+        // open must not clear the task or destroy the editor that owns the tabs.
+        val again = Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/octet-stream")
+          .setClass(ctx, MainActivity::class.java)
+          .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        scene.onActivity { it.startActivity(again) }
+        ui.waitUntil(10000) {
+          var firstActive = false
+          scene.onActivity { firstActive = tabs(it).all.size == 2 && tabs(it).active == tabs(it).all.first() }
+          firstActive
+        }
+        scene.onActivity { assertEquals("أول مشروع", tabs(it).active.editor.uiState.value.selectedCue?.text) }
+      }
+      ActivityScenario.launch(MainActivity::class.java).use { scene ->
+        android.util.Log.i("ProjectTest","fresh launch")
+        waitTag("restore-projects")
+        ui.onNodeWithTag("restore-projects").performClick()
+        waitTag("project-1")
+        scene.onActivity { activity ->
+          val tabs = tabs(activity)
+          assertEquals(tabs.all.first(), tabs.active)
+          assertEquals(listOf("أول مشروع","ثاني مشروع"),tabs.all.map { it.editor.uiState.value.selectedCue?.text })
+          assertTrue(tabs.all.all { it.editor.uiState.value.document.isDirty })
+          assertTrue(tabs.all.all { it.editor.uiState.value.videoUri == Uri.fromFile(video) })
+          tabs.all.toList().forEach(tabs::close)
+        }
+      }
+    } finally { resolver.delete(uri,null,null) }
+  }
+}

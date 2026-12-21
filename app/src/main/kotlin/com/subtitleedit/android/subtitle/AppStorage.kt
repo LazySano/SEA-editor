@@ -26,8 +26,8 @@ object AppStorage {
     fileName: String,
     mimeType: String,
     bytes: ByteArray,
-  ) {
-    writeToPublicFolder(context, subfolder, fileName, mimeType) { out ->
+  ): Boolean {
+    return writeToPublicFolder(context, subfolder, fileName, mimeType) { out ->
       out.write(bytes)
     }
   }
@@ -38,8 +38,8 @@ object AppStorage {
     fileName: String,
     mimeType: String,
     sourceFile: File,
-  ) {
-    writeToPublicFolder(context, subfolder, fileName, mimeType) { out ->
+  ): Boolean {
+    return writeToPublicFolder(context, subfolder, fileName, mimeType) { out ->
       sourceFile.inputStream().use { input -> input.copyTo(out) }
     }
   }
@@ -50,8 +50,9 @@ object AppStorage {
     fileName: String,
     mimeType: String,
     writer: (OutputStream) -> Unit,
-  ) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+  ): Boolean {
+    if (fileName.isBlank() || fileName in listOf(".", "..") || fileName.any { it == '/' || it == '\\' || it.isISOControl() }) return false
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       runCatching {
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -81,10 +82,10 @@ object AppStorage {
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
           },
-        ) ?: return@runCatching
+        ) ?: return@runCatching false
 
-        resolver.openOutputStream(targetUri, "wt")?.use(writer)
-      }
+        resolver.openOutputStream(targetUri, "wt")?.use(writer) != null
+      }.getOrDefault(false)
     } else {
       @Suppress("DEPRECATION")
       runCatching {
@@ -92,7 +93,8 @@ object AppStorage {
         val subDir = File(downloadsDir, "$ROOT_FOLDER/$subfolder")
         if (!subDir.exists()) subDir.mkdirs()
         File(subDir, fileName).outputStream().use(writer)
-      }
+        true
+      }.getOrDefault(false)
     }
   }
 }

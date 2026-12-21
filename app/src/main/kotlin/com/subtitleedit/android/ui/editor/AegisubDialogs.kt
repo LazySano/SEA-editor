@@ -61,11 +61,24 @@ fun AttachmentsDialog(
               val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
               if (idx != -1 && c.moveToFirst()) c.getString(idx) else null
             } ?: "attachment.ttf"
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
+            if (!name.endsWith(".ttf", true) || name.any { it.isISOControl() || it == '/' || it == '\\' }) return@runCatching null
+            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+              val out = java.io.ByteArrayOutputStream()
+              val buffer = ByteArray(8192)
+              while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (out.size() + count > 32 * 1024 * 1024) return@runCatching null
+                out.write(buffer, 0, count)
+              }
+              out.toByteArray()
+            } ?: return@runCatching null
             name to bytes
           }.getOrNull()
         }
-        if (loaded != null) {
+        if (loaded == null) {
+          status = tr("Choose a readable TTF font up to 32 MB", "اختر خط TTF قابلًا للقراءة بحجم لا يتجاوز 32 ميغابايت")
+        } else {
           if (!loaded.first.endsWith(".ttf", ignoreCase = true)) {
             status = tr("Only .ttf fonts are supported in ASS [Fonts]", "صيغة .ttf فقط مدعومة في مرفقات ASS")
           } else {
@@ -192,14 +205,14 @@ fun AttachmentsDialog(
                 ) {
                   Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${(bytes.size / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${(bytes.size / 1024).coerceAtLeast(1)} " + tr("KB", "كيلوبايت"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                   }
                   IconButton(onClick = {
                     scope.launch {
-                      withContext(Dispatchers.IO) {
+                      val saved = withContext(Dispatchers.IO) {
                         AppStorage.saveBytesToPublicFolder(context, AppStorage.SUBFOLDER_FONTS, name, "application/octet-stream", bytes)
                       }
-                      status = tr("Saved to Downloads/SEA-Editor/Fonts/$name", "تم الحفظ في Downloads/SEA-Editor/Fonts/$name")
+                      status = if (!saved) tr("Could not save the font", "تعذّر حفظ الخط") else tr("Saved to Downloads/SEA-Editor/Fonts/$name", "تم الحفظ في Downloads/SEA-Editor/Fonts/$name")
                     }
                   }) {
                     Icon(Icons.Default.Download, contentDescription = tr("Save", "حفظ"))
@@ -248,7 +261,7 @@ fun ScriptPropertiesDialog(
           OutlinedTextField(
             value = playResX,
             onValueChange = { playResX = it.filter(Char::isDigit) },
-            label = { Text("PlayResX") },
+            label = { Text(tr("PlayResX", "العرض")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             modifier = Modifier.weight(1f),
@@ -256,7 +269,7 @@ fun ScriptPropertiesDialog(
           OutlinedTextField(
             value = playResY,
             onValueChange = { playResY = it.filter(Char::isDigit) },
-            label = { Text("PlayResY") },
+            label = { Text(tr("PlayResY", "الارتفاع")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             modifier = Modifier.weight(1f),
@@ -314,15 +327,15 @@ fun ResampleResolutionDialog(
     title = { Text(tr("Resample Resolution", "إعادة تحجيم الدقة")) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(tr("Source Resolution", "الدقة المصدرية"), style = MaterialTheme.typography.labelMedium)
+        Text(tr("Source Resolution", "الدقة الأصلية"), style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedTextField(value = fromX, onValueChange = { fromX = it.filter(Char::isDigit) }, label = { Text("X") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
-          OutlinedTextField(value = fromY, onValueChange = { fromY = it.filter(Char::isDigit) }, label = { Text("Y") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
+          OutlinedTextField(value = fromX, onValueChange = { fromX = it.filter(Char::isDigit) }, label = { Text(tr("Width", "العرض")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
+          OutlinedTextField(value = fromY, onValueChange = { fromY = it.filter(Char::isDigit) }, label = { Text(tr("Height", "الارتفاع")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
         }
-        Text(tr("Destination Resolution", "الدقة الهدف"), style = MaterialTheme.typography.labelMedium)
+        Text(tr("Destination Resolution", "الدقة الجديدة"), style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedTextField(value = toX, onValueChange = { toX = it.filter(Char::isDigit) }, label = { Text("X") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
-          OutlinedTextField(value = toY, onValueChange = { toY = it.filter(Char::isDigit) }, label = { Text("Y") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
+          OutlinedTextField(value = toX, onValueChange = { toX = it.filter(Char::isDigit) }, label = { Text(tr("Width", "العرض")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
+          OutlinedTextField(value = toY, onValueChange = { toY = it.filter(Char::isDigit) }, label = { Text(tr("Height", "الارتفاع")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           listOf("1280×720" to (1280 to 720), "1920×1080" to (1920 to 1080), "3840×2160" to (3840 to 2160)).forEach { (label, res) ->
@@ -385,7 +398,7 @@ fun TimingPostProcessorDialog(
         OutlinedTextField(
           value = snapGap,
           onValueChange = { snapGap = it.filter(Char::isDigit) },
-          label = { Text(tr("Max adjacent gap to snap (ms)", "أقصى فجوة للالتقاط (مللي ثانية)")) },
+          label = { Text(tr("Max adjacent gap to snap (ms)", "أقصى فجوة لإغلاقها (مللي ثانية)")) },
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),

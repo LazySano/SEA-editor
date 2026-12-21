@@ -12,9 +12,17 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     minSdk = 26
     targetSdk = 36
-    versionCode = 25
-    versionName = "0.18.0"
+    versionCode = 26
+    versionName = "0.21.0-alpha.1"
   }
+
+  externalNativeBuild {
+    cmake {
+      path = file("src/main/cpp/CMakeLists.txt")
+      version = "3.22.1"
+    }
+  }
+  androidResources { noCompress += "bin" }
 
   buildTypes {
     release {
@@ -45,6 +53,7 @@ kotlin {
 }
 
 dependencies {
+  implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
   implementation("io.github.peerless2012:ass-kt:0.5.1")
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)

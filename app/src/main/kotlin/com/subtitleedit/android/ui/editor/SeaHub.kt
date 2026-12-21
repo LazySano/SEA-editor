@@ -323,7 +323,7 @@ private fun SettingsContent(preferences: () -> Unit) {
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
   var selectedSource by remember { mutableStateOf(UpdateSource.OFFICIAL) }
-  val repo = "https://github.com/" + selectedSource.repoSlug
+  val repo = "https://github.com/" + UpdateChecker.DEFAULT_GITHUB_REPO
   val version = BuildConfig.VERSION_NAME
   var checking by remember { mutableStateOf(false) }
   var failed by remember { mutableStateOf(false) }
@@ -357,10 +357,12 @@ private fun SettingsContent(preferences: () -> Unit) {
       UpdateSource.entries.map { it.repoSlug to tr(it.label, it.label) },
       selectedSource.repoSlug,
     ) { slug ->
-      selectedSource = UpdateSource.entries.firstOrNull { it.repoSlug == slug } ?: UpdateSource.OFFICIAL
-      releases = emptyList()
-      hasChecked = false
-      failed = false
+      if (progress == null) {
+        selectedSource = UpdateSource.entries.firstOrNull { it.repoSlug == slug } ?: UpdateSource.OFFICIAL
+        releases = emptyList()
+        hasChecked = false
+        failed = false
+      }
     }
     Tile(Icons.Default.SystemUpdate, if (checking) tr("Checking…","جارٍ التحقق…") else tr("Check for updates","التحقق من التحديثات"),
       selectedSource.repoSlug) {
@@ -386,44 +388,47 @@ private fun SettingsContent(preferences: () -> Unit) {
     }
     releases.forEach { release ->
       Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          val badge = buildString {
-            append(release.tagName)
-            if (release.isNewer) append(" · " + tr("Newer", "أحدث"))
-            if (release.isPreRelease) append(" · " + tr("Pre-release", "تجريبي"))
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(release.tagName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+              text = when {
+                release.isNewer -> tr("Newer","أحدث")
+                release.versionName == version -> tr("Current","الحالي")
+                else -> tr("Older","أقدم")
+              },
+              style = MaterialTheme.typography.labelMedium,
+              color = if (release.isNewer) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
           }
-          Text(badge, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-            color = if (release.isNewer) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
           if (release.releaseNotes.isNotBlank()) {
-            val sections = release.releaseNotes.split("## English")
-            val text = (if (SeaPreferences.arabic) sections.first() else sections.last()).removePrefix("## العربية").trim()
-            Text(text.take(220), style = MaterialTheme.typography.bodySmall)
+            Text(release.releaseNotes, maxLines = 4, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
           }
-          val url = release.apkDownloadUrl
-          if (url != null && url.startsWith("$repo/releases/download/")) {
-            Button(enabled = progress == null, onClick = {
-              scope.launch {
-                failed = false
-                downloadingTag = release.tagName
-                progress = 0f
-                try {
-                  val apk = withContext(Dispatchers.IO) {
-                    UpdateChecker.downloadApk(context, url, release.apkName ?: "SEA-editor-${release.tagName}.apk") { progress = it }
-                  }
-                  UpdateChecker.launchApkInstaller(context, apk)
-                } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { failed = true }
-                finally {
-                  progress = null
-                  downloadingTag = null
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val url = release.apkDownloadUrl
+            if (url != null) {
+              Button(enabled = progress == null, onClick = {
+                scope.launch {
+                  failed = false
+                  downloadingTag = release.tagName
+                  progress = 0f
+                  try {
+                    val apk = withContext(Dispatchers.IO) {
+                      UpdateChecker.downloadApk(context, url, release.apkName ?: "SEA-editor.apk") { progress = it }
+                    }
+                    UpdateChecker.launchApkInstaller(context, apk)
+                  } catch (e: CancellationException) { throw e }
+                  catch (e: Exception) { failed = true }
+                  finally { progress = null; downloadingTag = null }
                 }
-              }
-            }) {
-              Text(if (downloadingTag == release.tagName) tr("Downloading…","جارٍ التنزيل…") else tr("Download ${release.tagName}","تنزيل ${release.tagName}"))
+              }) { Text(tr("Download & Install","تنزيل وتثبيت")) }
             }
-            if (downloadingTag == release.tagName) {
-              progress?.let { value -> LinearProgressIndicator(progress = { value }, modifier = Modifier.fillMaxWidth()) }
+            TextButton(onClick = { links.openUri(release.htmlUrl) }) {
+              Text(tr("Open Releases","صفحة الإصدارات"))
             }
+          }
+          if (downloadingTag == release.tagName) {
+            progress?.let { value -> LinearProgressIndicator(progress = { value }, modifier = Modifier.fillMaxWidth()) }
           }
         }
       }
@@ -437,7 +442,7 @@ private fun SettingsContent(preferences: () -> Unit) {
       }
       Text(notes, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium)
     }
-    Tile(Icons.Default.History,tr("All releases","كل الإصدارات")) { links.openUri("$repo/releases") }
+    Tile(Icons.Default.History,tr("All SEA Editor releases","كل إصدارات SEA Editor")) { links.openUri("$repo/releases") }
     Tile(Icons.Default.Code,tr("Source and contributors","المصدر والمساهمون"),UpdateChecker.DEFAULT_GITHUB_REPO) { links.openUri(repo) }
   }
 }

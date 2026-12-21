@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+/speech-deps/
+/app/src/main/assets/whisper-*
+/app/src/androidTest/assets/speech.mp4
+/app/src/androidTest/assets/timed.mkv
+/app/src/androidTest/assets/japanese.mp4

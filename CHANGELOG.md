@@ -2,6 +2,72 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
 
+## [v0.21.0-alpha.1](docs/releases/v0.21.0-alpha.1.md)
+
+### العربية
+
+- من قائمة المحرّر اختر «فتح ترجمة الفيديو الحالي» لعرض المسارات النصية المدعومة وفتح أحدها بتوقيته، مع إبقاء الفيديو مرتبطًا بالتبويب. يدعم ذلك ملفات MKV ومسارات النص الموقّت في MP4 عندما يتيحها أندرويد. النص المحروق على الصورة لا يظهر كمسار.
+- افتح ملفات ASS وSRT وVTT من مدير الملفات عبر «فتح باستخدام» ثم SEA Editor. اختر «دائمًا» إذا أتاح أندرويد الخيار. يمكن فتح ملفات ASS حتى إذا صنّفها مدير الملفات كملفات BIN. إذا لم يظهر الملف اختر «فتح ترجمة · كل الملفات» من قائمة المحرّر.
+- افتح عدة مشاريع وتنقّل بين التبويبات. يحتفظ كل تبويب بتعديلاته وموضعه وسجل التراجع أثناء العمل. فتح الملف نفسه من الرابط نفسه يعيدك إلى تبويبه.
+- تُحفظ الجلسة تلقائيًا في مساحة التطبيق الخاصة. عند تشغيل جديد، اختر استعادة المشاريع أو البدء من جديد. تشمل الاستعادة التعديلات غير المصدّرة والسطر المحدد والفيديوهات التي ما زال الوصول إليها متاحًا. صدّر الملفات للاحتفاظ بنسخة دائمة قبل مسح بيانات التطبيق أو حذفه.
+
+### English
+
+- Choose Open subtitles from current video in the editor menu. Select a supported text track to open its timed cues with the same video. This works for MKV and for MP4 timed text when exposed by Android. Burned-in captions are not separate tracks.
+- Open ASS, SRT and VTT files from a file manager with Open with → SEA Editor. Choose Always if Android offers it. ASS files reported as BIN are now selectable. If a provider still hides them, choose Open subtitle · all files in the editor menu.
+- Switch between multiple projects with independent edits, playheads and in-session undo histories. Reopening the same URI activates its existing tab.
+- The app saves a private local session automatically. On a fresh launch, restore unsaved edits, selected lines and accessible video links or start fresh. Export permanent copies before clearing app data or uninstalling.
+
+## [v0.20.0-alpha.1](docs/releases/v0.20.0-alpha.1.md)
+
+### العربية
+
+- افتح قائمة المحرّر واختر «تخصيص التخطيط». اسحب لوحة الفيديو أو الموجة الصوتية أو الحوارات أو محرّر النص أو شريط الأدوات إلى موضعها الجديد. يوضّح الخط الملوّن مكان الإدراج.
+- حدّد لوحة واضبط ارتفاعها من الشريط السفلي. على الشاشات الواسعة يمكنك ترتيب اللوحات في عمودين وسحب الفاصل لتغيير عرضهما.
+- فعّل «إظهار الموجة» لمعاينتها مع الفيديو والنص عند اختيار سطر. إذا ضاقت المساحة يمكنك تمرير العمود للوصول إلى باقي اللوحات.
+- اضغط «تطبيق» لحفظ التخطيط على الجهاز. للشاشات الضيقة والواسعة إعدادات منفصلة. يعيد «استعادة الافتراضي» تخطيط المقاس الحالي فقط، دون تغيير ملفات الترجمة.
+
+### English
+
+- Choose Customize layout in the editor menu. Drag video, waveform, dialogue, text editor and toolbar panels. A highlighted line marks the insertion point.
+- Select a panel and adjust its height with the bottom slider. On wide screens, use two columns and drag the divider to change their widths.
+- Enable Show waveform to see timing alongside the video and text with a cue selected. Scroll a column to reach panels that do not fit.
+- Apply saves your layout locally. Compact and wide windows keep separate settings. Restore default resets only the current size without changing subtitle files.
+
+## [v0.19.0-alpha.1](docs/releases/v0.19.0-alpha.1.md)
+
+### العربية
+
+- افتح فيديو ثم اختر «تفريغ صوت الفيديو» من قائمة المحرّر. حدّد مسار الصوت ولغة الكلام أو استخدم الاكتشاف التلقائي.
+- فرّغ الفيديو كاملًا أو جرّب 30 ثانية من موضع التشغيل. راجع المعاينة وافتح النتيجة كملف جديد ثم احفظها بصيغة ASS أو SRT أو VTT.
+- يعمل Whisper Tiny محليًا دون إرسال الصوت. النموذج المضمّن يزيد حجم التنزيل بنحو 32 ميغابايت. قد يستغرق التفريغ وقتًا طويلًا. أبقِ النافذة مفتوحة وراجع النص والتوقيت، خصوصًا مع الموسيقى وتداخل الأصوات.
+- التفريغ بلغة المتحدث. لا يترجم بين اللغات ولا يقرأ النص المحروق على الصورة. لاستخراج مسار ترجمة نصي موجود بتوقيته الأصلي استخدم «استخراج من MKV».
+
+### English
+
+- Open a video and choose Transcribe video audio from the editor menu. Pick an audio track and spoken language or use automatic detection.
+- Process the whole video or try 30 seconds from the playhead. Preview the result, open it as a new subtitle file and save as ASS, SRT or VTT.
+- Whisper Tiny runs locally without uploading audio. The bundled model adds about 32 MB. Processing can take time. Keep the dialog open and review text and timing, especially with music or overlapping voices.
+- Transcription keeps the spoken language. It does not translate or read burned-in captions. Use Extract from MKV for an existing text track with its original timing.
+
+## [v0.18.0-alpha.1](docs/releases/v0.18.0-alpha.1.md)
+
+### العربية
+
+- أرفق خطوط TTF بملف ASS واستخرجها، وعدّل خصائص الملف ودقته. يضبط تغيير الدقة أحجام الخطوط والهوامش ووسوم الموضع والحركة وحجم الخط.
+- أخفِ وسوم ASS من قائمة السطور دون حذفها، وحاذِ السطور المحددة مع موضع الفيديو. مدّد أوقات العرض وأغلق الفجوات القصيرة مع الحفاظ على السطور المتداخلة.
+- اسحب شريط الفيديو أو انقر على جانبيه للتنقل بمقدار 42 مللي ثانية. يبقى المحرّر ظاهرًا عند فتح لوحة المفاتيح بالوضع الأفقي.
+- افتح الفيديوهات الأخيرة واعرف الفيديو المرتبط بكل مشروع. تُحفظ نسخ الخطوط والتحديثات والنسخ الاحتياطية في Downloads/SEA-Editor عند توفر صلاحية الكتابة، مع احترام مجلد النسخ المخصص.
+- يحتفظ SEA Editor بواجهته العربية ونظام تحديثاته وتحذير التثبيت من المصدر الآخر. شكرًا لـ @narutojawad على أدوات الإصدار 0.18.0 وإصلاحاته.
+
+### English
+
+- Attach and extract TTF fonts in ASS files, edit script properties and resample resolution. Resampling scales font sizes, margins and position, movement and font-size tags.
+- Hide ASS tags in the cue list without deleting them. Align selected lines with playback, extend timings and close small gaps while preserving overlapping lines.
+- Scrub the video slider or tap either side to seek by 42 ms. The editor stays visible when the keyboard opens in landscape.
+- Reopen recent videos and see linked video names. Copies of fonts, updates and automatic backups go to Downloads/SEA-Editor when writable. Custom backup folders remain supported.
+- SEA Editor retains its Arabic interface, update source defaults and compatibility warning. Thanks to @narutojawad for the upstream 0.18.0 tools and fixes.
+
 ## [v0.17.0-alpha.3](docs/releases/v0.17.0-alpha.3.md)
 
 ### العربية
@@ -53,25 +119,6 @@
 ---
 
 ## Original project history
-
-## v0.18.0
-- **Aegisub Tools & `[Fonts]` Attachments:** Added Attachments & Fonts manager with `.ttf` ASS `[Fonts]` UU-encoding/decoding, Shift Selection to Current Video Frame, Script Properties, Resample Resolution, Timing Post-Processor, and Toggle ASS Tags (`{\t}`).
-- **Video Preview Controls:** Added a live-scrubbing video time slider with total duration and one-tap frame stepping (left half = `-1` frame, right half = `+1` frame).
-- **Recent Projects & Unified Storage:** Added opened videos and linked video names to Home **Recent projects**, and mirrored Updates, Fonts, and Auto Backups into `Downloads/SEA-Editor/`.
-
-## v0.17.3
-- Fixed soft keyboard not opening in landscape mode when editing subtitles with video preview active (kept editor workspace mounted when IME opens).
-- Updated README feature guide and tablet preview screenshots.
-
-## v0.17.2
-- Merged **LazySano/SEA-editor** (`v0.17.0-alpha.3`) updates: Arabic text tools & `reviewWordCount` tests, ICU brace-escaping, and docs/UI refinements.
-
-## v0.17.1
-- Fixed Android ICU `PatternSyntaxException` crash in **Quality Check**, **TextTools**, and **Review Notes** (escaped `}` in regexes).
-
-## v0.16
-- Added **SEA-editor Fork** (`LazySano/SEA-editor`) as an update source alongside **Official** (`narutojawad/subtitle-editor-for-android`).
-- Added release list in **About & Updates** so users can choose which release to download and install.
 
 ## v0.15
 - Renamed app and project to **Subtitle Editor for Android**.

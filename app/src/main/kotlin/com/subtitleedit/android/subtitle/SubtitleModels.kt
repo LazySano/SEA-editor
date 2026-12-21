@@ -15,6 +15,7 @@ enum class SubtitleFormat(val extension: String, val displayName: String, val mi
   }
 }
 
+@kotlinx.serialization.Serializable
 data class SubtitleCue(
   val id: Long,
   val index: Int,
@@ -42,6 +43,7 @@ data class SubtitleCue(
     get() = charsPerSecond > 25
 }
 
+@kotlinx.serialization.Serializable
 data class SubtitleDocument(
   val fileName: String = "untitled.ass",
   val format: SubtitleFormat = SubtitleFormat.ASS,
@@ -52,7 +54,7 @@ data class SubtitleDocument(
   val styles: List<AssStyleConfig> = listOf(AssStyleConfig()),
 ) {
   // A data-class copy after any edit deliberately discards the source snapshot.
-  internal var originalAss: String? = null
+  @kotlinx.serialization.Transient internal var originalAss: String? = null
 
   fun previewScript(): String {
     if (format == SubtitleFormat.ASS) return originalAss ?: SubtitleSerializer.serialize(this)

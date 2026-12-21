@@ -67,6 +67,7 @@ data class EditorUiState(
   val autosaveFolderName: String = "Downloads/SEA-Editor/Auto Backups/",
   val lastAutosaveName: String? = null,
   val isExtractingMkv: Boolean = false,
+  val trackSource: Uri? = null,
   val pendingMkvTracks: List<MkvSubtitleTrack> = emptyList(),
   val statusMessage: String? = null,
 ) {
@@ -103,6 +104,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   private val undoStack = ArrayDeque<SubtitleDocument>()
   private val redoStack = ArrayDeque<SubtitleDocument>()
   private var autosaveJob: Job? = null
+  internal var backupSuffix = ""
 
   init {
     val firstId = _uiState.value.document.cues.firstOrNull()?.id
@@ -131,17 +133,20 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     autosaveJob = viewModelScope.launch {
       delay(400L)
       val snap = _uiState.value
+      val doc = snap.document
+      val backup = if (backupSuffix.isEmpty()) doc else doc.copy(
+        fileName = doc.fileName.substringBeforeLast('.') + "-" + backupSuffix + "." + doc.format.extension)
       val appCtx = getApplication<Application>()
       val savedName = withContext(Dispatchers.IO) {
         runCatching {
           AutosaveManager.saveAutosave(
             context = appCtx,
-            document = snap.document,
+            document = backup,
             encoding = snap.encoding,
             fallbackStyle = snap.assStyleConfig,
             customTreeUri = snap.autosaveFolderUri,
           )
-          AutosaveManager.autosaveFileName(snap.document.fileName, snap.document.format)
+          AutosaveManager.autosaveFileName(backup.fileName, backup.format)
         }.getOrNull()
       }
       if (savedName != null) {
@@ -211,8 +216,16 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
-  fun loadDocument(content: String, fileName: String) {
-    val parsed = SubtitleParser.parse(content, fileName)
+  internal fun restoreTab(snapshot: EditorUiState) {
+    val defaults = _uiState.value
+    _uiState.value = snapshot.copy(cpsWarningThreshold = defaults.cpsWarningThreshold,
+      autoSeekVideoOnTap = defaults.autoSeekVideoOnTap, autosaveEnabled = defaults.autosaveEnabled,
+      autosaveFolderUri = defaults.autosaveFolderUri, autosaveFolderName = defaults.autosaveFolderName)
+  }
+
+  fun loadDocument(content: String, fileName: String) = loadParsed(SubtitleParser.parse(content, fileName))
+
+  internal fun loadParsed(parsed: SubtitleDocument) {
     undoStack.clear()
     redoStack.clear()
     _uiState.update {
@@ -230,13 +243,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun extractFromMkv(context: Context, uri: Uri, fileName: String) {
+    if (_uiState.value.isExtractingMkv) return
     viewModelScope.launch {
-      _uiState.update { it.copy(isExtractingMkv = true, statusMessage = tr("Scanning MKV tracks...","جارٍ فحص مسارات MKV…")) }
+      _uiState.update { it.copy(isExtractingMkv = true, statusMessage = tr("Scanning subtitle tracks…","جارٍ فحص مسارات الترجمة…")) }
       val result = withContext(Dispatchers.IO) {
         runCatching {
-          context.contentResolver.openInputStream(uri)?.use { stream ->
-            MkvSubtitleExtractor.extractTracks(stream, fileName)
-          } ?: emptyList()
+          com.subtitleedit.android.subtitle.VideoSubtitles.tracks(context.applicationContext, uri, fileName)
         }
       }
       val tracks = result.getOrNull().orEmpty()
@@ -244,23 +256,21 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
-            statusMessage = tr("Unable to read MKV","تعذرت قراءة مسارات MKV"),
+            statusMessage = tr("Cannot read video tracks","تعذّرت قراءة مسارات الفيديو"),
           )
         }
       } else if (tracks.isEmpty()) {
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
-            statusMessage = tr("No text subtitle tracks (SRT/ASS/VTT) found in MKV","لم يُعثر على ترجمة نصية في MKV"),
+            statusMessage = tr("No supported text subtitles. Try transcribing audio.","لم يُعثر على ترجمة نصية مدعومة. جرّب تفريغ الصوت."),
           )
         }
-      } else if (tracks.size == 1) {
-        _uiState.update { it.copy(isExtractingMkv = false) }
-        selectMkvTrack(tracks.first())
       } else {
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
+            trackSource = uri, statusMessage = null,
             pendingMkvTracks = tracks,
           )
         }
@@ -287,7 +297,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun dismissMkvTrackPicker() {
-    _uiState.update { it.copy(pendingMkvTracks = emptyList()) }
+    _uiState.update { it.copy(pendingMkvTracks = emptyList(), trackSource = null) }
   }
 
   fun loadOriginalForTranslation(content: String, fileName: String) {
@@ -357,6 +367,17 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     } else {
       _uiState.update { it.copy(statusMessage = tr("All cues look translated","جميع الأسطر مترجمة")) }
     }
+  }
+
+  fun openTranscript(cues: List<SubtitleCue>) {
+    if (cues.isEmpty()) return
+    newEmptyDocument()
+    _uiState.update {
+      it.copy(document = it.document.copy(fileName = "speech-${System.currentTimeMillis()}.ass",
+        cues = cues.map { cue -> cue.copy(styleName = it.assStyleConfig.name) }, isDirty = true),
+        selectedCueId = cues.first().id)
+    }
+    scheduleAutosave()
   }
 
   fun newEmptyDocument() {
@@ -812,7 +833,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   fun updateScriptProperties(props: com.subtitleedit.android.subtitle.ScriptProperties) {
     val doc = _uiState.value.document
-    val header = com.subtitleedit.android.subtitle.AegisubTools.applyScriptProperties(doc.assHeader, props)
+    val header = com.subtitleedit.android.subtitle.AegisubTools.applyScriptProperties(doc.assHeader ?: doc.styles.firstOrNull()?.toAssHeader(doc.styles), props)
     commitDocument(doc.copy(assHeader = header))
     _uiState.update { it.copy(statusMessage = tr("Script properties updated", "تم تحديث خصائص السكربت")) }
   }

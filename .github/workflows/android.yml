@@ -22,6 +22,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare offline speech recognition
+        run: |
+          bash scripts/prepare-speech.sh
       - name: Test and build
         shell: bash
         run: |

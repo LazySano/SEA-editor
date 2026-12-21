@@ -96,6 +96,16 @@ class SeaNavigationTest {
     ui.onNodeWithText("جديد").performClick()
     ui.onNodeWithContentDescription("الرئيسية").assertExists()
     snapshot("editor")
+    ui.onNodeWithContentDescription("الأدوات").performClick()
+    ui.onNodeWithText("تخصيص التخطيط").performClick()
+    val wave = ui.onNodeWithTag("layout-WAVE")
+    val video = ui.onNodeWithTag("layout-VIDEO")
+    val distance = video.fetchSemanticsNode().boundsInRoot.top - wave.fetchSemanticsNode().boundsInRoot.center.y
+    wave.performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(0f, distance + 5f), 550) }
+    org.junit.Assert.assertTrue(wave.fetchSemanticsNode().boundsInRoot.top < video.fetchSemanticsNode().boundsInRoot.top)
+    ui.onNodeWithText("تطبيق").performClick()
+    ui.onNodeWithTag("workspace-LINES").assertExists()
+    snapshot("layout")
     ui.onNodeWithContentDescription("الرئيسية").performClick()
     ui.onNodeWithText("الأدوات").performClick()
     ui.onNodeWithText("مراجعة الجودة").assertExists()

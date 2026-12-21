@@ -98,7 +98,8 @@ object AegisubTools {
     val sx = toX.toDouble() / fromX.coerceAtLeast(1)
     val sy = toY.toDouble() / fromY.coerceAtLeast(1)
     val props = parseScriptProperties(doc.assHeader).copy(playResX = toX, playResY = toY)
-    val updatedHeader = applyScriptProperties(doc.assHeader, props)
+    val header = doc.assHeader ?: doc.styles.firstOrNull()?.toAssHeader(doc.styles)
+    val updatedHeader = applyScriptProperties(header, props)
     val updatedStyles = doc.styles.map { st ->
       st.copy(
         fontSize = (st.fontSize * sy).roundToInt().coerceAtLeast(8).toFloat(),
@@ -110,6 +111,28 @@ object AegisubTools {
         playResX = toX,
         playResY = toY,
       )
+    }
+    // Preserve custom columns, colours and style attributes outside the resampling scope.
+    var inStyles = false
+    var columns = emptyList<String>()
+    val scaledHeader = updatedHeader.lines().joinToString("\n") { line ->
+      val raw = line.trimStart()
+      if (raw.startsWith("[")) inStyles = raw.trim().equals("[V4+ Styles]", true)
+      if (inStyles && raw.startsWith("Format:", true)) {
+        columns = raw.substringAfter(':').split(',').map { it.trim().lowercase() }
+      }
+      if (!inStyles || !raw.startsWith("Style:", true)) return@joinToString line
+      val values = raw.substringAfter(':').split(',')
+      "Style: " + values.mapIndexed { i, value ->
+        val number = value.trim().toDoubleOrNull()
+        if (number == null || !number.isFinite()) value.trim() else when (columns.getOrNull(i)) {
+          "fontsize" -> (number * sy).roundToInt().coerceAtLeast(8).toString()
+          "marginl", "marginr" -> (number * sx).roundToInt().toString()
+          "marginv" -> (number * sy).roundToInt().toString()
+          "outline", "shadow" -> ((number * sy * 10).roundToInt() / 10.0).toString()
+          else -> value.trim()
+        }
+      }.joinToString(",")
     }
     val updatedCues = doc.cues.map { cue ->
       var t = posRegex.replace(cue.text) { m ->
@@ -130,7 +153,7 @@ object AegisubTools {
       }
       cue.copy(text = t)
     }
-    return doc.copy(assHeader = updatedHeader, styles = updatedStyles, cues = updatedCues, isDirty = true)
+    return doc.copy(assHeader = scaledHeader, styles = updatedStyles, cues = updatedCues, isDirty = true)
   }
 
   fun timingPostProcess(
@@ -145,9 +168,11 @@ object AegisubTools {
       val prevEnd = if (i > 0) result[i - 1].endTimeMs else 0L
       val nextStart = if (i < result.lastIndex) result[i + 1].startTimeMs else Long.MAX_VALUE
       val cur = result[i]
+      // Preserve existing overlaps (especially layered karaoke and signs).
+      if (prevEnd > cur.startTimeMs || nextStart < cur.endTimeMs) continue
       val newStart = (cur.startTimeMs - leadInMs.coerceAtLeast(0L)).coerceAtLeast(prevEnd)
       val newEnd = (cur.endTimeMs + leadOutMs.coerceAtLeast(0L)).coerceAtMost(nextStart)
-      result[i] = cur.copy(startTimeMs = newStart, endTimeMs = maxOf(newStart + 100L, newEnd))
+      result[i] = cur.copy(startTimeMs = newStart, endTimeMs = maxOf(cur.endTimeMs, newEnd))
     }
     if (maxGapSnapMs > 0L) {
       for (i in 0 until result.lastIndex) {

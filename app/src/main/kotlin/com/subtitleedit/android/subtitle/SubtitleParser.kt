@@ -122,7 +122,8 @@ object SubtitleParser {
         continue
       }
       if (inFonts) {
-        if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+        if (trimmed.startsWith("[") && trimmed.endsWith("]") && (trimmed.any { it.isLowerCase() } ||
+            trimmed in setOf("[EVENTS]", "[GRAPHICS]", "[V4+ STYLES]", "[SCRIPT INFO]"))) {
           flushFont()
           inFonts = false
         } else if (trimmed.startsWith("fontname:", ignoreCase = true)) {
