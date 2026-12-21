@@ -10,6 +10,14 @@
 
 > **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.21.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.21.0-alpha.1/SHA256SUMS)
 
+## Aegisub macro import · API 2 on main
+
+[Illustrated Lua import and Studio developer guide](docs/extensions/STUDIO.md)
+
+Pick a .lua file in Extensions, review access and try a command on one cue. Automation 4 compatibility is partial. Studio packages can also edit ASS tags and styles and use approved video and audio samples.
+
+<p><img width="30%" src="docs/extensions/images/lua-install.png" alt="lua-install"> <img width="30%" src="docs/extensions/images/lua-form.png" alt="lua-form"> <img width="30%" src="docs/extensions/images/lua-diff.png" alt="lua-diff"></p>
+
 ## Extensions · API 1 on main
 
 [Build and install an extension with screenshots](docs/extensions/README.md) · [Compatibility policy](docs/extensions/COMPATIBILITY.md)

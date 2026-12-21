@@ -12,6 +12,14 @@
 
 > **إصدار تجريبي.** احتفظ بنسخة من الملفات الأصلية قبل التعديل. [آخر التغييرات](docs/releases/v0.21.0-alpha.1.md) · [بصمة ملف التحميل](https://github.com/LazySano/SEA-editor/releases/download/v0.21.0-alpha.1/SHA256SUMS)
 
+## استيراد سكربتات Aegisub · API 2 على main
+
+[طريقة تشغيل Lua بالصور ودليل المطوّر](docs/extensions/STUDIO.ar.md)
+
+اختر ملف ‎.lua من الإضافات، راجع الصلاحيات وجرّب الأمر على سطر محدد. التوافق جزئي مع Automation 4. تتيح حزم Studio أيضًا تعديل وسوم ASS والأنماط وقراءة عينات من الفيديو والصوت بموافقتك.
+
+<p><img width="30%" src="docs/extensions/images/lua-install.png" alt="lua-install"> <img width="30%" src="docs/extensions/images/lua-form.png" alt="lua-form"> <img width="30%" src="docs/extensions/images/lua-diff.png" alt="lua-diff"></p>
+
 ## الإضافات · API 1 على main
 
 [تعلّم بناء إضافة وتثبيتها بالصور](docs/extensions/README.ar.md) · [سياسة التوافق](docs/extensions/COMPATIBILITY.md)

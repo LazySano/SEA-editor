@@ -1,5 +1,7 @@
 # تطوير إضافات SEA Editor · API 1
 
+[استيراد Lua وتطوير إضافات Studio · API 2](STUDIO.ar.md)
+
 [English](README.md) · [سياسة التوافق](COMPATIBILITY.md)
 
 ## من الاستيراد إلى التراجع

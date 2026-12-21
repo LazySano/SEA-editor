@@ -1,5 +1,7 @@
 # SEA Editor extensions · API 1
 
+[Import Lua macros and build Studio extensions · API 2](STUDIO.md)
+
 [العربية](README.ar.md) · [Compatibility policy](COMPATIBILITY.md)
 
 ## Install and try a package
