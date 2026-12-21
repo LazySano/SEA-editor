@@ -45,6 +45,7 @@ class ProjectTest {
       // can match the exact target component across lifecycle callbacks.
       view.component = requireNotNull(view.resolveActivity(ctx.packageManager))
       ActivityScenario.launch<MainActivity>(view).use { scene ->
+        android.util.Log.i("ProjectTest","external launch")
         ui.waitUntil(20000) { ui.onAllNodesWithContentDescription("Tools").fetchSemanticsNodes().isNotEmpty() }
         scene.onActivity { activity ->
           val vm = tabs(activity).active.editor
@@ -58,6 +59,7 @@ class ProjectTest {
         ui.waitUntil(20000) { ui.onAllNodesWithText("Track #", substring = true).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Track #", substring = true).performClick()
         waitTag("project-1")
+        android.util.Log.i("ProjectTest","track opened")
         scene.onActivity { activity ->
           val vm = tabs(activity).active.editor
           val cue = vm.uiState.value.document.cues.single()
@@ -65,7 +67,12 @@ class ProjectTest {
           assertEquals(3500L, cue.endTimeMs)
           vm.updateCueText(cue.id,"ثاني مشروع")
         }
-        scene.onActivity { it.startActivity(Intent(view).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+        // ActivityScenario attaches CLEAR_TASK to its startup intent. A second file
+        // open must not clear the task or destroy the editor that owns the tabs.
+        val again = Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/octet-stream")
+          .setClass(ctx, MainActivity::class.java)
+          .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        scene.onActivity { it.startActivity(again) }
         ui.waitUntil(10000) {
           var firstActive = false
           scene.onActivity { firstActive = tabs(it).all.size == 2 && tabs(it).active == tabs(it).all.first() }
@@ -74,6 +81,7 @@ class ProjectTest {
         scene.onActivity { assertEquals("أول مشروع", tabs(it).active.editor.uiState.value.selectedCue?.text) }
       }
       ActivityScenario.launch(MainActivity::class.java).use { scene ->
+        android.util.Log.i("ProjectTest","fresh launch")
         waitTag("restore-projects")
         ui.onNodeWithTag("restore-projects").performClick()
         waitTag("project-1")

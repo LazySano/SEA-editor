@@ -42,7 +42,7 @@ jobs:
           api-level: 34
           arch: x86_64
           script: |
-            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ProjectTest --console=plain
+            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ProjectTest --console=plain || (adb logcat -d -s ProjectTest:I AndroidRuntime:E | tail -60; exit 1)
             adb shell wm size 1920x1200
             adb shell wm density 240
             bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.WorkspaceTest --console=plain
