@@ -12,6 +12,14 @@
 
 > **إصدار تجريبي.** احتفظ بنسخة من الملفات الأصلية قبل التعديل. [آخر التغييرات](docs/releases/v0.21.0-alpha.1.md) · [بصمة ملف التحميل](https://github.com/LazySano/SEA-editor/releases/download/v0.21.0-alpha.1/SHA256SUMS)
 
+## الإضافات · API 1 على main
+
+[تعلّم بناء إضافة وتثبيتها بالصور](docs/extensions/README.ar.md) · [سياسة التوافق](docs/extensions/COMPATIBILITY.md)
+
+تتيح المنظومة تحرير النص والتوقيت وتوليد طبقات ASS ومعاينتها عبر libass مع تراجع بخطوة واحدة. الصور من تجربة محلية على المحاكي.
+
+<p><img width="30%" src="docs/extensions/images/controls.png" alt="controls"> <img width="30%" src="docs/extensions/images/preview.png" alt="preview"> <img width="30%" src="docs/extensions/images/applied.png" alt="applied"></p>
+
 ## جولة في الواجهة
 
 | الرئيسية | المحرّر | الأدوات | الإعدادات |

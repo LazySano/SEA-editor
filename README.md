@@ -10,6 +10,14 @@
 
 > **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.21.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.21.0-alpha.1/SHA256SUMS)
 
+## Extensions · API 1 on main
+
+[Build and install an extension with screenshots](docs/extensions/README.md) · [Compatibility policy](docs/extensions/COMPATIBILITY.md)
+
+Edit text and timing or generate ASS layers with libass preview and one-step undo. Screenshots show a local emulator test.
+
+<p><img width="30%" src="docs/extensions/images/controls.png" alt="controls"> <img width="30%" src="docs/extensions/images/preview.png" alt="preview"> <img width="30%" src="docs/extensions/images/applied.png" alt="applied"></p>
+
 ## Inside SEA Editor
 
 | Home | Editor | Tools | Settings |

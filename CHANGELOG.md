@@ -2,6 +2,11 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
 
+## [v0.22.0-alpha.1](docs/releases/v0.22.0-alpha.1.md)
+
+- منظومة الإضافات ومعاينة الطبقات وفحوص توافق API 1.
+- Extension framework, layer preview and API 1 compatibility checks.
+
 ## [v0.21.0-alpha.1](docs/releases/v0.21.0-alpha.1.md)
 
 ### العربية
