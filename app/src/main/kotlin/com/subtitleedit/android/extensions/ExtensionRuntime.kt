@@ -6,9 +6,6 @@ import androidx.javascriptengine.IsolateStartupParameters
 import androidx.javascriptengine.JavaScriptSandbox
 import java.io.File
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.HttpsURLConnection
-import java.net.URL
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -53,8 +50,10 @@ internal object ExtensionRuntime {
     "يتطلب التشغيل إصدارًا متوافقًا من Android System WebView يدعم العزل.")
 
   @Synchronized
-  fun local(context: Context, ext: Extension, lines: List<Line>): List<List<String>> {
-    require(!ext.remote && ext.engine == "javascript")
+  private fun evaluate(context: Context, ext: Extension, lines: List<Line>,
+                       project: ProjectInfo, options: Map<String,Int>, body: String, response: String): String {
+    for (control in ext.controls) require(options.getValue(control.key) in control.min..control.max)
+    require(options.size == ext.controls.size)
     if (!JavaScriptSandbox.isSupported()) unavailable()
     val pending = JavaScriptSandbox.createConnectedInstanceAsync(context.applicationContext)
     val sandbox = try { pending.get(10,TimeUnit.SECONDS) }
@@ -68,49 +67,32 @@ internal object ExtensionRuntime {
         setMaxEvaluationReturnSizeBytes(ExtensionApi.LIMIT)
       }
       box.createIsolate(limits).use { isolate ->
-        val input = Json.encodeToString(lines)
-        val code = "JSON.stringify((function(cues){\n'use strict';\n" + requireNotNull(ext.script) + "\n})(" + input + "))"
+        val input = Json.encodeToString(lines) + "," + Json.encodeToString(project) + "," + Json.encodeToString(options)
+        val helpers = context.assets.open("sea-api-1.js").bufferedReader().use { it.readText() }
+        val code = helpers + "\nJSON.stringify((function(cues, project, options, response){\n'use strict';\n" + body + "\n})(" + input + ",JSON.parse(" + Json.encodeToString(response) + ")))"
         val raw = isolate.evaluateJavaScriptAsync(code).get(5,TimeUnit.SECONDS)
         require(raw.toByteArray().size <= ExtensionApi.LIMIT)
-        return Json.decodeFromString<List<List<String>>>(raw)
+        return raw
       }
     }
   }
 
-  @Serializable private data class Request(val text: List<String>, val target_lang: String)
-  @Serializable private data class Translation(val text: String)
-  @Serializable private data class Response(val translations: List<Translation>)
-
-  // No package-supplied hosts, headers or authentication callbacks.
-  fun translate(ext: Extension, lines: List<Line>, key: String): List<List<String>> {
-    require(ext.engine == "deepl-free" && ext.script == null && key.length in 1..256 && key.all { it.code in 33..126 })
-    val parts = lines.flatMap { it.parts }
-    val bytes = Json.encodeToString(Request(parts,requireNotNull(ext.target))).toByteArray()
-    if (parts.size !in 1..50 || bytes.size > 120000)
-      throw ExtensionFailure("Select up to 50 text fragments per request.","حدّد 50 مقطعًا نصيًا على الأكثر لكل طلب.")
-    val connection = URL("https://api-free.deepl.com/v2/translate").openConnection() as HttpsURLConnection
-    try {
-      connection.instanceFollowRedirects = false
-      connection.useCaches = false
-      connection.connectTimeout = 10000
-      connection.readTimeout = 25000
-      connection.requestMethod = "POST"
-      connection.doOutput = true
-      connection.setRequestProperty("Content-Type","application/json")
-      connection.setRequestProperty("Authorization","DeepL-Auth-Key $key")
-      connection.setFixedLengthStreamingMode(bytes.size)
-      connection.outputStream.use { it.write(bytes) }
-      val status = connection.responseCode
-      if (status != 200) throw ExtensionFailure("DeepL error ($status). Check your key and quota.",
-        "خطأ من DeepL ($status). تحقّق من المفتاح والرصيد.")
-      return translated(lines,connection.inputStream.use(ExtensionApi::bounded))
-    } finally { connection.disconnect() }
-  }
-
-  internal fun translated(lines: List<Line>, raw: String): List<List<String>> {
-    val response = Json { ignoreUnknownKeys = true }.decodeFromString<Response>(raw)
-    require(response.translations.size == lines.sumOf { it.parts.size })
-    val iterator = response.translations.iterator()
-    return lines.map { line -> line.parts.map { iterator.next().text } }
+  fun preview(context: Context, ext: Extension, doc: com.subtitleedit.android.subtitle.SubtitleDocument,
+              ids: Set<Long>?, options: Map<String,Int>, key: String, positionMs: Long = 0,
+              consent: Boolean = false): Preview {
+    val lines = ExtensionApi.lines(doc,ids)
+    if (ext.layers && doc.format != com.subtitleedit.android.subtitle.SubtitleFormat.ASS)
+      throw ExtensionFailure("Choose an ASS project first.","اختر مشروع ASS أولًا.")
+    val project = LayerApi.info(doc,positionMs)
+    val response = if (ext.remote) {
+      require(consent)
+      val body = evaluate(context,ext,lines,project,options,requireNotNull(ext.request),"null")
+      require(Json.parseToJsonElement(body) is kotlinx.serialization.json.JsonObject)
+      NetworkBroker.post(requireNotNull(ext.endpoint),body,key)
+    } else "null"
+    val raw = evaluate(context,ext,lines,project,options,requireNotNull(ext.script),response)
+    if (ext.timing) return LayerApi.timing(doc,lines,raw)
+    return if (ext.layers) LayerApi.preview(doc,lines,raw)
+      else ExtensionApi.preview(doc,lines,Json.decodeFromString<List<List<String>>>(raw))
   }
 }

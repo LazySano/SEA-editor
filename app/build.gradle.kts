@@ -53,6 +53,7 @@ kotlin {
 }
 
 dependencies {
+  implementation("com.squareup.okhttp3:okhttp:4.12.0")
   implementation("androidx.javascriptengine:javascriptengine:1.1.1")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
   implementation("io.github.peerless2012:ass-kt:0.5.1")

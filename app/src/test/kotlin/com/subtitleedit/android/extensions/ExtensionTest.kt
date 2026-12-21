@@ -8,15 +8,14 @@ import org.junit.Test
 class ExtensionTest {
   private val first = SubtitleCue(1,1,1000,2000,"{\\k20}Hello\\N<i>SEA</i>")
   private val doc = SubtitleDocument(cues = listOf(first,first.copy(id = 2,index = 2,text = "{\\p1}m 0 1 l 2 3")))
-  private val manifest = File("src/main/assets/extensions/arabic.sea.json").readText()
+  private val manifest = """{"api":1,"id":"test.fixture","version":1,"name":"Fixture","author":"QA","description":"Unit test","engine":"javascript","permissions":["text.write"],"script":"return []"}"""
   @Test fun rejectIncompatiblePackages() {
     assertEquals(1,ExtensionApi.parse(manifest).api)
-    listOf(manifest.replace("\"api\": 1","\"api\": 2"),manifest.replace("text.write","files.read"),
-      manifest.replace("org.sea.arabic-punctuation","../x"), manifest.replace("javascript","native"),
+    listOf(manifest.replace("\"api\":1","\"api\":2"),manifest.replace("text.write","files.read"),
+      manifest.replace("test.fixture","../x"), manifest.replace("javascript","native"),
       manifest.replace("script\"","other\""),"x".repeat(131073)).forEach {
       assertTrue(runCatching { ExtensionApi.parse(it) }.isFailure)
     }
-    assertTrue(ExtensionApi.parse(File("../examples/extensions/deepl-ar.sea.json").readText()).remote)
   }
   @Test fun preserveMarkupAndRejectBadResults() {
     val lines = ExtensionApi.lines(doc,null)
@@ -29,10 +28,30 @@ class ExtensionTest {
       assertTrue(runCatching { ExtensionApi.preview(doc,lines,listOf(bad)) }.isFailure)
     }
   }
-  @Test fun mockTranslation() {
+  @Test fun validateLayersAndTiming() {
     val lines = ExtensionApi.lines(doc,null)
-    val translated = ExtensionRuntime.translated(lines,"""{"translations":[{"text":"أهلاً"},{"text":"بك"}]}""")
-    assertEquals(listOf("أهلاً","بك"),translated.single())
-    assertTrue(runCatching { ExtensionRuntime.translated(lines,"""{"translations":[]}""") }.isFailure)
+    val layer = """[{"source":1,"layer":3,"x":200,"y":120,"to":[240,120],"text":"QA","color":"#112233"}]"""
+    val added = LayerApi.preview(doc,lines,layer).additions.single()
+    assertEquals("3",added.assFields["layer"])
+    assertTrue(added.text.contains("\\move(200,120,240,120)"))
+    assertTrue(added.text.contains("\\1c&H332211&"))
+    assertEquals(1200L,lines.first().syllables.first().endMs)
+    for (bad in listOf(layer.replace("QA","{tag}"), layer.replace("200","99000"),layer.replace("source\":1","source\":2"))) {
+      assertTrue(runCatching { LayerApi.preview(doc,lines,bad) }.isFailure)
+    }
+    val timing = """[{"startMs":510,"endMs":930}]"""
+    val updated = LayerApi.timing(doc,lines,timing).applyToSource()
+    assertEquals(510L,updated.cues.first().startTimeMs)
+    assertEquals(first.text,updated.cues.first().text)
+    assertTrue(runCatching { LayerApi.timing(doc,lines,timing.replace("930","100")) }.isFailure)
+  }
+  @Test fun networkNeedsExplicitGrant() {
+    val connected = manifest.dropLast(1) + ""","endpoint":"https://example.org/data","request":"return {}"}"""
+    assertTrue(runCatching { ExtensionApi.parse(connected) }.isFailure)
+    val approved = connected.replace("\"text.write\"","\"text.write\",\"network.post\"")
+    assertTrue(ExtensionApi.parse(approved).remote)
+    assertTrue(runCatching { ExtensionApi.parse(approved.replace("https:","http:")) }.isFailure)
+    assertFalse(NetworkBroker.allowed(byteArrayOf(127,0,0,1)))
+    assertFalse(NetworkBroker.allowed(byteArrayOf(10,0,0,2)))
   }
 }

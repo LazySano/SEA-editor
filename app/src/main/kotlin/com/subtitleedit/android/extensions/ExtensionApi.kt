@@ -17,18 +17,29 @@ internal data class Extension(
   val engine: String,
   val permissions: List<String>,
   val script: String? = null,
-  val target: String? = null,
+  val endpoint: String? = null,
+  val request: String? = null,
+  val controls: List<Control> = emptyList(),
   val nameAr: String? = null,
   val descriptionAr: String? = null,
 ) {
-  val remote get() = engine == "deepl-free"
+  val timing get() = engine == "timing"
+  val layers get() = engine == "ass-layers"
+  val remote get() = endpoint != null
 }
 
 internal class ExtensionFailure(val en: String, val ar: String) : Exception(en)
-internal data class Preview(val source: SubtitleDocument, val changes: Map<Long,String>)
+internal data class Preview(val source: SubtitleDocument, val changes: Map<Long,String>, val additions: List<SubtitleCue> = emptyList(),
+                            val retimed: Map<Long,SubtitleCue> = emptyMap()) {
+  val count get() = additions.size + changes.size + retimed.size
+  fun applyToSource() = source.copy(cues = source.cues.map { cue ->
+    retimed[cue.id] ?: changes[cue.id]?.let { cue.copy(text = it) } ?: cue
+  } + additions)
+}
 
 @Serializable
-internal data class Line(val index: Int, val startMs: Long, val endMs: Long, val parts: List<String>)
+internal data class Line(val index: Int, val startMs: Long, val endMs: Long, val parts: List<String>,
+                         val style: String, val layer: Int, val syllables: List<Syllable>)
 
 internal object ExtensionApi {
   const val LIMIT = 131072
@@ -60,11 +71,28 @@ internal object ExtensionApi {
       require(label.isNotBlank() && label.length <= 64 && !invalid.containsMatchIn(label))
     for (desc in listOfNotNull(ext.description,ext.descriptionAr))
       require(desc.isNotBlank() && desc.length <= 256 && !invalid.containsMatchIn(desc))
-    when (ext.engine) {
-      "javascript" -> require(ext.permissions == listOf("text.write") && ext.target == null && !ext.script.isNullOrBlank())
-      "deepl-free" -> require(ext.permissions == listOf("text.write","translate.deepl") &&
-        ext.script == null && ext.target in setOf("AR","EN-US","JA","FR","DE","ES","KO"))
+    require(ext.controls.size <= 8 && ext.controls.map { it.key }.distinct().size == ext.controls.size)
+    for (control in ext.controls) {
+      require(control.key.matches(Regex("[a-z][a-z0-9_]{0,31}")))
+      require(control.min >= -16384 && control.max <= 16384 && control.min < control.max && control.initial in control.min..control.max)
+      listOfNotNull(control.label,control.labelAr).forEach {
+        require(it.isNotBlank() && it.length <= 48 && !invalid.containsMatchIn(it))
+      }
+    }
+    val capability = when (ext.engine) {
+      "timing" -> "timing.write"
+      "ass-layers" -> "ass.generate"
+      "javascript" -> "text.write"
       else -> error("Unsupported engine")
+    }
+    require(!ext.script.isNullOrBlank())
+    if (ext.endpoint == null) require(ext.permissions == listOf(capability) && ext.request == null)
+    else {
+      require(ext.permissions == listOf(capability,"network.post") && !ext.request.isNullOrBlank())
+      val uri = java.net.URI(ext.endpoint)
+      require(ext.endpoint.length <= 256 && uri.scheme == "https" && uri.host != null &&
+        uri.host.matches(Regex("[a-z0-9.-]+[.][a-z]{2,}")) && uri.port == -1 && uri.rawUserInfo == null &&
+        uri.rawQuery == null && uri.rawFragment == null && uri.rawPath.matches(Regex("[a-zA-Z0-9_./~-]*")))
     }
     return ext
   }
@@ -97,7 +125,8 @@ internal object ExtensionApi {
       if (chars > 64000 || cue.text.length > 8192 || result.size >= 500)
         throw ExtensionFailure("Select fewer lines (500 lines / 64k characters).","حدّد عددًا أقل من السطور (500 سطر / 64 ألف محرف).")
       val parts = editable(cue.text).map { cue.text.substring(it) }
-      if (parts.isNotEmpty()) result.add(Line(cue.index,cue.startTimeMs,cue.endTimeMs,parts))
+      if (parts.isNotEmpty()) result.add(Line(cue.index,cue.startTimeMs,cue.endTimeMs,parts,cue.styleName,
+        cue.assFields["layer"]?.toIntOrNull() ?: 0,LayerApi.syllables(cue)))
     }
     if (result.isEmpty()) throw ExtensionFailure("No editable dialogue.","لا توجد سطور حوار قابلة للتعديل.")
     require(Json.encodeToString(result).toByteArray().size <= LIMIT)

@@ -3,6 +3,10 @@ package com.subtitleedit.android.ui.editor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import com.subtitleedit.android.extensions.LayerApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,7 +43,7 @@ private fun ExtensionCard(ext: Extension) {
       Text(ext.details(),style = MaterialTheme.typography.bodyMedium)
       Text("${ext.author} · v${ext.version} · API ${ext.api}",style = MaterialTheme.typography.labelMedium)
       Text(ext.id, style = MaterialTheme.typography.bodySmall)
-      Text(if (ext.remote) "DeepL API Free · ${ext.target}" else tr("Local JavaScript","JavaScript محلي"),
+      Text(if (ext.remote) ext.endpoint.orEmpty() else tr("Local JavaScript","JavaScript محلي"),
         style = MaterialTheme.typography.labelLarge, color = if (ext.remote) colors.error else colors.primary)
     }
   }
@@ -58,6 +62,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
   var preview by remember { mutableStateOf<Preview?>(null) }
   var remove by remember { mutableStateOf<Extension?>(null) }
   var all by remember { mutableStateOf(false) }
+  var options by remember { mutableStateOf<Map<String,Int>>(emptyMap()) }
   var token by remember { mutableStateOf("") }
   var consent by remember { mutableStateOf(false) }
   var error by remember { mutableStateOf("") }
@@ -141,30 +146,38 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
               }
               item {
                 Text(tr("Requested access","الصلاحيات المطلوبة"),style = MaterialTheme.typography.titleMedium)
-                Text(tr("Read dialogue and propose text edits. You review every change before applying.",
-                  "قراءة الحوار واقتراح تعديلات نصية. تراجع التغييرات قبل تطبيقها."))
+                Text(accessLabel(pending))
               }
-              item { Text(if (pending.remote) tr("Sends text to api-free.deepl.com only with your consent. Usage may count against your quota.",
-                "يُرسل النص إلى api-free.deepl.com بموافقتك فقط. قد يُحتسب من رصيدك.")
+              item { Text(if (pending.remote) tr("Requests may send the selected content to ${pending.endpoint} after approval.",
+                "قد تُرسل بيانات النطاق المحدّد إلى ${pending.endpoint} بعد الموافقة.")
                 else tr("Runs locally without file or network access.","تعمل محليًا دون وصول للملفات أو الشبكة."),color = colors.primary) }
               item { Text(tr("Publisher details are self-declared. Install only from trusted sources.",
                 "بيانات الناشر يكتبها المطوّر بنفسه. ثبّت من مصدر تثق به فقط."), style = MaterialTheme.typography.bodySmall) }
             }
             result != null -> {
-              val changes = result.source.cues.filter { it.id in result.changes }
+              val changes = result.source.cues.filter { it.id in result.changes || it.id in result.retimed }
               item {
-                Text(tr("${changes.size} changes · Text only","${changes.size} تغييرات · النص فقط"),
+                Text(tr("${result.count} changes","${result.count} تغييرات"),
                   style = MaterialTheme.typography.titleMedium,color = colors.primary)
                 Text(tr("Apply together and undo in one step.","طبّقها دفعة واحدة وتراجع عنها بخطوة واحدة."))
               }
+              if (result.additions.isNotEmpty()) {
+                item { LayerPreview(result) }
+                items(result.additions, key = { it.id }) { cue ->
+                  Text("+ #${cue.index} · ${cue.startTimeMs}–${cue.endTimeMs} ms · ${cue.styleName}")
+                  Text(cue.text,style = MaterialTheme.typography.bodySmall)
+                }
+              }
               items(changes, key = { it.id }) { cue ->
+                val updated = result.retimed[cue.id]
                 Surface(color = colors.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
                   Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("#${cue.index} · " + tr("Before","قبل"),style = MaterialTheme.typography.labelMedium)
                     Text(cue.text)
+                    if (updated != null) Text(timingLabel(cue))
                     HorizontalDivider()
                     Text(tr("After","بعد"),style = MaterialTheme.typography.labelMedium,color = colors.primary)
-                    Text(result.changes.getValue(cue.id), color = colors.primary)
+                    Text(if (updated == null) result.changes.getValue(cue.id) else timingLabel(updated), color = colors.primary)
                   }
                 }
               }
@@ -177,18 +190,26 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                   FilterChip(!all, { all = false; consent = false }, { Text(tr("Selected","المحدّد") + " (${ids.size})") }, enabled = !busy)
                   FilterChip(all, { all = true; consent = false }, { Text(tr("All","الكل") + " (${state.document.cues.size})") }, enabled = !busy)
                 }
-                Text(tr("Timing and formatting are protected. Drawing lines are skipped.",
-                  "التوقيت ووسوم التنسيق محفوظة. تُستثنى سطور الرسم."),style = MaterialTheme.typography.bodySmall)
+                Text(accessLabel(current),style = MaterialTheme.typography.bodySmall)
+              }
+              items(current.controls) { control ->
+                val value = options.getValue(control.key)
+                Text((if (SeaPreferences.arabic) control.labelAr ?: control.label else control.label) + " · " + value)
+                Slider(value = value.toFloat(), valueRange = control.min.toFloat()..control.max.toFloat(),
+                  enabled = !busy, onValueChange = {
+                    options = options + (control.key to Math.round(it))
+                    consent = false
+                  })
               }
               if (current.remote) item {
                 OutlinedTextField(token,{ token = it.take(256) },modifier = Modifier.fillMaxWidth(),singleLine = true,
-                  enabled = !busy,label = { Text("DeepL API Free") },visualTransformation = PasswordVisualTransformation(),
+                  enabled = !busy,label = { Text(tr("Bearer token (optional)","رمز Bearer اختياري")) },visualTransformation = PasswordVisualTransformation(),
                   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                 Text(tr("The key is not saved. Preview sends text and may consume your quota.",
                   "لا يُحفظ المفتاح. طلب المعاينة يرسل النص وقد يستهلك رصيدك."),color = colors.error)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                   Checkbox(consent,{ consent = it },enabled = !busy)
-                  Text(tr("Send this scope to api-free.deepl.com","أوافق على إرسال هذا النطاق إلى api-free.deepl.com"))
+                  Text(tr("Send this scope to ${current.endpoint}","أوافق على إرسال بيانات هذا النطاق إلى ${current.endpoint}"))
                 }
               }
             }
@@ -198,15 +219,10 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                   Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Extension,null)
                     Text(tr("Add a tool","أضف أداة"), style = MaterialTheme.typography.titleLarge)
-                    Text(tr("Choose a .sea.json file or try the included example.","اختر ملف ‎.sea.json أو جرّب المثال المرفق."))
+                    Text(tr("Choose a .sea.json file from a trusted developer.","اختر ملف ‎.sea.json من مطوّر تثق به."))
                     Button(onClick = { picker.launch(arrayOf("*/*")) },enabled = !busy) {
                       Text(tr("Import extension","استيراد إضافة"))
                     }
-                    if (installed.none { it.id == "org.sea.arabic-punctuation" })
-                      OutlinedButton(onClick = { inspect { context.assets.open("extensions/arabic.sea.json") } },
-                        enabled = !busy,modifier = Modifier.testTag("sample-extension")) {
-                        Text(tr("Try Arabic punctuation","جرّب الترقيم العربي"))
-                      }
                   }
                 }
               }
@@ -218,7 +234,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                     Switch(ext.id !in disabled,{ on -> store.toggle(ext,on); disabled = if (on) disabled - ext.id else disabled + ext.id })
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { remove = ext }) { Icon(Icons.Default.DeleteOutline,tr("Remove","إزالة")) }
-                    FilledTonalButton(onClick = { selected = ext; all = false; error = "" },
+                    FilledTonalButton(onClick = { options = ext.controls.associate { it.key to it.initial }; selected = ext; all = false; error = "" },
                       enabled = !busy && ext.id !in disabled, modifier = Modifier.testTag("run-"+ext.id)) {
                       Text(tr("Run","تشغيل"))
                     }
@@ -230,8 +246,8 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
         }
         if (pending != null || current != null) Button(
           enabled = !busy && when {
-            result != null -> result.changes.isNotEmpty()
-            current != null -> (all || ids.isNotEmpty()) && (!current.remote || (consent && token.isNotBlank()))
+            result != null -> result.count > 0
+            current != null -> (all || ids.isNotEmpty()) && (!current.remote || consent)
             else -> true
           },
           modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("extension-confirm"),
@@ -249,16 +265,14 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
               current != null -> task {
                 val doc = state.document
                 val scopeIds = if (all) null else ids
+                val approved = consent
                 val key = token
                 token = ""
                 consent = false
                 val diff = withContext(Dispatchers.IO) {
-                  val lines = ExtensionApi.lines(doc,scopeIds)
-                  val out = if (current.remote) ExtensionRuntime.translate(current,lines,key)
-                    else ExtensionRuntime.local(context,current,lines)
-                  ExtensionApi.preview(doc,lines,out)
+                  ExtensionRuntime.preview(context,current,doc,scopeIds,options,key,state.playbackPositionMs,approved)
                 }
-                if (diff.changes.isEmpty()) error = tr("No changes.","لا توجد تغييرات.") else preview = diff
+                if (diff.count == 0) error = tr("No changes.","لا توجد تغييرات.") else preview = diff
               }
             }
           }) {
@@ -279,4 +293,30 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
         }) { Text(tr("Remove","إزالة")) } },dismissButton = { TextButton(onClick = { remove = null }) { Text(tr("Cancel","إلغاء")) } })
     }
   }
+}
+
+private fun accessLabel(ext: Extension) = when {
+  ext.layers -> tr("Read dialogue and add ASS layers.", "قراءة الحوار وإضافة طبقات ASS.")
+  ext.timing -> tr("Read dialogue and change timing, styles and layers.", "قراءة الحوار وتغيير التوقيت والأنماط والطبقات.")
+  else -> tr("Read dialogue and edit text only.", "قراءة الحوار وتعديل النص فقط.")
+}
+
+private fun timingLabel(cue: com.subtitleedit.android.subtitle.SubtitleCue) =
+  "${cue.startTimeMs}–${cue.endTimeMs} ms · ${cue.styleName} · " + (cue.assFields["layer"] ?: "0")
+
+@Composable
+private fun LayerPreview(result: Preview) {
+  val doc = remember(result) { result.source.copy(cues = result.additions) }
+  val info = remember(doc) { LayerApi.info(doc) }
+  val from = result.additions.minOf { it.startTimeMs }
+  val to = result.additions.maxOf { it.endTimeMs }
+  var time by remember(result) { mutableLongStateOf(result.additions.first().let { (it.startTimeMs + it.endTimeMs)/2 }) }
+  var size by remember { mutableStateOf(IntSize.Zero) }
+  Text(tr("New layers · libass","الطبقات الجديدة · libass"))
+  Box(Modifier.fillMaxWidth().aspectRatio((info.width.toFloat()/info.height).coerceIn(0.6f,3f))
+    .background(androidx.compose.ui.graphics.Color(0xFF243448)).onSizeChanged { size = it }) {
+    NativePreview(doc,time,size.width,size.height,info.width,info.height,Modifier.fillMaxSize())
+  }
+  Slider((time-from).toFloat(),{ time = from + it.toLong() },valueRange = 0f..(to-from-1).toFloat())
+  Text("$time ms")
 }

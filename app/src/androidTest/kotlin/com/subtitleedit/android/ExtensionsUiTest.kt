@@ -1,81 +1,53 @@
 package com.subtitleedit.android
 
-import android.graphics.Bitmap
-import android.os.ParcelFileDescriptor
-import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.subtitleedit.android.extensions.*
-import com.subtitleedit.android.ui.editor.ProjectTabs
-import com.subtitleedit.android.ui.theme.SeaPreferences
+import com.subtitleedit.android.subtitle.*
+import com.subtitleedit.android.ui.editor.EditorViewModel
+import io.github.peerless2012.ass.*
 import org.junit.Assert.*
-import org.junit.Rule
 import org.junit.Test
 
 class ExtensionsUiTest {
-  @get:Rule val ui = createAndroidComposeRule<MainActivity>()
-  private val io = InstrumentationRegistry.getInstrumentation()
-  private fun shot(name: String) {
-    ui.waitForIdle()
-    android.os.SystemClock.sleep(450)
-    val image = io.uiAutomation.takeScreenshot()
-    val pipes = io.uiAutomation.executeShellCommandRw("dd of=/data/local/tmp/sea-ext-$name.png")
-    ParcelFileDescriptor.AutoCloseOutputStream(pipes[1]).use { image.compress(Bitmap.CompressFormat.PNG,100,it) }
-    ParcelFileDescriptor.AutoCloseInputStream(pipes[0]).use { it.readBytes() }
-  }
-  private fun waitText(value: String) {
-    ui.waitUntil(18000) { ui.onAllNodesWithText(value).fetchSemanticsNodes().isNotEmpty() }
-  }
-  @Test fun installPreviewUndo() {
-    val activity = ui.activity
-    val tabs = ui.runOnIdle { ViewModelProvider(activity)[ProjectTabs::class.java] }
-    ui.runOnIdle { SeaPreferences.chooseLanguage("ar") }
-    waitText("جديد")
-    ui.onNodeWithText("جديد").performClick()
-    val vm = ui.runOnIdle { tabs.active.editor }
-    val source = "{\\an8}مرحبًا, كيف حالك?"
-    ui.runOnIdle { vm.updateCueText(vm.uiState.value.selectedCueId!!,source) }
-    ui.onNodeWithContentDescription("الأدوات").performClick()
-    waitText("الإضافات")
-    shot("menu")
-    ui.onNodeWithText("الإضافات").performClick()
-    waitText("استيراد إضافة")
-    shot("library")
-    ui.onNodeWithTag("sample-extension").performClick()
-    waitText("تثبيت")
-    shot("install")
-    ui.onNodeWithTag("extension-confirm").performClick()
-    waitText("تشغيل")
-    val ext = ExtensionStore(activity).installed().single()
-    assertTrue(runCatching { ExtensionStore(activity).install(ext) }.isFailure)
-    ui.onNodeWithText("تشغيل").performScrollTo().performClick()
-    waitText("معاينة")
-    shot("scope")
-    ui.onNodeWithTag("extension-confirm").performClick()
-    try { waitText("تطبيق التغييرات") } catch (e: Throwable) {
-      shot("error")
-      ui.onNodeWithTag("extension-page").printToLog("ExtensionTrace")
-      throw e
-    }
-    shot("diff")
-    assertEquals(source,vm.uiState.value.selectedCue?.text)
-    ui.onNodeWithTag("extension-confirm").performClick()
-    ui.waitForIdle()
-    assertEquals("{\\an8}مرحبًا، كيف حالك؟",vm.uiState.value.selectedCue?.text)
-    val doc = vm.uiState.value.document
-    val stale = ExtensionApi.preview(doc,ExtensionApi.lines(doc,null),listOf(listOf("قديم")))
-    ui.runOnIdle {
+  @Test fun isolationTransactionsAndRendering() {
+    val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+    val store = ExtensionStore(ctx)
+    val metadata = """{"api":1,"id":"test.fixture","version":1,"name":"Fixture","author":"QA","description":"Contract test","engine":"javascript","permissions":["text.write"],"script":"return [['QA']]"}"""
+    val ext = ExtensionApi.parse(metadata)
+    store.install(ext)
+    try {
+      assertTrue(runCatching { store.install(ext) }.isFailure)
+      val vm = EditorViewModel(ctx.applicationContext as android.app.Application)
+      vm.newEmptyDocument()
+      val source = "{\\an8}Test"
+      vm.updateCueText(vm.uiState.value.selectedCueId!!,source)
+      val doc = vm.uiState.value.document
+      val diff = ExtensionRuntime.preview(ctx,ext,doc,null,emptyMap(),"")
+      assertEquals(source,vm.uiState.value.selectedCue?.text)
+      assertTrue(vm.applyExtension(diff))
+      assertEquals("{\\an8}QA",vm.uiState.value.selectedCue?.text)
+      assertFalse(vm.applyExtension(diff))
       vm.undo()
       assertEquals(source,vm.uiState.value.selectedCue?.text)
-      assertFalse(vm.applyExtension(stale))
-      tabs.close(tabs.active)
-      SeaPreferences.chooseLanguage("en")
-    }
-    val store = ExtensionStore(activity)
-    store.toggle(ext,false)
-    assertFalse(store.enabled(ext))
-    store.remove(ext)
-    assertTrue(store.installed().isEmpty())
+      val layer = ext.copy(engine = "ass-layers",permissions = listOf("ass.generate"),
+        script = "return [{source:cues[0].index,layer:2,x:100,y:200,polygon:[[0,0],[100,0],[100,100]],color:sea.rgb(5,12,140)}];")
+      val addition = ExtensionRuntime.preview(ctx,layer,doc,null,emptyMap(),"")
+      val lib = Ass()
+      try {
+        val track = lib.createTrack()
+        try {
+          track.readBuffer(doc.copy(cues = addition.additions).previewScript().toByteArray())
+          val renderer = lib.createRender()
+          try {
+            renderer.setTrack(track)
+            renderer.setStorageSize(1920,1080)
+            renderer.setFrameSize(640,360)
+            assertTrue(renderer.renderFrame(1000L,AssTexType.BITMAP_RGBA)?.images?.any { it.bitmap != null } == true)
+          } finally { renderer.release() }
+        } finally { track.release() }
+      } finally { lib.release() }
+      store.toggle(ext,false)
+      assertFalse(store.enabled(ext))
+    } finally { store.remove(ext) }
   }
 }
