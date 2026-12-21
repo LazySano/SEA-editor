@@ -3,12 +3,12 @@
 <p align="center">Edit, translate and time subtitles on Android. Preview styled dialogue and karaoke with libass.</p>
 <p align="center"><strong>Android 8.0+</strong> · ASS / SRT / VTT · Arabic &amp; English · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.21.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.21.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.22.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.22.0-alpha.1</strong></a> &nbsp; · &nbsp;
   <a href="README.ar.md"><strong>الدليل بالعربية</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/LazySano/SEA-editor/releases">All releases</a>
 </p>
 
-> **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.21.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.21.0-alpha.1/SHA256SUMS)
+> **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.22.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.22.0-alpha.1/SHA256SUMS)
 
 ## Aegisub macro import · API 2 on main
 
