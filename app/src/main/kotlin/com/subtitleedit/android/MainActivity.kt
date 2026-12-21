@@ -1,6 +1,9 @@
 package com.subtitleedit.android
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.activity.viewModels
+import com.subtitleedit.android.ui.editor.ProjectTabs
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,13 +14,33 @@ import androidx.compose.ui.Modifier
 import com.subtitleedit.android.ui.theme.SubtitleEditTheme
 
 class MainActivity : ComponentActivity() {
+  private val tabs by viewModels<ProjectTabs>()
+
+  private fun accept(intent: Intent) {
+    val uri = intent.data ?: return
+    if (intent.action != Intent.ACTION_VIEW || uri.scheme != "content" || uri.authority == "$packageName.fileprovider") return
+    tabs.incoming.add(uri)
+    setIntent(Intent(this,MainActivity::class.java))
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    accept(intent)
+  }
+
+  override fun onStop() {
+    tabs.flush()
+    super.onStop()
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
     com.subtitleedit.android.ui.theme.SeaPreferences.initialize(this)
+    if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) accept(intent)
     enableEdgeToEdge()
     setContent {
-      SubtitleEditTheme { Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() } }
+      SubtitleEditTheme { Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation(tabs) } }
     }
   }
 }

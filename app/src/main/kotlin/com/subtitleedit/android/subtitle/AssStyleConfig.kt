@@ -2,6 +2,7 @@ package com.subtitleedit.android.subtitle
 
 import java.util.Locale
 
+@kotlinx.serialization.Serializable
 data class AssStyleConfig(
   val name: String = "Default",
   val fontName: String = "Adobe Arabic",

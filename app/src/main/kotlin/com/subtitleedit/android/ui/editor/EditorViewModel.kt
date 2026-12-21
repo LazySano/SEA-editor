@@ -67,6 +67,7 @@ data class EditorUiState(
   val autosaveFolderName: String = "Downloads/SEA-Editor/Auto Backups/",
   val lastAutosaveName: String? = null,
   val isExtractingMkv: Boolean = false,
+  val trackSource: Uri? = null,
   val pendingMkvTracks: List<MkvSubtitleTrack> = emptyList(),
   val statusMessage: String? = null,
 ) {
@@ -211,8 +212,16 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
-  fun loadDocument(content: String, fileName: String) {
-    val parsed = SubtitleParser.parse(content, fileName)
+  internal fun restoreTab(snapshot: EditorUiState) {
+    val defaults = _uiState.value
+    _uiState.value = snapshot.copy(cpsWarningThreshold = defaults.cpsWarningThreshold,
+      autoSeekVideoOnTap = defaults.autoSeekVideoOnTap, autosaveEnabled = defaults.autosaveEnabled,
+      autosaveFolderUri = defaults.autosaveFolderUri, autosaveFolderName = defaults.autosaveFolderName)
+  }
+
+  fun loadDocument(content: String, fileName: String) = loadParsed(SubtitleParser.parse(content, fileName))
+
+  internal fun loadParsed(parsed: SubtitleDocument) {
     undoStack.clear()
     redoStack.clear()
     _uiState.update {
@@ -230,13 +239,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun extractFromMkv(context: Context, uri: Uri, fileName: String) {
+    if (_uiState.value.isExtractingMkv) return
     viewModelScope.launch {
-      _uiState.update { it.copy(isExtractingMkv = true, statusMessage = tr("Scanning MKV tracks...","جارٍ فحص مسارات MKV…")) }
+      _uiState.update { it.copy(isExtractingMkv = true, statusMessage = tr("Scanning subtitle tracks…","جارٍ فحص مسارات الترجمة…")) }
       val result = withContext(Dispatchers.IO) {
         runCatching {
-          context.contentResolver.openInputStream(uri)?.use { stream ->
-            MkvSubtitleExtractor.extractTracks(stream, fileName)
-          } ?: emptyList()
+          com.subtitleedit.android.subtitle.VideoSubtitles.tracks(context.applicationContext, uri, fileName)
         }
       }
       val tracks = result.getOrNull().orEmpty()
@@ -244,23 +252,21 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
-            statusMessage = tr("Unable to read MKV","تعذرت قراءة مسارات MKV"),
+            statusMessage = tr("Cannot read video tracks","تعذّرت قراءة مسارات الفيديو"),
           )
         }
       } else if (tracks.isEmpty()) {
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
-            statusMessage = tr("No text subtitle tracks (SRT/ASS/VTT) found in MKV","لم يُعثر على ترجمة نصية في MKV"),
+            statusMessage = tr("No supported text subtitles. Try transcribing audio.","لم يُعثر على ترجمة نصية مدعومة. جرّب تفريغ الصوت."),
           )
         }
-      } else if (tracks.size == 1) {
-        _uiState.update { it.copy(isExtractingMkv = false) }
-        selectMkvTrack(tracks.first())
       } else {
         _uiState.update {
           it.copy(
             isExtractingMkv = false,
+            trackSource = uri, statusMessage = null,
             pendingMkvTracks = tracks,
           )
         }
@@ -287,7 +293,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun dismissMkvTrackPicker() {
-    _uiState.update { it.copy(pendingMkvTracks = emptyList()) }
+    _uiState.update { it.copy(pendingMkvTracks = emptyList(), trackSource = null) }
   }
 
   fun loadOriginalForTranslation(content: String, fileName: String) {

@@ -25,8 +25,7 @@ class WorkspaceTest {
     val video = File(activity.cacheDir,"speech.mp4")
     io.context.assets.open(video.name).use { input -> video.outputStream().use { input.copyTo(it) } }
     ui.runOnUiThread {
-      val vm = androidx.lifecycle.ViewModelProvider(activity)[EditorViewModel::class.java]
-      activity.setContent { SubtitleEditTheme { SubtitleEditorScreen(viewModel = vm) } }
+      val vm = androidx.lifecycle.ViewModelProvider(activity)[ProjectTabs::class.java].active.editor
       vm.setVideoUri(Uri.fromFile(video))
     }
     ui.onNodeWithText("New").performClick()

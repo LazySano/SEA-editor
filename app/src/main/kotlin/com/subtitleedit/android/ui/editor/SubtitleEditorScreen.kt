@@ -134,9 +134,10 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SubtitleEditorScreen(
-  onOpenBatchConvert: () -> Unit = {},
-  viewModel: EditorViewModel = viewModel(),
+internal fun SubtitleEditorScreen(
+  tabs: ProjectTabs,
+  onOpenBatchConvert: () -> Unit,
+  viewModel: EditorViewModel,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
@@ -175,7 +176,8 @@ fun SubtitleEditorScreen(
   var showScriptPropsDialog by remember { mutableStateOf(false) }
   var showResampleDialog by remember { mutableStateOf(false) }
   var showPostProcessDialog by remember { mutableStateOf(false) }
-  var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Page.Home) }
+  val tab = tabs.active
+  var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (tab.opened) Page.Editor else Page.Home) }
   BackHandler(enabled = page != Page.Home) { page = Page.Home }
   var pendingBatchParamOption by remember { mutableStateOf<BatchConvertOption?>(null) }
   var pendingDiscardAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -183,7 +185,7 @@ fun SubtitleEditorScreen(
   var seekRequestMs by remember { mutableStateOf<Long?>(null) }
 
   val history = remember(context) { context.getSharedPreferences("sea",0) }
-  var projectUri by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+  var projectUri by androidx.compose.runtime.remember(tab) { tab.uriState }
   val latestState = androidx.compose.runtime.key(projectUri, page) { androidx.compose.runtime.rememberUpdatedState(state) }
   androidx.compose.runtime.DisposableEffect(page,projectUri) {
     val project = projectUri
@@ -201,38 +203,52 @@ fun SubtitleEditorScreen(
       if (i >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == i }) listState.scrollToItem(i)
     }
   }
-  fun openText(uri: Uri?, original: Boolean) {
-    if (uri == null) return
-    uiScope.launch {
+  suspend fun readText(uri: Uri, original: Boolean) {
+        if (!original) tabs.all.firstOrNull { it.source == uri.toString() }?.let {
+          tabs.select(it)
+          page = Page.Editor
+          return
+        }
       try {
         val (name, text) = withContext(Dispatchers.IO) {
-          val file = queryFileName(context, uri) ?: error(tr("Missing subtitle filename","اسم ملف الترجمة مفقود"))
-          val content = context.contentResolver.openInputStream(uri)?.use { SubtitleInput.read(it, file) }
-            ?: error(tr("Unable to open subtitle","تعذّر فتح الترجمة"))
-          file to content
+          val file = runCatching { queryFileName(context,uri) }.getOrNull()
+            ?: uri.lastPathSegment?.substringAfterLast('/') ?: "subtitle.bin"
+          context.contentResolver.openInputStream(uri)?.use { SubtitleInput.open(it, file) }
+            ?: error("Subtitle unavailable")
         }
         if (original) viewModel.loadOriginalForTranslation(text, name) else {
           val project = uri.toString()
           val resume = history.getInt("line:$project", 1)
-          viewModel.loadDocument(text, name)
-          projectUri = project
-          viewModel.uiState.value.document.cues.getOrNull(resume - 1)?.let { viewModel.selectCue(it.id) }
-          history.getString("video:$project", null)?.let { value ->
-            val video = Uri.parse(value)
-            if (context.contentResolver.persistedUriPermissions.any { it.uri == video && it.isReadPermission }) {
-              viewModel.setVideoUri(video)
-              seekRequestMs = history.getLong("position:$project",0L)
-            }
+          val parsed = withContext(Dispatchers.Default) { com.subtitleedit.android.subtitle.SubtitleParser.parse(text,name) }
+          val linked = history.getString("video:$project", null)?.let(Uri::parse)?.takeIf { video ->
+            context.contentResolver.persistedUriPermissions.any { it.uri == video && it.isReadPermission }
           }
+          val opened = tabs.open(linked ?: if (!tab.opened) state.videoUri else null) { editor ->
+            editor.loadParsed(parsed)
+            parsed.cues.getOrNull(resume-1)?.let { editor.selectCue(it.id) }
+            if (linked != null) editor.updatePlaybackState(history.getLong("position:$project",0L),false)
+          }
+          opened.source = project
           page = Page.Editor
           Projects.record(context,name,uri)
         }
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
       } catch (e: Exception) {
-        snackbarHostState.showSnackbar(e.message?.let { com.subtitleedit.android.ui.theme.localized(it) } ?: tr("Unable to read subtitle","تعذّرت قراءة الترجمة"))
+        tabs.message = tr("Cannot read this subtitle. Choose ASS, SRT or VTT. For video, use Load video.",
+          "تعذّرت قراءة الترجمة. اختر ملف ASS أو SRT أو VTT. للفيديو استخدم تحميل فيديو.")
       }
-    }
+  }
+  fun openText(uri: Uri?, original: Boolean) {
+    if (uri != null) uiScope.launch { readText(uri, original) }
+  }
+  LaunchedEffect(tabs.incoming.firstOrNull()) {
+    val uri = tabs.incoming.firstOrNull() ?: return@LaunchedEffect
+    readText(uri,false)
+    tabs.incoming.removeAt(0)
+  }
+  LaunchedEffect(tabs.message) {
+    tabs.message?.let { snackbarHostState.showSnackbar(it); tabs.message = null }
   }
 
   val openSubtitleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
@@ -300,7 +316,6 @@ fun SubtitleEditorScreen(
     if (uri != null) {
       val name = queryFileName(context, uri) ?: "video.mkv"
       page = Page.Editor
-      projectUri = null
       Projects.recordVideo(context, name, uri)
       viewModel.extractFromMkv(context, uri, name)
     }
@@ -324,10 +339,10 @@ fun SubtitleEditorScreen(
 
   fun go(action: Action) {
     when (action) {
-      Action.New -> confirmIfDirty { projectUri = null; viewModel.newEmptyDocument(); page = Page.Editor }
-      Action.Open -> confirmIfDirty { openSubtitleLauncher.launch(SubtitleInput.types) }
+      Action.New -> { tabs.open(if (!tab.opened) state.videoUri else null) { it.newEmptyDocument() }; page = Page.Editor }
+      Action.Open -> openSubtitleLauncher.launch(SubtitleInput.types)
       Action.Video -> pickVideoLauncher.launch(arrayOf("video/*"))
-      Action.Extract -> confirmIfDirty { extractMkvLauncher.launch(arrayOf("*/*")) }
+      Action.Extract -> extractMkvLauncher.launch(arrayOf("*/*"))
       Action.Mux -> showMkvMuxDialog = true
       Action.Sync -> { page = Page.Editor; showVisualSyncDialog = true }
       Action.Shift -> { page = Page.Editor; showShiftDialog = true }
@@ -338,7 +353,7 @@ fun SubtitleEditorScreen(
       Action.Batch -> onOpenBatchConvert()
       Action.Styles -> showAssStyleDialog = true
       Action.Preferences -> showSettingsDialog = true
-      Action.Sample -> confirmIfDirty { projectUri = null; viewModel.loadSampleDocument(); page = Page.Editor }
+      Action.Sample -> { tabs.open { it.loadSampleDocument() }; page = Page.Editor }
       Action.Translate -> { timing = false; if (!state.isTranslationMode) viewModel.toggleTranslationMode(); page = Page.Editor }
       Action.Timing -> {
         timing = true
@@ -352,9 +367,9 @@ fun SubtitleEditorScreen(
   if (page != Page.Editor) {
     Box(Modifier.fillMaxSize()) {
       SeaHub(page, state, { page = it }, ::go,
-        reopen = { uri -> confirmIfDirty { openText(uri, false) } },
+        reopen = { uri -> openText(uri, false) },
         reopenVideo = { uri -> Projects.rememberFile(context, uri); viewModel.setVideoUri(uri); page = Page.Editor },
-        restore = { entry -> confirmIfDirty { projectUri = null; page = Page.Editor; viewModel.restoreAutosave(entry) } })
+        restore = { entry -> page = Page.Editor; tabs.open { it.restoreAutosave(entry) } })
       SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp))
     }
   } else Scaffold(
@@ -427,11 +442,28 @@ fun SubtitleEditorScreen(
               onClick = { showToolsMenu = false; showSpeech = true },
             )
             DropdownMenuItem(
+              text = { Text(tr("Open subtitles from current video","فتح ترجمة الفيديو الحالي")) },
+              enabled = state.videoUri != null && !state.isExtractingMkv,
+              leadingIcon = { Icon(Icons.Default.Movie, null) },
+              onClick = {
+                showToolsMenu = false
+                state.videoUri?.let { uri -> viewModel.extractFromMkv(context, uri, runCatching { queryFileName(context,uri) }.getOrNull() ?: "video.mkv") }
+              }
+            )
+            DropdownMenuItem(
+              text = { Text(tr("New project tab","مشروع في تبويب جديد")) },
+              onClick = { showToolsMenu = false; go(Action.New) }
+            )
+            DropdownMenuItem(
+              text = { Text(tr("Close project","إغلاق المشروع")) },
+              onClick = { showToolsMenu = false; confirmIfDirty { tabs.close(tab) } }
+            )
+            DropdownMenuItem(
               text = { Text(tr("Extract from MKV...","استخراج من MKV…")) },
               leadingIcon = { Icon(Icons.Default.Movie, null) },
               onClick = {
                 showToolsMenu = false
-                confirmIfDirty { extractMkvLauncher.launch(arrayOf("*/*")) }
+                extractMkvLauncher.launch(arrayOf("*/*"))
               },
             )
             DropdownMenuItem(
@@ -558,6 +590,7 @@ fun SubtitleEditorScreen(
         .fillMaxSize()
         .padding(innerPadding),
     ) {
+      if (tabs.all.size > 1 && !isImeVisible) ProjectBar(tabs, { go(Action.New) }, { confirmIfDirty { tabs.close(tab) } })
       val custom = plan
       val tools: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth()) {
@@ -568,7 +601,7 @@ fun SubtitleEditorScreen(
         isRtlMode = state.isRtlMode,
         hideAssTags = state.hideAssTags,
         onNew = { go(Action.New) },
-        onOpen = { confirmIfDirty { openSubtitleLauncher.launch(SubtitleInput.types) } },
+        onOpen = { openSubtitleLauncher.launch(SubtitleInput.types) },
         onSave = {
           pendingExportFormat = state.document.format
           saveSubtitleLauncher.launch(state.document.fileName)
@@ -908,7 +941,7 @@ fun SubtitleEditorScreen(
         viewModel.setAutosaveEnabled(autosave)
       },
       onPickAutosaveFolder = { uri -> viewModel.setAutosaveFolder(uri) },
-      onRestoreAutosave = { entry -> confirmIfDirty { projectUri = null; page = Page.Editor; viewModel.restoreAutosave(entry) } },
+      onRestoreAutosave = { entry -> page = Page.Editor; tabs.open { it.restoreAutosave(entry) } },
     )
   }
 
@@ -978,7 +1011,7 @@ fun SubtitleEditorScreen(
             discardAction()
           },
         ) {
-          Text(tr("Discard & Switch","تجاهل ومتابعة"))
+          Text(tr("Discard and close","تجاهل وإغلاق"))
         }
       },
       dismissButton = {
@@ -992,7 +1025,7 @@ fun SubtitleEditorScreen(
   if (showSpeech) state.videoUri?.let { video ->
     SpeechDialog(video, state.playbackPositionMs, { showSpeech = false }) { lines ->
       showSpeech = false
-      confirmIfDirty { projectUri = null; viewModel.openTranscript(lines) }
+      tabs.open(state.videoUri) { it.openTranscript(lines); it.updatePlaybackState(state.playbackPositionMs,false) }
     }
   }
   if (showMkvMuxDialog) {
@@ -1010,9 +1043,9 @@ fun SubtitleEditorScreen(
   if (state.pendingMkvTracks.isNotEmpty()) {
     androidx.compose.material3.AlertDialog(
       onDismissRequest = { viewModel.dismissMkvTrackPicker() },
-      title = { Text(tr("Select MKV Subtitle Track","اختر مسار الترجمة من MKV")) },
+      title = { Text(tr("Select subtitle track","اختر مسار الترجمة")) },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(6.dp)) {
           state.pendingMkvTracks.forEach { track ->
             val lang = track.language?.uppercase() ?: tr("UND","غير محدد")
             val label = buildString {
@@ -1021,7 +1054,14 @@ fun SubtitleEditorScreen(
               append(tr(" [${track.document.cues.size} cues]"," [${track.document.cues.size} سطرًا]"))
             }
             OutlinedButton(
-              onClick = { viewModel.selectMkvTrack(track) },
+              onClick = {
+                val video = state.trackSource
+                viewModel.dismissMkvTrackPicker()
+                tabs.open(video) { editor ->
+                  editor.selectMkvTrack(track)
+                  if (video == state.videoUri) editor.updatePlaybackState(state.playbackPositionMs, false)
+                }
+              },
               modifier = Modifier.fillMaxWidth(),
             ) {
               Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis)

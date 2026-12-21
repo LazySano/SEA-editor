@@ -9,19 +9,23 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.subtitleedit.android.ui.batch.BatchConvertScreen
-import com.subtitleedit.android.ui.editor.SubtitleEditorScreen
+import com.subtitleedit.android.ui.editor.ProjectHost
+import com.subtitleedit.android.ui.editor.ProjectTabs
 
 @Composable
-fun MainNavigation() {
+internal fun MainNavigation(tabs: ProjectTabs) {
   val backStack = rememberNavBackStack(Main)
 
+  androidx.compose.runtime.LaunchedEffect(tabs.incoming.size) {
+    if (tabs.incoming.isNotEmpty()) while (backStack.size > 1) backStack.removeLastOrNull()
+  }
   NavDisplay(
     backStack = backStack,
     onBack = { backStack.removeLastOrNull() },
     entryProvider =
       entryProvider {
         entry<Main> {
-          SubtitleEditorScreen(
+          ProjectHost(tabs,
             onOpenBatchConvert = { backStack.add(BatchConvert) },
           )
         }
