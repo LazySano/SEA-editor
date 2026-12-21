@@ -1,0 +1,16 @@
+{
+  "api": 1,
+  "id": "org.sea.deepl-ar",
+  "version": 1,
+  "name": "DeepL to Arabic",
+  "nameAr": "ترجمة إلى العربية",
+  "author": "SEA Editor",
+  "description": "Translate selected dialogue to Arabic with your DeepL API Free account.",
+  "descriptionAr": "ترجمة الحوار المحدد إلى العربية باستخدام حساب DeepL API Free الخاص بك.",
+  "engine": "deepl-free",
+  "permissions": [
+    "text.write",
+    "translate.deepl"
+  ],
+  "target": "AR"
+}

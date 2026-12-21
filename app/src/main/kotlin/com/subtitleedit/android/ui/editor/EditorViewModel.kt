@@ -111,6 +111,15 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update { it.copy(selectedCueId = firstId) }
   }
 
+  internal fun applyExtension(preview: com.subtitleedit.android.extensions.Preview): Boolean {
+    val current = _uiState.value.document
+    if (current !== preview.source || preview.changes.isEmpty()) return false
+    commitDocument(current.copy(cues = current.cues.map { cue ->
+      preview.changes[cue.id]?.let { cue.copy(text = it) } ?: cue
+    }))
+    return true
+  }
+
   private fun commitDocument(newDoc: SubtitleDocument, selectedId: Long? = _uiState.value.selectedCueId) {
     undoStack.addLast(_uiState.value.document)
     if (undoStack.size > 50) undoStack.removeFirst()

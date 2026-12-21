@@ -12,8 +12,8 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     minSdk = 26
     targetSdk = 36
-    versionCode = 26
-    versionName = "0.21.0-alpha.1"
+    versionCode = 27
+    versionName = "0.22.0-alpha.1"
   }
 
   externalNativeBuild {
@@ -53,6 +53,7 @@ kotlin {
 }
 
 dependencies {
+  implementation("androidx.javascriptengine:javascriptengine:1.1.1")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
   implementation("io.github.peerless2012:ass-kt:0.5.1")
   val composeBom = platform(libs.androidx.compose.bom)

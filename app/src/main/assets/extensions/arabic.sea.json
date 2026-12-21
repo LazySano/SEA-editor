@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "id": "org.sea.arabic-punctuation",
+  "version": 1,
+  "name": "Arabic punctuation",
+  "nameAr": "علامات الترقيم العربية",
+  "author": "SEA Editor",
+  "description": "Convert English commas and question marks in Arabic dialogue. Keep numbers intact.",
+  "descriptionAr": "تحويل الفواصل وعلامات الاستفهام في الحوار العربي مع الحفاظ على الأرقام.",
+  "engine": "javascript",
+  "permissions": [
+    "text.write"
+  ],
+  "script": "return cues.map(c => c.parts.map(s => /[\\u0621-\\u064A]/.test(s) ? s.replace(/\\?/g, '؟').replace(/,(?![0-9])/g, '،') : s));"
+}

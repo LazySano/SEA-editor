@@ -1,0 +1,138 @@
+package com.subtitleedit.android.extensions
+
+import com.subtitleedit.android.subtitle.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.InputStream
+
+@Serializable
+internal data class Extension(
+  val api: Int,
+  val id: String,
+  val version: Int,
+  val name: String,
+  val author: String,
+  val description: String,
+  val engine: String,
+  val permissions: List<String>,
+  val script: String? = null,
+  val target: String? = null,
+  val nameAr: String? = null,
+  val descriptionAr: String? = null,
+) {
+  val remote get() = engine == "deepl-free"
+}
+
+internal class ExtensionFailure(val en: String, val ar: String) : Exception(en)
+internal data class Preview(val source: SubtitleDocument, val changes: Map<Long,String>)
+
+@Serializable
+internal data class Line(val index: Int, val startMs: Long, val endMs: Long, val parts: List<String>)
+
+internal object ExtensionApi {
+  const val LIMIT = 131072
+  private val identifier = Regex("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+")
+  private val invalid = Regex("""[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]""")
+  private val tags = Regex("""\{[^}]*\}|<[^>\r\n]*>|\\[Nhn]|\r\n|[\r\n]""")
+  private val drawing = Regex("""\\p[1-9]""")
+  private val markup = Regex("""[{}<>]|\\[Nnh]""")
+
+  fun bounded(input: InputStream): String {
+    val buffer = ByteArray(LIMIT+1)
+    var size = 0
+    while (size < buffer.size) {
+      val n = input.read(buffer,size,buffer.size-size)
+      if (n < 0) break
+      require(n > 0)
+      size += n
+    }
+    require(size <= LIMIT)
+    return buffer.decodeToString(0,size,throwOnInvalidSequence = true).removePrefix("\uFEFF")
+  }
+
+  fun parse(raw: String): Extension {
+    require(raw.toByteArray().size <= LIMIT)
+    val ext = Json.decodeFromString<Extension>(raw)
+    if (ext.api != 1) throw ExtensionFailure("Unsupported extension API. Expected 1.","واجهة الإضافة غير مدعومة. المطلوب API 1.")
+    require(ext.id.length <= 64 && identifier.matches(ext.id) && ext.version > 0)
+    for (label in listOfNotNull(ext.name,ext.author,ext.nameAr))
+      require(label.isNotBlank() && label.length <= 64 && !invalid.containsMatchIn(label))
+    for (desc in listOfNotNull(ext.description,ext.descriptionAr))
+      require(desc.isNotBlank() && desc.length <= 256 && !invalid.containsMatchIn(desc))
+    when (ext.engine) {
+      "javascript" -> require(ext.permissions == listOf("text.write") && ext.target == null && !ext.script.isNullOrBlank())
+      "deepl-free" -> require(ext.permissions == listOf("text.write","translate.deepl") &&
+        ext.script == null && ext.target in setOf("AR","EN-US","JA","FR","DE","ES","KO"))
+      else -> error("Unsupported engine")
+    }
+    return ext
+  }
+
+  private fun editable(text: String): List<IntRange> {
+    if (drawing.containsMatchIn(text)) return emptyList()
+    val ranges = mutableListOf<IntRange>()
+    var from = 0
+    fun add(end: Int) {
+      if (end > from) {
+        val fragment = text.substring(from,end)
+        if (fragment.isNotBlank() && !markup.containsMatchIn(fragment) && !invalid.containsMatchIn(fragment))
+          ranges.add(from until end)
+      }
+    }
+    for (match in tags.findAll(text)) {
+      add(match.range.first)
+      from = match.range.last + 1
+    }
+    add(text.length)
+    return ranges
+  }
+
+  fun lines(doc: SubtitleDocument, ids: Set<Long>?): List<Line> {
+    val result = mutableListOf<Line>()
+    var chars = 0
+    for (cue in doc.cues) {
+      if (ids != null && cue.id !in ids) continue
+      chars += cue.text.length
+      if (chars > 64000 || cue.text.length > 8192 || result.size >= 500)
+        throw ExtensionFailure("Select fewer lines (500 lines / 64k characters).","حدّد عددًا أقل من السطور (500 سطر / 64 ألف محرف).")
+      val parts = editable(cue.text).map { cue.text.substring(it) }
+      if (parts.isNotEmpty()) result.add(Line(cue.index,cue.startTimeMs,cue.endTimeMs,parts))
+    }
+    if (result.isEmpty()) throw ExtensionFailure("No editable dialogue.","لا توجد سطور حوار قابلة للتعديل.")
+    require(Json.encodeToString(result).toByteArray().size <= LIMIT)
+    return result
+  }
+
+  fun preview(doc: SubtitleDocument, lines: List<Line>, output: List<List<String>>): Preview {
+    require(lines.size == output.size)
+    val byIndex = doc.cues.associateBy { it.index }
+    require(byIndex.size == doc.cues.size)
+    val changes = linkedMapOf<Long,String>()
+    var total = 0
+    lines.forEachIndexed { i, line ->
+      val cue = byIndex.getValue(line.index)
+      val ranges = editable(cue.text)
+      val parts = output[i]
+      require(parts.size == ranges.size && parts.size == line.parts.size)
+      val text = buildString {
+        var last = 0
+        for ((j,range) in ranges.withIndex()) {
+          val part = parts[j]
+          require(cue.text.substring(range) == line.parts[j])
+          require(part.isNotBlank() && !invalid.containsMatchIn(part) && !markup.containsMatchIn(part))
+          part.encodeToByteArray(throwOnInvalidSequence = true)
+          append(cue.text,last,range.first)
+          append(part)
+          last = range.last + 1
+        }
+        append(cue.text,last,cue.text.length)
+      }
+      total += text.length
+      require(text.length <= 8192 && total <= LIMIT)
+      require(tags.findAll(text).map { it.value }.toList() == tags.findAll(cue.text).map { it.value }.toList())
+      if (text != cue.text) changes[cue.id] = text
+    }
+    return Preview(doc,changes)
+  }
+}
