@@ -104,6 +104,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   private val undoStack = ArrayDeque<SubtitleDocument>()
   private val redoStack = ArrayDeque<SubtitleDocument>()
   private var autosaveJob: Job? = null
+  internal var backupSuffix = ""
 
   init {
     val firstId = _uiState.value.document.cues.firstOrNull()?.id
@@ -132,17 +133,20 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     autosaveJob = viewModelScope.launch {
       delay(400L)
       val snap = _uiState.value
+      val doc = snap.document
+      val backup = if (backupSuffix.isEmpty()) doc else doc.copy(
+        fileName = doc.fileName.substringBeforeLast('.') + "-" + backupSuffix + "." + doc.format.extension)
       val appCtx = getApplication<Application>()
       val savedName = withContext(Dispatchers.IO) {
         runCatching {
           AutosaveManager.saveAutosave(
             context = appCtx,
-            document = snap.document,
+            document = backup,
             encoding = snap.encoding,
             fallbackStyle = snap.assStyleConfig,
             customTreeUri = snap.autosaveFolderUri,
           )
-          AutosaveManager.autosaveFileName(snap.document.fileName, snap.document.format)
+          AutosaveManager.autosaveFileName(backup.fileName, backup.format)
         }.getOrNull()
       }
       if (savedName != null) {

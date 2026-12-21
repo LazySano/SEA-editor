@@ -4,7 +4,9 @@ import java.io.InputStream
 
 object SubtitleInput {
   // SAF providers can report .ass as octet-stream, unknown, or even a vendor MIME.
-  val types get() = arrayOf("*/*")
+  val types get() = arrayOf("text/*", "application/x-subrip", "application/srt", "application/x-srt",
+    "application/x-ass", "application/x-ssa", "application/ass", "application/vtt",
+    "application/octet-stream", "binary/octet-stream", "application/x-extension-ass", "application/bin", "application/x-binary", "application/unknown")
 
   fun open(input: InputStream, displayName: String): Pair<String,String> {
     val name = displayName.substringAfterLast('/').substringAfterLast('\\').trim()

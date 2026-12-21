@@ -455,6 +455,10 @@ internal fun SubtitleEditorScreen(
               onClick = { showToolsMenu = false; go(Action.New) }
             )
             DropdownMenuItem(
+              text = { Text(tr("Open subtitle · all files","فتح ترجمة · كل الملفات")) },
+              onClick = { showToolsMenu = false; openSubtitleLauncher.launch(arrayOf("*/*")) }
+            )
+            DropdownMenuItem(
               text = { Text(tr("Close project","إغلاق المشروع")) },
               onClick = { showToolsMenu = false; confirmIfDirty { tabs.close(tab) } }
             )

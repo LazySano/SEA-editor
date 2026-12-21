@@ -5,7 +5,8 @@ import org.junit.Test
 
 class SubtitleInputTest {
   @Test fun genericMimeDoesNotHideAss() {
-    assertTrue("*/*" in SubtitleInput.types)
+    assertTrue("application/octet-stream" in SubtitleInput.types)
+    assertFalse("video/*" in SubtitleInput.types)
     val ass = "\uFEFF[Script Info]\n[Events]\n"
     for (file in listOf("episode.ass", "episode.ass.bin", "episode.bin")) {
       assertEquals("episode.ass", SubtitleInput.open(ass.byteInputStream(),file).first)

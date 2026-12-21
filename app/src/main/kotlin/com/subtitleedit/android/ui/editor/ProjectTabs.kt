@@ -57,10 +57,19 @@ internal class ProjectTabs(private val app: Application) : AndroidViewModel(app)
     }
   }
 
+  private fun distinguishBackups() {
+    val names = mutableSetOf<String>()
+    for (tab in all) {
+      val name = tab.editor.uiState.value.document.fileName.lowercase()
+      if (!names.add(name)) tab.editor.backupSuffix = tab.id.take(8)
+    }
+  }
+
   private fun observe(tab: ProjectTab) {
     tab.listener = viewModelScope.launch {
       var previous = tab.editor.uiState.value
       tab.editor.uiState.collect { current ->
+        if (current.document.fileName != previous.document.fileName) distinguishBackups()
         if (current.document !== previous.document || current.videoUri != previous.videoUri ||
           current.selectedCueId != previous.selectedCueId || current.originalCues !== previous.originalCues ||
           current.encoding != previous.encoding || current.isTranslationMode != previous.isTranslationMode ||
@@ -82,6 +91,7 @@ internal class ProjectTabs(private val app: Application) : AndroidViewModel(app)
       all.add(tab)
       observe(tab)
     }
+    distinguishBackups()
     select(tab)
     return tab
   }
@@ -138,6 +148,7 @@ internal class ProjectTabs(private val app: Application) : AndroidViewModel(app)
           all.forEach { it.clear() }
           all.clear()
           all.addAll(restored)
+          distinguishBackups()
           active = restored.firstOrNull { it.id == id } ?: restored.first()
           if (saved.any { it.info.video != null && it.state.videoUri == null })
             message = tr("Reopen unavailable videos to relink them.", "أعد فتح الفيديوهات غير المتاحة لربطها مجددًا.")

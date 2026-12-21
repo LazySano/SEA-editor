@@ -39,6 +39,11 @@
                 <data android:mimeType="text/ass" />
                 <data android:mimeType="application/ass" />
                 <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/bin" />
+                <data android:mimeType="binary/octet-stream" />
+                <data android:mimeType="application/x-extension-ass" />
+                <data android:mimeType="application/x-binary" />
+                <data android:mimeType="application/unknown" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
