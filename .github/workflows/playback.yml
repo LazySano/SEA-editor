@@ -16,6 +16,8 @@ on:
       - '**/WorkspaceTest.kt'
       - '**/Project*.kt'
       - '**/Extension*.kt'
+      - '**/extensions/*.kt'
+      - '**/sea-api-*.js'
       - '**/*.sea.json'
       - '**/SessionFiles.kt'
       - '**/SubtitleInput.kt'

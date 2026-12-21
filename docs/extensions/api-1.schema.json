@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SEA Editor Extension API 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "api",
+    "id",
+    "version",
+    "name",
+    "author",
+    "description",
+    "engine",
+    "permissions",
+    "script"
+  ],
+  "properties": {
+    "api": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "name": {
+      "$ref": "#/$defs/label"
+    },
+    "nameAr": {
+      "$ref": "#/$defs/label"
+    },
+    "author": {
+      "$ref": "#/$defs/label"
+    },
+    "description": {
+      "$ref": "#/$defs/description"
+    },
+    "descriptionAr": {
+      "$ref": "#/$defs/description"
+    },
+    "engine": {
+      "enum": [
+        "javascript",
+        "timing",
+        "ass-layers"
+      ]
+    },
+    "permissions": {
+      "type": "array"
+    },
+    "script": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "request": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "endpoint": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^https://[a-z0-9.-]+[.][a-z]{2,}(/[a-zA-Z0-9_./~-]*)?$"
+    },
+    "controls": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "min",
+          "max",
+          "initial"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "$ref": "#/$defs/controlLabel"
+          },
+          "labelAr": {
+            "$ref": "#/$defs/controlLabel"
+          },
+          "min": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 16384
+          },
+          "max": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 16384
+          },
+          "initial": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 16384
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "engine": {
+          "const": "javascript"
+        },
+        "permissions": {
+          "const": [
+            "text.write"
+          ]
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "endpoint"
+            ]
+          },
+          {
+            "required": [
+              "request"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "engine": {
+          "const": "javascript"
+        },
+        "permissions": {
+          "const": [
+            "text.write",
+            "network.post"
+          ]
+        }
+      },
+      "required": [
+        "endpoint",
+        "request"
+      ]
+    },
+    {
+      "properties": {
+        "engine": {
+          "const": "timing"
+        },
+        "permissions": {
+          "const": [
+            "timing.write"
+          ]
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "endpoint"
+            ]
+          },
+          {
+            "required": [
+              "request"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "engine": {
+          "const": "timing"
+        },
+        "permissions": {
+          "const": [
+            "timing.write",
+            "network.post"
+          ]
+        }
+      },
+      "required": [
+        "endpoint",
+        "request"
+      ]
+    },
+    {
+      "properties": {
+        "engine": {
+          "const": "ass-layers"
+        },
+        "permissions": {
+          "const": [
+            "ass.generate"
+          ]
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "endpoint"
+            ]
+          },
+          {
+            "required": [
+              "request"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "engine": {
+          "const": "ass-layers"
+        },
+        "permissions": {
+          "const": [
+            "ass.generate",
+            "network.post"
+          ]
+        }
+      },
+      "required": [
+        "endpoint",
+        "request"
+      ]
+    }
+  ],
+  "$defs": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^(?!\\s*$)[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!\\s*$)[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$"
+    },
+    "controlLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 48,
+      "pattern": "^(?!\\s*$)[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$"
+    }
+  }
+}
