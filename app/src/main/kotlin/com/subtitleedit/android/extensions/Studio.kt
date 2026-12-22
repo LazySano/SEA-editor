@@ -4,7 +4,8 @@ import android.content.Context
 import com.subtitleedit.android.subtitle.*
 import kotlinx.serialization.json.*
 
-internal data class StudioSession(val macro:Int=1,val answer:JsonObject?=null,val media:JsonObject=JsonObject(emptyMap()))
+internal data class StudioSession(val macro:Int=1,val answer:JsonObject?=null,val media:JsonObject=JsonObject(emptyMap()),
+  val includeComments:Boolean=false,val answers:List<JsonObject> = emptyList(),val activeId:Long?=null)
 internal class StudioPrompt(val data:JsonObject):Exception()
 
 internal object Studio {
@@ -107,30 +108,45 @@ internal object Studio {
     val styles=try { styleRows(header) } catch (_:Exception) {
       throw ExtensionFailure("Expected a standard ASS V4+ style header.","يلزم ملف ASS بترويسة أنماط V4+ قياسية.")
     }
-    val rows=JsonArray(styles+cues.map(::row))
+    val lua=ext.engine=="automation4"
+    val withComments=lua && session.includeComments
+    val comments=if(withComments) LuaHost.parseComments(header).map { c ->
+      JsonObject(row(c)+("comment" to JsonPrimitive(true)))
+    } else emptyList()
+    val rows=JsonArray(styles+comments+cues.map(::row))
     require(rows.toString().toByteArray().size<=ExtensionApi.LIMIT)
     val input=buildJsonObject {
       put("rows",rows)
       put("project",Json.encodeToJsonElement(ProjectInfo.serializer(),LayerApi.info(doc,position).copy(api=2)))
-      put("selection",JsonArray(cues.indices.map { JsonPrimitive(styles.size+it+1) }))
+      put("selection",JsonArray(cues.indices.map { JsonPrimitive(styles.size+comments.size+it+1) }))
       put("options",JsonObject(options.mapValues { JsonPrimitive(it.value) }))
       put("media",session.media)
       put("macro",session.macro)
-      if(ext.engine=="automation4") { put("source",ext.script); put("modules",modules(ext)) }
+      if(lua) {
+        put("source",ext.script)
+        put("modules",modules(ext))
+        put("answers",JsonArray(session.answers))
+        put("active",styles.size+comments.size+1+cues.indexOfFirst { it.id==session.activeId }.coerceAtLeast(0))
+        if(withComments || ext.script.orEmpty().contains("karaskel")) put("info",LuaHost.info(header))
+      }
       session.answer?.let { put("answer",it) }
     }
-    val result=response(ExtensionRuntime.studio(context,ext,input.toString(),options))
+    val result=response(if(lua) LuaHost.run(context,ext,input,options)
+      else ExtensionRuntime.studio(context,ext,input.toString(),options))
     val output=result.getValue("rows").jsonArray.map { it.jsonObject }
     require(output.all { it.s("class") in setOf("style","dialogue") })
     val newStyles=output.filter { it.s("class")=="style" }
-    val events=output.filter { it.s("class")=="dialogue" }
+    val (returnedComments,events)=output.filter { it.s("class")=="dialogue" }
+      .partition { it["comment"]?.jsonPrimitive?.booleanOrNull==true }
+    if(returnedComments.isNotEmpty() && !withComments) throw ExtensionFailure(
+      "Enable ASS comments to use templates.","فعّل تعليقات ASS لتشغيل القوالب.")
     require(newStyles.size in 1..256 && events.size<=cues.size+300)
     val names=newStyles.map { it.s("name").lowercase() }
     require(names.distinct().size==names.size)
     val review=mutableListOf<String>()
     val styleLines=newStyles.map(::styleLine)
     val oldLines=styles.map(::styleLine)
-    val newHeader=if(oldLines==styleLines) header else {
+    val styleHeader=if(oldLines==styleLines) header else {
       val block=section.find(header)!!
       val format=block.value.lines().first { it.startsWith("Format:",true) }
       for(line in oldLines-styleLines.toSet()) review.add("− $line")
@@ -139,6 +155,8 @@ internal object Studio {
       val notes=block.value.lines().filter { it.trimStart().startsWith(";") }
       header.replaceRange(block.range,(listOf("[V4+ Styles]",format)+notes+styleLines).joinToString("\n")+"\n\n")
     }
+    val newHeader=if(withComments) LuaHost.replaceComments(styleHeader,comments.map(LuaHost::encodeComment),
+      returnedComments.map(LuaHost::encodeComment),review) else styleHeader
     val updated=events.mapIndexed { i,r ->
       val old=cues.getOrNull(i)
       val text=r.s("text")

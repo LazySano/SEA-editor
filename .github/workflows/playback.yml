@@ -19,6 +19,8 @@ on:
       - '**/Extension*.kt'
       - '**/extensions/*.kt'
       - '**/sea-api-*.js'
+      - '**/assets/automation.lua'
+      - '**/assets/automation/*.lua'
       - '**/*.sea.json'
       - '**/SessionFiles.kt'
       - '**/SubtitleInput.kt'

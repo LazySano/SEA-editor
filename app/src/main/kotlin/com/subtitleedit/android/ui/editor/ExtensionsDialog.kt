@@ -71,6 +71,8 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
   var macros by remember { mutableStateOf(emptyList<String>()) }
   var macro by remember { mutableIntStateOf(1) }
   var prompt by remember { mutableStateOf<JsonObject?>(null) }
+  var includeComments by remember { mutableStateOf(false) }
+  var answers by remember { mutableStateOf(emptyList<JsonObject>()) }
   var answer by remember { mutableStateOf<JsonObject?>(null) }
   var file by remember { mutableStateOf<android.net.Uri?>(null) }
   var model by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -97,8 +99,8 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
       try { action() }
       catch (e: CancellationException) { throw e }
       catch (e: StudioPrompt) {
-        if (selected!=null && answer==null && validPrompt(e.data)) prompt=e.data
-        else error=tr("Unsupported form or multiple dialogs.","نموذج غير مدعوم أو أكثر من نافذة.")
+        if (selected!=null && answer==null && answers.size<8 && validPrompt(e.data)) prompt=e.data
+        else error=tr("Unsupported form or dialog limit reached.","نموذج غير مدعوم أو تم بلوغ حدّ النوافذ.")
       }
       catch (e: ExtensionFailure) { error = tr(e.en,e.ar) }
       catch (e: java.util.concurrent.TimeoutException) { error = tr("Script timed out.","تجاوز السكربت الوقت المسموح.") }
@@ -133,10 +135,11 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
   }
   fun inspect(stream: () -> InputStream?) = task {
     luaSource=null
-    val raw=withContext(Dispatchers.IO) { requireNotNull(stream()).use(ExtensionApi::bounded) }
+    val imported=withContext(Dispatchers.IO) { requireNotNull(stream()).use(LuaArchive::read) }
+    val raw=imported.text
     if(!raw.trimStart().startsWith("{")) luaSource=raw
     candidate=withContext(Dispatchers.IO) {
-      if(luaSource==null) ExtensionApi.parse(raw) else Studio.importLua(context,raw)
+      if(luaSource==null) ExtensionApi.parse(raw) else Studio.importLua(context,raw,imported.libraries)
     }
     luaSource=null
   }
@@ -149,6 +152,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
     token = ""
     consent = false
     prompt=null
+    answers=emptyList()
     answer=null
     when {
       result != null -> preview = null
@@ -232,13 +236,21 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
               item {
                 Text(tr("Scope","نطاق التشغيل"),style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                  FilterChip(!all, { all = false; consent = false }, { Text(tr("Selected","المحدّد") + " (${ids.size})") }, enabled = !busy)
-                  FilterChip(all, { all = true; consent = false }, { Text(tr("All","الكل") + " (${state.document.cues.size})") }, enabled = !busy)
+                  FilterChip(!all, { all = false; consent = false; answers=emptyList() }, { Text(tr("Selected","المحدّد") + " (${ids.size})") }, enabled = !busy)
+                  FilterChip(all, { all = true; consent = false; answers=emptyList() }, { Text(tr("All","الكل") + " (${state.document.cues.size})") }, enabled = !busy)
                 }
                 Text(accessLabel(current),style = MaterialTheme.typography.bodySmall)
               }
+              if(current.engine=="automation4") item {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                  Checkbox(includeComments,{ includeComments=it; answers=emptyList() },enabled=!busy)
+                  Text(tr("Include all ASS comments and templates","تضمين كل تعليقات ASS والقوالب"))
+                }
+                Text(tr("Templates can run code. Use trusted projects only. Changes may affect comments outside the selection.",
+                  "قد تنفّذ القوالب شيفرة. استخدم مشاريع موثوقة فقط. قد تتغيّر تعليقات خارج التحديد."),style=MaterialTheme.typography.bodySmall)
+              }
               items(macros.size) { i ->
-                TextButton(enabled=!busy,onClick={ macro=i+1; answer=null }) {
+                TextButton(enabled=!busy,onClick={ macro=i+1; answer=null; answers=emptyList() }) {
                   Text((if(macro==i+1) "✓ " else "")+macros[i])
                 }
               }
@@ -285,7 +297,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                   Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Extension,null)
                     Text(tr("Add a tool","أضف أداة"), style = MaterialTheme.typography.titleLarge)
-                    Text(tr("Choose .sea.json or an Aegisub .lua macro. Import checks registration in isolation.","اختر ملف ‎.sea.json أو سكربت Aegisub ‎.lua موثوقًا. يُفحص تسجيل الأوامر في بيئة معزولة."))
+                    Text(tr("Choose .sea.json, .lua or a Lua ZIP. Import checks registration in isolation.","اختر ملف ‎.sea.json أو سكربت Aegisub ‎.lua أو ZIP موثوقًا. يُفحص تسجيل الأوامر في بيئة معزولة."))
                     Button(onClick = { picker.launch(arrayOf("*/*")) },enabled = !busy) {
                       Text(tr("Import extension","استيراد إضافة"))
                     }
@@ -309,7 +321,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                     IconButton(onClick = { remove = ext }) { Icon(Icons.Default.DeleteOutline,tr("Remove","إزالة")) }
                     FilledTonalButton(onClick = { task {
                         macros=if(ext.engine=="automation4") withContext(Dispatchers.IO){Studio.macros(context,ext)} else emptyList()
-                        macro=1; file=null; model=null; answer=null; consent=false
+                        macro=1; includeComments=false; answers=emptyList(); file=null; model=null; answer=null; consent=false
                         options = ext.controls.associate { it.key to it.initial }; selected = ext; all = false; error = ""
                       } },
                       enabled = !busy && ext.id !in disabled, modifier = Modifier.testTag("run-"+ext.id)) {
@@ -350,8 +362,9 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
                   val media=if(current.api==2 && approved)
                     StudioMedia.read(context,current,state.videoUri,state.playbackPositionMs,file,model) else JsonObject(emptyMap())
                   ExtensionRuntime.preview(context,current,doc,scopeIds,options,key,state.playbackPositionMs,approved,
-                    StudioSession(macro,answer,media))
+                    StudioSession(macro,answer,media,includeComments,answers,state.selectedCueId))
                 }
+                answers=emptyList()
                 answer=null
                 if (diff.count == 0) error = tr("No changes.","لا توجد تغييرات.") else preview = diff
               }
@@ -366,7 +379,7 @@ internal fun ExtensionsDialog(editor: EditorViewModel, dismiss: () -> Unit) {
         }
       }
     }
-    prompt?.let { data -> StudioForm(data,{prompt=null},{ answer=it; prompt=null }) }
+    prompt?.let { data -> StudioForm(data,{prompt=null; answers=emptyList()},{ if(current?.engine=="automation4") answers=answers+it else answer=it; prompt=null }) }
     remove?.let { ext ->
       AlertDialog(onDismissRequest = { remove = null }, title = { Text(tr("Remove extension?","إزالة الإضافة؟")) },
         text = { Text(ext.title()) },confirmButton = { TextButton(onClick = {

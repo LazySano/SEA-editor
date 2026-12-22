@@ -32,6 +32,46 @@ class ExtensionsUiTest {
     } finally { video.delete() }
   }
 
+  @Test fun luaArchiveKaraokeAndComments() {
+    val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+    fun archive(name:String):LuaSource {
+      val bytes=java.io.ByteArrayOutputStream()
+      java.util.zip.ZipOutputStream(bytes).use { zip ->
+        fun entry(path:String,text:String) {
+          zip.putNextEntry(java.util.zip.ZipEntry(path))
+          zip.write(text.toByteArray())
+          zip.closeEntry()
+        }
+        entry(name,"return 'OK'")
+        entry("project/main.lua","""include("karaskel.lua")
+          local msg=require("tools.qa")
+          aegisub.register_macro("Metrics","",function(subs,sel,active)
+            local meta,styles=karaskel.collect_head(subs,false)
+            local line=subs[active]
+            karaskel.preproc_line(subs,meta,styles,line)
+            assert(line.width>0 and line.kara.n==2 and line.kara[1].duration==500)
+            local template=subs[active-1]
+            assert(template.comment)
+            template.text=msg
+            subs[active-1]=template
+            line.text=line.text..msg
+            subs[active]=line
+          end)""")
+      }
+      return LuaArchive.read(bytes.toByteArray().inputStream())
+    }
+    assertTrue(runCatching { archive("../qa.lua") }.isFailure)
+    val imported=archive("project/include/tools/qa.lua")
+    val ext=Studio.importLua(ctx,imported.text,imported.libraries)
+    val header=AssStyleConfig().toAssHeader()+"\nComment: 0,0:00:00.00,0:00:00.00,Default,,0,0,0,template syl,old"
+    val doc=SubtitleDocument(assHeader=header,cues=listOf(SubtitleCue(1,1,1000,2000,"{\\k50}أ{\\kf50}ب")))
+    val preview=ExtensionRuntime.preview(ctx,ext,doc,null,emptyMap(),"",session=StudioSession(includeComments=true))
+    val updated=preview.applyToSource()
+    assertTrue(updated.cues.single().text.endsWith("OK"))
+    assertTrue(updated.assHeader!!.contains("template syl,OK"))
+    assertTrue(doc.assHeader!!.contains("template syl,old"))
+  }
+
   @Test fun luaRoundTrip() {
     val ctx=InstrumentationRegistry.getInstrumentation().targetContext
     val ext=Studio.importLua(ctx,"""aegisub.register_macro("Test","",function(s,sel)
