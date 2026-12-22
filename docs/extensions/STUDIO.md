@@ -4,7 +4,7 @@
 
 ## Import without writing code
 
-1. Open a copy of a standard ASS project and select a cue. Choose Tools → Extensions → Import extension. Select the original UTF-8 .lua file. Unzip archives first. Keep the original extension.
+1. Open a copy of a standard ASS project and select a cue. Choose Tools → Extensions → Import extension. Select the original UTF-8 .lua file. See ZIP instructions below. Keep the original extension.
 2. SEA checks command registration in isolation and prepares a private local package. Review the command name and permissions. Shared style edits can affect unselected lines. Your Lua source remains unchanged.
 
 <p><img width="30%" src="images/lua-home.png" alt="lua-home"> <img width="30%" src="images/lua-install.png" alt="lua-install"> <img width="30%" src="images/lua-installed.png" alt="lua-installed"></p>
@@ -30,14 +30,20 @@ Keep API 1 packages as they are. In this emulator test the legacy layer package 
 |---|---|
 | Missing module at import | Choose Add Lua libraries and select all trusted dependencies together, excluding the main file. Supply foo.lua for require("foo") or a.b.lua for require("a.b"). |
 | Registers but fails at runtime | Some macros load dependencies only when run or call desktop-only functions. Share the function name and error with the author, keeping your project private. |
-| No commands | Use a macro calling aegisub.register_macro. Library files and export filters alone cannot run. |
+| No commands | Use a macro calling aegisub.register_macro. Libraries alone cannot run. |
 | Higher version required | Identical imports keep the installed package. Changing source creates a separate ID. |
 | Invalid result | Try a smaller selection, standard V4+ style fields, UTF-8 and valid timings. |
 | Sandbox unavailable | Check Android System WebView updates and isolation support. |
 
-### Compatibility profile
+### Automation 4 compatibility on main
 
-Fengari runs Lua 5.3 in isolation. The Automation 4 subset covers multiple commands, selection validation, row access, replace, append, insert, delete, one undo transaction, basic utils and unicode helpers and a single form. LuaJIT, FFI, native libraries, MoonScript, desktop IO, font metrics and full karaskel support are outside this profile. Only styles and scoped dialogue are exposed. Info and comment rows are not editable. video_size reports project dimensions. Lua receives no video files or device paths.
+**Published 0.23 requires manual extraction.** On main choose Lua or ZIP directly. Supply one file registering commands or a main.lua entry plus up to 12 modules. For require("tools.qa"), place tools/qa.lua next to main.lua or under include/. Import independent commands separately. ZIP is read in memory with a 1 MiB compressed and expanded limit. The resulting package must fit in 128 KiB.
+
+**For karaoke** work on a copy of a standard ASS project. Select cues, then enable “Include all ASS comments and templates” only for trusted files. Templates can execute code and modify comments outside the selection. Review style, comment and fx changes together before applying. For sequential dialogs preview again after each response. Up to eight Lua forms are replayed from the start.
+
+The adapter includes karaskel, utils, cleantags and selected Unicode, color and karaoke functions. Android text_extents metrics can differ from desktop font selection and layout. Limit 512 measurements and 300 comments. Only selected header fields are exposed read-only. Some filter-only scripts without configuration can run as commands. The isolated Fengari Lua 5.3 runtime does not provide LuaJIT, FFI, MoonScript, binary libraries, arbitrary system access or the entire Aegisub API.
+
+[Testing and source notes](AUTOMATION.md)
 
 ## Developer workflow
 

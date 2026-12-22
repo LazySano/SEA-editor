@@ -33,6 +33,21 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch pinned Aegisub macros for tests only
+        uses: actions/checkout@v4
+        with:
+          repository: TypesettingTools/Aegisub
+          ref: 40ab764f720b443eed945b6de6cb471ce433c9f2
+          persist-credentials: false
+          path: reference-aegisub
+          sparse-checkout: automation/autoload
+      - name: Verify Lua bridge and stage upstream macros in the test APK only
+        run: |
+          node tools/check-automation.mjs reference-aegisub
+          mkdir -p app/src/androidTest/assets/upstream
+          for name in strip-tags macro-1-edgeblur macro-2-mkfullwitdh cleantags-autoload karaoke-auto-leadin kara-templater; do
+            cp "reference-aegisub/automation/autoload/$name.lua" app/src/androidTest/assets/upstream/
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

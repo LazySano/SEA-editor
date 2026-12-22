@@ -133,7 +133,7 @@ local function module(name)
   if src then
     local chunk=assert(compile(src,"@"..key..".lua","t"))
     loaded[key]=true
-    loaded[key]=chunk(key) or true
+    loaded[key]=chunk(key) or (key=="utils" and loaded["aegisub.util"]) or true
   elseif key=="utils" then
     loaded[key]={copy=copy,deepcopy=copy}
   elseif key=="unicode" or key=="aegisub.unicode" then
