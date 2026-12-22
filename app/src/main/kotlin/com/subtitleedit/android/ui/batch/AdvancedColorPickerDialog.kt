@@ -53,6 +53,7 @@ fun AdvancedColorPickerDialog(
   title: String,
   initialArgb: Int,
   onDismiss: () -> Unit,
+  showAlpha: Boolean = true,
   onConfirm: (Int) -> Unit,
 ) {
   val initialHsv = remember(initialArgb) {
@@ -259,7 +260,7 @@ fun AdvancedColorPickerDialog(
         }
 
         // Opacity / Alpha slider
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        if (showAlpha) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
           Text(tr("Alpha ($alpha)","الشفافية ($alpha)"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(72.dp))
           Slider(
             value = alpha.toFloat(),

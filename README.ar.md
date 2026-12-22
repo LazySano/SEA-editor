@@ -76,6 +76,6 @@
 
 ## المساهمون
 
-يطوّر **[LazySano](https://github.com/LazySano)** تطبيق SEA Editor انطلاقًا من [مشروع Subtitle Editor for Android](https://github.com/narutojawad/subtitle-editor-for-android) الذي أنشأه **[Jawad](https://github.com/narutojawad)** بمساهمة **Antigravity** من Google DeepMind في التطوير والتنفيذ. استُلهم المشروع من Subtitle Edit وAegisub.
+يطوّر **[LazySano](https://github.com/LazySano)** تطبيق SEA Editor انطلاقًا من [مشروع Subtitle Editor for Android](https://github.com/narutojawad/SEA-Editor) الذي أنشأه **[Jawad](https://github.com/narutojawad)** بمساهمة **Antigravity** من Google DeepMind في التطوير والتنفيذ. استُلهم المشروع من Subtitle Edit وAegisub.
 
 </div>

@@ -301,17 +301,19 @@ private fun Modifier.hubWidth() = fillMaxSize().wrapContentWidth(Alignment.Cente
 @Composable
 private fun Choice(title: String, options: List<Pair<String,String>>, selected: String, change: (String) -> Unit) {
   Section(title)
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-    options.forEachIndexed { index, (value, label) ->
-      val active = value == selected
-      val edge = 26.dp
-      val shape = if (active) RoundedCornerShape(edge) else RoundedCornerShape(
-        topStart = if (index == 0) edge else 7.dp, bottomStart = if (index == 0) edge else 7.dp,
-        topEnd = if (index == options.lastIndex) edge else 7.dp, bottomEnd = if (index == options.lastIndex) edge else 7.dp)
-      Surface(selected = active, onClick = { change(value) }, shape = shape, modifier = Modifier.weight(1f),
-        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-          Text(label, style = MaterialTheme.typography.labelLarge)
+  options.chunked(3).forEach { group ->
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+      group.forEachIndexed { index, (value, label) ->
+        val active = value == selected
+        val edge = 26.dp
+        val shape = if (active) RoundedCornerShape(edge) else RoundedCornerShape(
+          topStart = if (index == 0) edge else 7.dp, bottomStart = if (index == 0) edge else 7.dp,
+          topEnd = if (index == group.lastIndex) edge else 7.dp, bottomEnd = if (index == group.lastIndex) edge else 7.dp)
+        Surface(selected = active, onClick = { change(value) }, shape = shape, modifier = Modifier.weight(1f),
+          color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh) {
+          Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+          }
         }
       }
     }
@@ -325,6 +327,7 @@ private fun SettingsContent(preferences: () -> Unit) {
   val context = LocalContext.current
   val repo = "https://github.com/" + UpdateChecker.DEFAULT_GITHUB_REPO
   val version = BuildConfig.VERSION_NAME
+  var showCustomColorPicker by remember { mutableStateOf(false) }
   var source by remember { mutableStateOf(UpdateSource.SEA) }
   var progress by remember { mutableStateOf<Float?>(null) }
   val system = "system" to tr("System","النظام")
@@ -344,11 +347,28 @@ private fun SettingsContent(preferences: () -> Unit) {
       SeaPreferences.language, SeaPreferences::chooseLanguage)
     Choice(tr("Appearance","المظهر"), listOf(system,"light" to tr("Light","فاتح"),"dark" to tr("Dark","داكن")),
       SeaPreferences.appearance, SeaPreferences::chooseTheme)
+    Choice(tr("Theme color","لون المظهر"), listOf(
+      "ocean" to tr("Ocean","محيطي"), "emerald" to tr("Emerald","زمردي"),
+      "violet" to tr("Violet","بنفسجي"), "rose" to tr("Rose","وردي"),
+      "amber" to tr("Amber","كهرماني"), "custom" to tr("Custom","مخصّص")
+    ), SeaPreferences.themeAccent) { code ->
+      if (code == "custom") showCustomColorPicker = true else SeaPreferences.chooseThemeAccent(code)
+    }
+    if (showCustomColorPicker) {
+      com.subtitleedit.android.ui.batch.AdvancedColorPickerDialog(
+        title = tr("Custom theme color","لون المظهر المخصّص"),
+        initialArgb = SeaPreferences.customColorArgb,
+        onDismiss = { showCustomColorPicker = false },
+        onConfirm = { SeaPreferences.chooseCustomColor(it); showCustomColorPicker = false },
+        showAlpha = false
+      )
+    }
     Section(tr("Editing","التحرير"))
     Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
     Choice(tr("Update source","مصدر التحديثات"),
-      listOf("SEA" to "SEA Editor", "ORIGINAL" to tr("Original app","التطبيق الأصلي")), source.name) {
+      listOf("SEA" to tr("Nightly · Alpha\nLazySano","ليلي · ألفا\nLazySano"),
+        "ORIGINAL" to tr("Main · Stable\nnarutojawad","الرئيسي · مستقر\nnarutojawad")), source.name) {
       if (progress == null) source = UpdateSource.valueOf(it)
     }
     androidx.compose.runtime.key(source) {
@@ -361,7 +381,7 @@ private fun SettingsContent(preferences: () -> Unit) {
       if (original) {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer) {
           Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("Before installing Subtitle Editor","قبل تثبيت Subtitle Editor"), style = MaterialTheme.typography.titleMedium)
+            Text(tr("Before installing the narutojawad build","قبل تثبيت نسخة narutojawad"), style = MaterialTheme.typography.titleMedium)
             Text(tr("Some features may be older, newer or not fully tested. Updating over SEA Editor may fail or cause problems. We recommend installing the original app directly from its repository.",
               "قد تكون بعض الميزات أقدم أو أحدث من ميزات SEA Editor، وقد لا تكون اختُبرت بما يكفي. قد يفشل التحديث فوق النسخة الحالية أو يسبّب مشاكل. ننصح بتثبيت التطبيق الأصلي مباشرةً من مستودعه."))
             Button(onClick = { links.openUri(source.url) }) {

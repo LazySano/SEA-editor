@@ -74,7 +74,7 @@ SEA Editor uses **Kotlin**, **Jetpack Compose**, **Media3** for video and audio,
 
 ## Credits
 
-**[LazySano](https://github.com/LazySano)** develops SEA Editor, a fork of **[Subtitle Editor for Android](https://github.com/narutojawad/subtitle-editor-for-android)** by **[Jawad](https://github.com/narutojawad)**. The original project credits **Antigravity** (Google DeepMind) for co-development and implementation. Inspired by Subtitle Edit and Aegisub.
+**[LazySano](https://github.com/LazySano)** develops SEA Editor, a fork of **[Subtitle Editor for Android](https://github.com/narutojawad/SEA-Editor)** by **[Jawad](https://github.com/narutojawad)**. The original project credits **Antigravity** (Google DeepMind) for co-development and implementation. Inspired by Subtitle Edit and Aegisub.
 
 ### Building with speech recognition
 

@@ -21,7 +21,7 @@ data class AppReleaseInfo(
 
 enum class UpdateSource(val slug: String) {
   SEA(UpdateChecker.DEFAULT_GITHUB_REPO),
-  ORIGINAL("narutojawad/subtitle-editor-for-android");
+  ORIGINAL("narutojawad/SEA-Editor");
 
   val url get() = "https://github.com/$slug"
 }

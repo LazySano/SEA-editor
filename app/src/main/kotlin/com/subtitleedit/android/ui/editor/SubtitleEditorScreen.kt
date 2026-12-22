@@ -37,9 +37,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.automirrored.filled.FormatTextdirectionRToL
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -71,6 +73,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VideoFile
@@ -461,14 +464,17 @@ internal fun SubtitleEditorScreen(
             )
             DropdownMenuItem(
               text = { Text(tr("New project tab","مشروع في تبويب جديد")) },
+              leadingIcon = { Icon(Icons.Default.NoteAdd, null) },
               onClick = { showToolsMenu = false; go(Action.New) }
             )
             DropdownMenuItem(
               text = { Text(tr("Open subtitle · all files","فتح ترجمة · كل الملفات")) },
+              leadingIcon = { Icon(Icons.Default.FileOpen, null) },
               onClick = { showToolsMenu = false; openSubtitleLauncher.launch(arrayOf("*/*")) }
             )
             DropdownMenuItem(
               text = { Text(tr("Close project","إغلاق المشروع")) },
+              leadingIcon = { Icon(Icons.Default.Close, null) },
               onClick = { showToolsMenu = false; confirmIfDirty { tabs.close(tab) } }
             )
             DropdownMenuItem(
@@ -548,10 +554,12 @@ internal fun SubtitleEditorScreen(
             )
             DropdownMenuItem(
               text = { Text(tr("Notes and progress","ملاحظات المراجعة والتقدّم")) },
+              leadingIcon = { Icon(Icons.AutoMirrored.Filled.Assignment, null) },
               onClick = { showToolsMenu = false; review = true },
             )
             DropdownMenuItem(
               text = { Text(tr("Quality check","فحص الجودة")) },
+              leadingIcon = { Icon(Icons.AutoMirrored.Filled.FactCheck, null) },
               onClick = { showToolsMenu = false; showQuality = true },
             )
             DropdownMenuItem(
@@ -573,6 +581,7 @@ internal fun SubtitleEditorScreen(
             HorizontalDivider()
             DropdownMenuItem(
               text = { Text(tr("Load Sample Subtitles","تحميل ملف نموذجي")) },
+              leadingIcon = { Icon(Icons.Default.Subtitles, null) },
               onClick = {
                 showToolsMenu = false
                 go(Action.Sample)
