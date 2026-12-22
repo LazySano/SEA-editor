@@ -433,7 +433,7 @@ private fun SettingsContent(preferences: () -> Unit) {
           }, color = MaterialTheme.colorScheme.primary)
           val parts = release.releaseNotes.split("## English")
           val notes = if (SeaPreferences.arabic && parts.first().isNotBlank()) parts.first() else parts.last()
-          if (notes.isNotBlank()) Text(notes.removePrefix("## العربية").trim(), maxLines = 8, overflow = TextOverflow.Ellipsis)
+          if (notes.isNotBlank()) Text(notes.removePrefix("## العربية").replace("### ", "").trim(), maxLines = 8, overflow = TextOverflow.Ellipsis)
           TextButton(onClick = { links.openUri(release.htmlUrl) }) {
             Text(tr("View release on GitHub","عرض الإصدار على GitHub"))
           }
@@ -458,15 +458,7 @@ private fun SettingsContent(preferences: () -> Unit) {
         }
       }
     }
-    Section(tr("What’s new","الجديد في هذا الإصدار") + " · " + version)
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-      val notes = remember(SeaPreferences.arabic) {
-        val content = context.assets.open("changes.md").bufferedReader().use { it.readText() }
-        val parts = content.split("## English")
-        (if (SeaPreferences.arabic) parts.first() else parts.last()).removePrefix("## العربية").trim()
-      }
-      Text(notes, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium)
-    }
+    ReleaseHighlights(version,repo)
     Tile(Icons.Default.History,tr("All SEA Editor releases","كل إصدارات SEA Editor")) { links.openUri("$repo/releases") }
     Tile(Icons.Default.Code,tr("Source and contributors","المصدر والمساهمون"),UpdateChecker.DEFAULT_GITHUB_REPO) { links.openUri(repo) }
   }

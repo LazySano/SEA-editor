@@ -75,6 +75,7 @@ jobs:
             bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.AssPlaybackTest,com.subtitleedit.android.SeaNavigationTest,com.subtitleedit.android.SpeechTest --console=plain
             adb logcat -d -s SeaSpeechTest:I | tail -5
             adb pull /data/local/tmp/sea-home.png . || echo "::warning::Missing home capture"
+            adb pull /data/local/tmp/sea-whats-new.png .
             adb pull /data/local/tmp/sea-settings.png . || echo "::warning::Missing settings capture"
             adb pull /data/local/tmp/sea-arabic.png . || echo "::warning::Missing Arabic capture"
             adb pull /data/local/tmp/sea-editor.png . || echo "::warning::Missing editor capture"
