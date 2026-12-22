@@ -12,8 +12,8 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     minSdk = 26
     targetSdk = 36
-    versionCode = 27
-    versionName = "0.22.0-alpha.1"
+    versionCode = 28
+    versionName = "0.23.0-alpha.1"
   }
 
   externalNativeBuild {
@@ -53,6 +53,7 @@ kotlin {
 }
 
 dependencies {
+  implementation("androidx.work:work-runtime-ktx:2.10.1")
   implementation("com.squareup.okhttp3:okhttp:4.12.0")
   implementation("com.google.mlkit:text-recognition:16.0.1")
   implementation("com.google.mlkit:text-recognition-japanese:16.0.1")

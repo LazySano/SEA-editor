@@ -202,6 +202,7 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                   }
                 }
                 item { Tile(Icons.Default.Movie, tr("Open an MKV track","فتح مسار من MKV"),tr("Extract subtitles for editing","استخرج الترجمة لتحريرها")) { action(Action.Extract) } }
+                item { ReleaseAlertSettings(home=true) }
                 item { Section(tr("Recent projects","المشاريع الأخيرة")) }
                 if (recents.isEmpty() && recentVideos.isEmpty()) item { Tile(Icons.Default.Description,tr("Try a sample","جرّب ملفًا نموذجيًا"),tr("Explore the editor","تعرّف على أدوات التحرير")) { action(Action.Sample) } }
                 items(recents, key = { "sub:${it.uri}" }) { recent ->
@@ -366,6 +367,7 @@ private fun SettingsContent(preferences: () -> Unit) {
     Section(tr("Editing","التحرير"))
     Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
+    ReleaseAlertSettings()
     Choice(tr("Update source","مصدر التحديثات"),
       listOf("SEA" to tr("Nightly · Alpha\nLazySano","ليلي · ألفا\nLazySano"),
         "ORIGINAL" to tr("Main · Stable\nnarutojawad","الرئيسي · مستقر\nnarutojawad")), source.name) {

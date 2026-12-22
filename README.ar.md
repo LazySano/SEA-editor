@@ -3,14 +3,14 @@
 <p align="center" dir="rtl">محرّر ترجمة لأندرويد يتيح لك ترجمة الحوار وضبط توقيته ومعاينة الكاريوكي والمؤثرات باستخدام libass.</p>
 <p align="center" dir="rtl">أندرويد 8.0 فأحدث · ASS وSRT وVTT · العربية والإنجليزية</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.22.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق APK</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.22.0-alpha.1">v0.22.0-alpha.1</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.23.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق APK</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.23.0-alpha.1">v0.23.0-alpha.1</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
 
 <div dir="rtl">
 
-> **إصدار تجريبي.** احتفظ بنسخة من الملفات الأصلية قبل التعديل. [آخر التغييرات](docs/releases/v0.22.0-alpha.1.md) · [بصمة ملف التحميل](https://github.com/LazySano/SEA-editor/releases/download/v0.22.0-alpha.1/SHA256SUMS)
+> **إصدار تجريبي.** احتفظ بنسخة من الملفات الأصلية قبل التعديل. [آخر التغييرات](docs/releases/v0.23.0-alpha.1.md) · [بصمة ملف التحميل](https://github.com/LazySano/SEA-editor/releases/download/v0.23.0-alpha.1/SHA256SUMS)
 
 ## استيراد سكربتات Aegisub · API 2 على main
 

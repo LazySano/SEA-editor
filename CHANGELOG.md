@@ -2,6 +2,11 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
 
+## [v0.23.0-alpha.1](docs/releases/v0.23.0-alpha.1.md)
+
+- تنبيهات التحديث لمستودعنا فقط، وألوان مخصّصة، وتحديث أيقونات المحرّر وتسميات القنوات.
+- Fork-only update notifications, custom themes, editor icons and revised update channel labels.
+
 ## [v0.22.0-alpha.1](docs/releases/v0.22.0-alpha.1.md)
 
 - منظومة الإضافات ومعاينة الطبقات وفحوص توافق API 1.

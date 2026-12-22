@@ -70,7 +70,7 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          script: bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ExtensionsUiTest --console=plain
+          script: bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ExtensionsUiTest,com.subtitleedit.android.ReleaseAlertTest --console=plain
   draft:
     if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref == 'refs/heads/main'
     needs: [build, extension-compatibility]

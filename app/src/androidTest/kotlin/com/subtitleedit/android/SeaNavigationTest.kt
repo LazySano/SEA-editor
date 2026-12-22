@@ -8,6 +8,7 @@ import com.subtitleedit.android.subtitle.TextTools
 import com.subtitleedit.android.ui.editor.reviewWordCount
 import com.subtitleedit.android.subtitle.UpdateChecker
 import com.subtitleedit.android.subtitle.UpdateSource
+import com.subtitleedit.android.subtitle.ReleaseAlerts
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -75,6 +76,11 @@ class SeaNavigationTest {
     org.junit.Assert.assertEquals("${UpdateSource.ORIGINAL.url}/releases/tag/v2.0", original.htmlUrl)
     fun sea(version: String, data: String = body) = UpdateChecker.parseReleases(data, version, UpdateSource.SEA).single()
     org.junit.Assert.assertEquals(url, sea("1.0").apkDownloadUrl)
+    org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(original,sea("2.0")),null))
+    org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(original.copy(isNewer=true,apkDownloadUrl=url)),null) )
+    org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(sea("1.0")),"2.0"))
+    org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(sea("1.0")),"2.1"))
+    org.junit.Assert.assertEquals("2.0",ReleaseAlerts.candidate(listOf(sea("1.0")),"1.9")?.versionName)
     org.junit.Assert.assertNull(sea("2.0").apkDownloadUrl)
     org.junit.Assert.assertNull(sea("1.0", body.replace("LazySano", "other")).apkDownloadUrl)
   }
