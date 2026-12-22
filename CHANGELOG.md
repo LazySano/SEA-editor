@@ -2,6 +2,12 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/SEA-Editor/releases)
 
+## v1.0.0-beta.3
+- Merged **LazySano/SEA-editor** (`v0.22.0-alpha.1`):
+  - **Extensions (`API 1`) & Studio (`API 2`):** Isolated JS/Lua (`Fengari`) macro import (partial Aegisub Automation 4), ASS layers/styles, approved media/frame/audio sampling, ML Kit OCR, custom form UI, and opt-in HTTPS.
+  - **Waveform Fix:** Decodes negative-timestamp AAC preroll before sampling audio peaks.
+- Updated English & Arabic READMEs and extension documentation (`docs/extensions/`).
+
 ## v1.0.0-beta.2
 - Added **Custom Color Themes** in **Settings** (`Ocean`, `Emerald`, `Violet`, `Rose`, `Amber`, plus `Custom` using the HSV/Brightness/Hex/RGB color picker) with full Material 3 Light and Dark palette generation.
 
