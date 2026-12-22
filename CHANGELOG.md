@@ -2,6 +2,12 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
 
+## [v0.24.0-alpha.1](docs/releases/v0.24.0-alpha.1.md)
+
+- توسيع دعم سكربتات Aegisub والكاريوكي، واستيراد ZIP، وقياس النصوص والنماذج المتتابعة، وبطاقات تفاعلية للتغييرات والقيود.
+- Expanded Aegisub and karaoke support, ZIP import, Android text metrics, sequential dialogs and interactive release notes.
+- [حالات الاختبار وحدود التوافق · Compatibility tests](docs/extensions/AUTOMATION.md)
+
 ## [v0.23.0-alpha.1](docs/releases/v0.23.0-alpha.1.md)
 
 - تنبيهات التحديث لمستودعنا فقط، وألوان مخصّصة، وتحديث أيقونات المحرّر وتسميات القنوات.

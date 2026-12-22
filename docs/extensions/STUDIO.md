@@ -35,9 +35,9 @@ Keep API 1 packages as they are. In this emulator test the legacy layer package 
 | Invalid result | Try a smaller selection, standard V4+ style fields, UTF-8 and valid timings. |
 | Sandbox unavailable | Check Android System WebView updates and isolation support. |
 
-### Automation 4 compatibility on main
+### Automation 4 compatibility in 0.24
 
-**Published 0.23 requires manual extraction.** On main choose Lua or ZIP directly. Supply one file registering commands or a main.lua entry plus up to 12 modules. For require("tools.qa"), place tools/qa.lua next to main.lua or under include/. Import independent commands separately. ZIP is read in memory with a 1 MiB compressed and expanded limit. The resulting package must fit in 128 KiB.
+Starting with version 0.24, choose Lua or ZIP directly. Supply one file registering commands or a main.lua entry plus up to 12 modules. For require("tools.qa"), place tools/qa.lua next to main.lua or under include/. Import independent commands separately. ZIP is read in memory with a 1 MiB compressed and expanded limit. The resulting package must fit in 128 KiB.
 
 **For karaoke** work on a copy of a standard ASS project. Select cues, then enable “Include all ASS comments and templates” only for trusted files. Templates can execute code and modify comments outside the selection. Review style, comment and fx changes together before applying. For sequential dialogs preview again after each response. Up to eight Lua forms are replayed from the start.
 

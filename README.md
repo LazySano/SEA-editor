@@ -1,81 +1,129 @@
-<p align="center"><img src="docs/sea-editor.svg" alt="SEA Editor" width="96"></p>
+<p align="center"><img src="docs/sea-editor.svg" alt="SEA Editor" width="88"></p>
 <h1 align="center">SEA Editor</h1>
-<p align="center">Edit, translate and time subtitles on Android. Preview styled dialogue and karaoke with libass.</p>
-<p align="center"><strong>Android 8.0+</strong> · ASS / SRT / VTT · Arabic &amp; English · Material 3 Expressive</p>
+<p align="center"><strong>Subtitle editing, timing and karaoke on Android</strong><br>Android 8.0+ · ASS / SRT / VTT · libass · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.23.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.23.0-alpha.1</strong></a> &nbsp; · &nbsp;
-  <a href="README.ar.md"><strong>الدليل بالعربية</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases">All releases</a>
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.24.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.24.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.24.0-alpha.1">Release notes</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.24.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
+  <a href="README.ar.md">العربية</a>
 </p>
 
-> **Alpha release.** Keep a backup of your original files. [Release notes](docs/releases/v0.23.0-alpha.1.md) · [APK checksum](https://github.com/LazySano/SEA-editor/releases/download/v0.23.0-alpha.1/SHA256SUMS)
+[What’s new](#new) · [First project](#start) · [Aegisub macros](#lua) · [Editor tools](#workspace) · [Limits](#limits) · [Developers](#develop)
 
-## Aegisub macro import · API 2 on main
+Open a subtitle file or extract a text track from MKV. Edit alongside video, drag cue boundaries on the waveform and preview styled text with libass. Switch between projects without closing the editor.
 
-[Illustrated Lua import and Studio developer guide](docs/extensions/STUDIO.md)
+<p align="center"><a href="docs/screenshots/sea-home.png"><img width="30%" src="docs/screenshots/sea-home.png" alt="Home and recent projects"></a> &nbsp; <a href="docs/screenshots/sea-editor.png"><img width="30%" src="docs/screenshots/sea-editor.png" alt="Arabic timing editor"></a> &nbsp; <a href="docs/screenshots/sea-tools.png"><img width="30%" src="docs/screenshots/sea-tools.png" alt="Editing tools"></a></p>
 
-Pick a .lua file in Extensions, review access and try a command on one cue. Automation 4 compatibility is partial. Studio packages can also edit ASS tags and styles and use approved video and audio samples.
+> **Alpha release.** Keep a copy of your project before running macros or batch edits. Install updates from this fork to stay on the same signing key.
 
-<p><img width="30%" src="docs/extensions/images/lua-install.png" alt="lua-install"> <img width="30%" src="docs/extensions/images/lua-form.png" alt="lua-form"> <img width="30%" src="docs/extensions/images/lua-diff.png" alt="lua-diff"></p>
+<a id="new"></a>
 
-## Extensions · API 1 on main
+## What’s new · v0.24.0-alpha.1
 
-[Build and install an extension with screenshots](docs/extensions/README.md) · [Compatibility policy](docs/extensions/COMPATIBILITY.md)
+**Aegisub Automation 4 compatibility has expanded.** Import a Lua file or a ZIP with its libraries, work with karaoke templates and review generated lines before applying. The app includes helper libraries, not a collection of installed macros.
 
-Edit text and timing or generate ASS layers with libass preview and one-step undo. Screenshots show a local emulator test.
+Open **Settings → What’s new** to expand the feature, instructions, tests and limitations cards offline. The illustrated guide opens on GitHub.
 
-<p><img width="30%" src="docs/extensions/images/controls.png" alt="controls"> <img width="30%" src="docs/extensions/images/preview.png" alt="preview"> <img width="30%" src="docs/extensions/images/applied.png" alt="applied"></p>
+<p align="center"><a href="docs/screenshots/sea-settings.png"><img width="30%" src="docs/screenshots/sea-settings.png" alt="Settings"></a> &nbsp; <a href="docs/screenshots/sea-whats-new.png"><img width="30%" src="docs/screenshots/sea-whats-new.png" alt="Interactive release notes"></a> &nbsp; <a href="docs/extensions/images/preview.png"><img width="30%" src="docs/extensions/images/preview.png" alt="libass preview of generated layers"></a></p>
 
-## Inside SEA Editor
+<a id="start"></a>
 
-| Home | Editor | Tools | Settings |
-| :---: | :---: | :---: | :---: |
-| ![English home screen with recent projects](docs/screenshots/sea-home.png) | ![Arabic subtitle editor with timing controls](docs/screenshots/sea-editor.png) | ![Translation, timing and review tools](docs/screenshots/sea-tools.png) | ![Arabic language and appearance settings](docs/screenshots/sea-settings.png) |
+## First project
 
-The new **Material 3 Expressive** interface puts projects, editing, tools, the font and style library, and settings within reach. Use bottom navigation on phones or a side rail on wider screens. Choose Arabic, English or the system language, and light, dark or system appearance.
+1. **Choose a source.** Use Home → Open for a subtitle file, Open an MKV track for embedded text, or New for a blank project.
+2. **Load the video.** If dialogue and karaoke share an ASS file, preview the editor track. Choose the embedded track only when you want to view the subtitles already in the video.
+3. **Time a cue.** Drag either edge on the waveform, or the middle to move the whole interval. Tap to seek and use Loop to repeat the line.
+4. **Review and export.** Run Quality review, inspect any flagged cues and save a copy. Keep ASS for styled signs and karaoke. SRT and VTT cannot preserve every ASS effect.
 
-## Start with an episode
+<a id="lua"></a>
 
-1. **Open a subtitle file** from Home, or choose **Open an MKV track** to extract an embedded text track for editing. Start with **New** to write your own.
-2. **Load the video** in the editor. For a separate ASS script, use the editor track. To preview embedded subtitles instead, enable built-in subtitles and select the track.
-3. **Select a line** and tap **Waveform**. Drag an edge to adjust its timing, drag the middle to move it, or tap to seek. Use **Loop** and **Play Current Line** to check the result.
-4. **Review and save**. Check timing and reading speed under **Tools → Quality review**, then export a copy in ASS, SRT or VTT.
+## Aegisub macros
 
-## Features
+From an ASS project open **Tools → Extensions → Import extension**. No code editing is needed for compatible macros.
 
-**Project tabs and session recovery** · Open a subtitle track from the current video or a file from your file manager. Switch between tabs and restore your session on launch. [Project guide](docs/releases/v0.21.0-alpha.1.md)
-
-**Customize layout** · Reorder and resize panels from the editor menu. On wide screens drag the divider to adjust column widths. [Layout guide](docs/releases/v0.20.0-alpha.1.md)
-
-**Offline speech transcription** · Open a video → editor menu → Transcribe video audio. Select a track, language and 30-second preview or full video. [Usage and limitations](docs/releases/v0.19.0-alpha.1.md)
-
-**New in 0.18** · ASS font attachments and script properties, resolution resampling, timing adjustments, tag visibility, video scrubbing and recent videos. [Release details](docs/releases/v0.18.0-alpha.1.md)
-
-| Workspace | What you can do |
+| What you have | How to open it |
 | --- | --- |
-| **Projects** | Pin recent files, restore autosaves and resume a linked video and line when file access persists. |
-| **Timing** | Zoom the audio waveform, snap to nearby changes in audio level, see available keyframes, step through video, change playback speed and sync timings. |
-| **ASS preview** | Render styles, layers, karaoke and animation tags with libass. Position static lines by touch and preview supported MKV font attachments. |
-| **Translation** | Match source lines by timing, edit right-to-left text, consult a glossary and reuse matching translations from the current document. |
-| **Text tools** | Preview regex or whole-word replacements. Remove Arabic diacritics or kashida and convert punctuation. Apply batch tools to selected lines or entire files. |
-| **Review** | Track local notes and line status. Check overlaps, gaps, durations, empty lines, reading speed, line length and missing styles. |
-| **Library and MKV** | Manage named ASS styles, import TTF, OTF and TTC fonts, extract subtitle tracks and remux audio, subtitles and fonts. |
-| **Settings** | Choose language and appearance, adjust autosave and reading-speed warnings, view release notes offline and check for updates. |
+| `.lua` | Select the original UTF-8 file, even if the file manager labels it BIN. |
+| `.zip` | Use one entry macro or main.lua with its modules. Import independent macros separately. |
+| `.sea.json` | Review the publisher and permissions. API 1 packages still work without conversion. |
 
-### Playback and compatibility
+<p align="center"><a href="docs/extensions/images/lua-install.png"><img width="30%" src="docs/extensions/images/lua-install.png" alt="Review access"></a> &nbsp; <a href="docs/extensions/images/lua-form.png"><img width="30%" src="docs/extensions/images/lua-form.png" alt="Macro form"></a> &nbsp; <a href="docs/extensions/images/lua-diff.png"><img width="30%" src="docs/extensions/images/lua-diff.png" alt="Preview changes"></a></p>
 
-SEA Editor uses **Kotlin**, **Jetpack Compose**, **Media3** for video and audio, and **libass** for all subtitle previews. SRT and VTT use temporary ASS scripts during preview.
+Start with one selected cue. Run the command, answer its forms and preview again. Inspect changes before applying. One undo restores the batch. For trusted templates enable **Include all ASS comments and templates**. Template code can change comments outside the selected cues.
 
-- Embedded preview supports text tracks in MKV. Bitmap subtitles such as PGS and VobSub are unsupported.
-- Audio decoding depends on the device. The timing strip stays usable when waveform decoding fails. Waveform windows are limited to 60 seconds.
-- Attached fonts for preview are limited to 12 MiB per font and 24 MiB total. Review notes and statuses stay on the device.
+[Illustrated walkthrough](docs/extensions/STUDIO.md) · [Test cases and source revision](docs/extensions/AUTOMATION.md)
 
-[Changelog](CHANGELOG.md) · [Report a problem](https://github.com/LazySano/SEA-editor/issues)
+<details>
+<summary><strong>Which six upstream macros passed the emulator checks?</strong></summary>
 
-## Credits
+The tests cover specific inputs using the original scripts. They do not guarantee identical output on every project.
 
-**[LazySano](https://github.com/LazySano)** develops SEA Editor, a fork of **[Subtitle Editor for Android](https://github.com/narutojawad/SEA-Editor)** by **[Jawad](https://github.com/narutojawad)**. The original project credits **Antigravity** (Google DeepMind) for co-development and implementation. Inspired by Subtitle Edit and Aegisub.
+| Lua | Tested operation |
+| --- | --- |
+| strip-tags.lua | Remove override tags |
+| cleantags-autoload.lua | Run tag cleanup |
+| macro-1-edgeblur.lua | Add edge blur |
+| macro-2-mkfullwitdh.lua | Convert Latin letters to fullwidth |
+| karaoke-auto-leadin.lua | Adjust a cue start |
+| kara-templater.lua | Generate effects from a syllable template |
 
-### Building with speech recognition
+</details>
 
-Run `bash scripts/prepare-speech.sh` before Gradle on Linux (or pass `test` with FFmpeg installed for the emulator fixture). This fetches pinned [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/a8d002cfd879315632a579e73f0148d06959de36) and the checksum-verified [multilingual Tiny model](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny-q5_1.bin). Both MIT notices are bundled in the APK.
+<a id="workspace"></a>
+
+## Editor tools
+
+| Task | Tools |
+| --- | --- |
+| [Projects](docs/releases/v0.21.0-alpha.1.md) | Open subtitles from the current video or a file manager, switch tabs and restore autosaved sessions. |
+| [Layout](docs/releases/v0.20.0-alpha.1.md) | Reorder and resize panels. Adjust the divider on wide screens. Choose Arabic, English or system language, light or dark mode and an accent color. |
+| [Offline speech](docs/releases/v0.19.0-alpha.1.md) | Choose an audio track and language. Try 30 seconds with multilingual Whisper Tiny before processing the video. Review timing and recognition errors. |
+| Translation | Match lines by time, edit RTL text, consult the glossary, reuse translations and preview regular-expression replacements. |
+| Styles and MKV | Edit ASS styles, position static lines by touch, import TTF, OTF and TTC fonts and remux tracks with attachments. |
+| Review | Check gaps, overlaps, reading speed, missing styles and empty lines. Review notes and status stay on the device. |
+
+<details>
+<summary><strong>Updates and notifications</strong></summary>
+
+In Settings, enable automatic alerts and allow Android notifications. SEA checks LazySano/SEA-editor only, including previews, roughly every 6 hours when online. Android may delay checks. Opening a notification shows the release page. Installation is manual. Browsing narutojawad releases does not change your notification source.
+
+</details>
+
+<a id="limits"></a>
+
+## Limits
+
+- **Automation 4 is partially supported.** The isolated Fengari Lua 5.3 environment requires a compatible WebView. LuaJIT, FFI, MoonScript, native modules, unrestricted system access and some desktop APIs and filters are unavailable.
+- **Templates.** Use standard ASS V4+. Header access is limited and read-only. Android font measurements and positioning can differ from desktop rendering.
+- **Import and execution.** ZIP up to 1 MiB before and after unpacking, up to 12 libraries and a 128 KiB resulting package. Use batches of up to 500 cues, 300 comments and 512 text measurements. Up to 8 sequential Lua forms and 5 seconds per evaluation.
+- **Playback.** Media3 handles video and audio. libass previews ASS, including temporary conversions for SRT and VTT. Embedded PGS and VobSub images are unsupported. Font preview limits are 12 MiB each and 24 MiB total. Audio decoding depends on the device. The timing strip remains available without a waveform.
+
+<a id="develop"></a>
+
+## Developers
+
+[API 1 · JavaScript](docs/extensions/README.md) · [API 2 · Studio & Lua](docs/extensions/STUDIO.md) · [Compatibility policy](docs/extensions/COMPATIBILITY.md)
+
+Use API 1 for text, timing and ASS layers. Network requests require explicit approval. Studio API 2 works offline with raw ASS fields, forms and approved inputs such as video frames, OCR, audio peaks and small JSON models.
+
+<details>
+<summary><strong>Build and test locally</strong></summary>
+
+Use Linux, JDK 17, Android SDK 36, CMake 3.22.1 and Node.js 18+. Add the test argument to prepare-speech.sh with FFmpeg installed for emulator fixtures.
+
+~~~sh
+bash scripts/prepare-speech.sh
+node tools/check-api-1.mjs
+node tools/check-api-2.mjs
+bash gradlew :app:testDebugUnitTest :app:assembleDebug
+~~~
+
+[whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/a8d002cfd879315632a579e73f0148d06959de36) · [Whisper Tiny](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny-q5_1.bin) · [Automation 4 tests](docs/extensions/AUTOMATION.md)
+
+</details>
+
+---
+
+Developed by [LazySano](https://github.com/LazySano) from [Jawad’s original project](https://github.com/narutojawad/SEA-Editor), which credits Antigravity by Google DeepMind. Inspired by Subtitle Edit and Aegisub. See the [Aegisub library credits](docs/extensions/AUTOMATION.md).
+
+[Changelog](CHANGELOG.md) · [All releases](https://github.com/LazySano/SEA-editor/releases) · [Report an issue](https://github.com/LazySano/SEA-editor/issues)

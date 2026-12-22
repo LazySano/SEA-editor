@@ -1,81 +1,133 @@
-<p align="center"><img src="docs/sea-editor.svg" alt="SEA Editor" width="96"></p>
+<p align="center"><img src="docs/sea-editor.svg" alt="SEA Editor" width="88"></p>
 <h1 align="center">SEA Editor</h1>
-<p align="center" dir="rtl">محرّر ترجمة لأندرويد يتيح لك ترجمة الحوار وضبط توقيته ومعاينة الكاريوكي والمؤثرات باستخدام libass.</p>
-<p align="center" dir="rtl">أندرويد 8.0 فأحدث · ASS وSRT وVTT · العربية والإنجليزية</p>
+<p align="center"><strong>تحرير الترجمة وضبط التوقيت والكاريوكي على أندرويد</strong><br>Android 8.0+ · ASS / SRT / VTT · libass · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.23.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق APK</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.23.0-alpha.1">v0.23.0-alpha.1</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.24.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق · v0.24.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.24.0-alpha.1">تفاصيل الإصدار</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.24.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
 
 <div dir="rtl">
 
-> **إصدار تجريبي.** احتفظ بنسخة من الملفات الأصلية قبل التعديل. [آخر التغييرات](docs/releases/v0.23.0-alpha.1.md) · [بصمة ملف التحميل](https://github.com/LazySano/SEA-editor/releases/download/v0.23.0-alpha.1/SHA256SUMS)
+[الجديد](#new) · [أول مشروع](#start) · [سكربتات Aegisub](#lua) · [أدوات التحرير](#workspace) · [القيود](#limits) · [للمطوّرين](#develop)
 
-## استيراد سكربتات Aegisub · API 2 على main
+افتح ملف ترجمة أو استخرج مسارًا نصيًا من MKV. حرّر الحوار بجانب الفيديو، واسحب حدود السطر على الموجة الصوتية، وعاين تنسيق الترجمة عبر libass. تنقّل بين مشاريعك دون إغلاق المحرّر.
 
-[طريقة تشغيل Lua بالصور ودليل المطوّر](docs/extensions/STUDIO.ar.md)
+<p align="center"><a href="docs/screenshots/sea-arabic.png"><img width="30%" src="docs/screenshots/sea-arabic.png" alt="الرئيسية والمشاريع الأخيرة"></a> &nbsp; <a href="docs/screenshots/sea-editor.png"><img width="30%" src="docs/screenshots/sea-editor.png" alt="محرّر التوقيت"></a> &nbsp; <a href="docs/screenshots/sea-tools.png"><img width="30%" src="docs/screenshots/sea-tools.png" alt="أدوات التحرير"></a></p>
 
-اختر ملف ‎.lua من الإضافات، راجع الصلاحيات وجرّب الأمر على سطر محدد. التوافق جزئي مع Automation 4. تتيح حزم Studio أيضًا تعديل وسوم ASS والأنماط وقراءة عينات من الفيديو والصوت بموافقتك.
+> **إصدار تجريبي.** احتفظ بنسخة من مشروعك قبل تشغيل السكربتات أو التعديل الجماعي. ثبّت التحديثات من هذا المستودع للحفاظ على توقيع التطبيق.
 
-<p><img width="30%" src="docs/extensions/images/lua-install.png" alt="lua-install"> <img width="30%" src="docs/extensions/images/lua-form.png" alt="lua-form"> <img width="30%" src="docs/extensions/images/lua-diff.png" alt="lua-diff"></p>
+<a id="new"></a>
 
-## الإضافات · API 1 على main
+## الجديد · v0.24.0-alpha.1
 
-[تعلّم بناء إضافة وتثبيتها بالصور](docs/extensions/README.ar.md) · [سياسة التوافق](docs/extensions/COMPATIBILITY.md)
+**توسّع دعم Aegisub Automation 4.** استورد ملف Lua أو أرشيف ZIP مع مكتباته، وشغّل قوالب الكاريوكي وراجع السطور الناتجة قبل التطبيق. يتضمن التطبيق مكتبات مساعدة، وتختار أنت السكربتات التي تثبّتها.
 
-تتيح المنظومة تحرير النص والتوقيت وتوليد طبقات ASS ومعاينتها عبر libass مع تراجع بخطوة واحدة. الصور من تجربة محلية على المحاكي.
+افتح **الإعدادات ← الجديد في هذا الإصدار** لعرض بطاقات الميزات وطريقة الاستخدام والاختبارات والقيود دون اتصال. يفتح زر الدليل المصوّر صفحة الشرح على GitHub.
 
-<p><img width="30%" src="docs/extensions/images/controls.png" alt="controls"> <img width="30%" src="docs/extensions/images/preview.png" alt="preview"> <img width="30%" src="docs/extensions/images/applied.png" alt="applied"></p>
+<p align="center"><a href="docs/screenshots/sea-settings.png"><img width="30%" src="docs/screenshots/sea-settings.png" alt="الإعدادات"></a> &nbsp; <a href="docs/screenshots/sea-whats-new.png"><img width="30%" src="docs/screenshots/sea-whats-new.png" alt="بطاقات الجديد في هذا الإصدار"></a> &nbsp; <a href="docs/extensions/images/preview.png"><img width="30%" src="docs/extensions/images/preview.png" alt="معاينة طبقات libass"></a></p>
 
-## جولة في الواجهة
+<a id="start"></a>
 
-| الرئيسية | المحرّر | الأدوات | الإعدادات |
-| :---: | :---: | :---: | :---: |
-| ![إنشاء مشروع أو فتح ملف](docs/screenshots/sea-arabic.png) | ![تحرير النص وضبط التوقيت](docs/screenshots/sea-editor.png) | ![أدوات الترجمة والتوقيت والمراجعة](docs/screenshots/sea-tools.png) | ![اختيار اللغة والمظهر](docs/screenshots/sea-settings.png) |
+## أول مشروع
 
-تجمع واجهة **Material 3 Expressive** المشاريع والمحرّر والأدوات والمكتبة والإعدادات في شريط سفلي على الهاتف وشريط جانبي على الشاشات الواسعة. لتغيير اللغة، افتح **الإعدادات ← لغة التطبيق ← العربية**.
+1. **اختر المصدر.** من الرئيسية اختر «فتح ملف» لترجمة خارجية، أو «فتح مسار من MKV» لاستخراج ترجمة مدمجة، أو «جديد» لبدء مشروع فارغ.
+2. **حمّل الفيديو.** إذا اجتمع الحوار والكاريوكي في ملف ASS واحد، عاين مسار المحرّر. اختر المسار المدمج عندما تريد مشاهدة ترجمة الفيديو الأصلية.
+3. **اضبط التوقيت.** اسحب طرف السطر على الموجة لتغيير البداية أو النهاية، أو اسحب الوسط لنقله كاملًا. المس الموجة للانتقال وفعّل التكرار لمراجعة السطر.
+4. **راجع وصدّر.** افتح مراجعة الجودة، وتحقّق من السطور المحدّدة واحفظ نسخة. اختر ASS للحفاظ على تنسيق اللوحات والكاريوكي لأن SRT وVTT لا يحفظان كل تأثيراته.
 
-## كيف تبدأ ترجمة حلقة؟
+<a id="lua"></a>
 
-1. **افتح الترجمة.** اختر «فتح ملف» لترجمة خارجية، أو «فتح مسار من MKV» لاستخراج ترجمة مدمجة وتحريرها. لكتابة الترجمة من الصفر اختر «جديد».
-2. **حمّل الفيديو.** إذا كان الحوار والكاريوكي في ملف ASS واحد، استخدم ملف المحرّر للمعاينة. لمعاينة ترجمة الحلقة المدمجة بدلًا منه، فعّل الترجمة المدمجة واختر المسار.
-3. **اضبط التوقيت.** حدّد سطرًا واضغط «الموجة الصوتية». اسحب أحد الطرفين لتغيير البداية أو النهاية، أو اسحب الوسط لنقل السطر كاملًا. المس الموجة للانتقال إلى موضع محدد، وفعّل «تكرار» ثم شغّل السطر لسماعه مجددًا.
-4. **راجع واحفظ.** افتح «الأدوات» ثم «مراجعة الجودة» وانتقل إلى الأسطر التي تحتاج إلى تعديل. احفظ نسخة بصيغة ASS أو SRT أو VTT.
+## سكربتات Aegisub
 
-## الميزات
+من مشروع ASS افتح **الأدوات ← الإضافات ← استيراد إضافة**. يمكنك تشغيل السكربتات المتوافقة دون تعديل الكود.
 
-**التبويبات واستعادة الجلسة** · افتح ترجمة الفيديو الحالي أو اختر ملفًا من مدير الملفات. تنقّل بين المشاريع واستعد التعديلات عند التشغيل التالي. [شرح الاستخدام](docs/releases/v0.21.0-alpha.1.md)
-
-**تخصيص التخطيط** · من قائمة المحرّر، اسحب اللوحات وحدّد ارتفاعها. على الشاشات الواسعة اسحب الفاصل بين العمودين لتغيير عرضهما. [شرح التخصيص](docs/releases/v0.20.0-alpha.1.md)
-
-**تفريغ الصوت محليًا** · افتح الفيديو ← قائمة المحرّر ← تفريغ صوت الفيديو. اختر المسار واللغة وجرّب 30 ثانية أو الفيديو كاملًا. [طريقة الاستخدام والقيود](docs/releases/v0.19.0-alpha.1.md)
-
-**جديد في 0.18** · إدارة مرفقات الخطوط وخصائص ASS، تغيير الدقة، معالجة التوقيت، إخفاء الوسوم، شريط الفيديو، وإعادة فتح الفيديوهات الأخيرة. [تفاصيل الإصدار](docs/releases/v0.18.0-alpha.1.md)
-
-| القسم | ما يمكنك فعله |
+| الملف المتوفر | طريقة استخدامه |
 | --- | --- |
-| **المشاريع** | تثبيت الملفات الأخيرة واستعادة النسخ التلقائية واستئناف العمل من السطر وموضع الفيديو المحفوظين عند استمرار صلاحية الوصول. |
-| **التوقيت** | تكبير الموجة الصوتية ومحاذاة التوقيت مع تغيّر مستوى الصوت وعرض الإطارات المفتاحية المتاحة وتغيير سرعة التشغيل والمزامنة البصرية. |
-| **معاينة ASS** | عرض الأنماط والطبقات والكاريوكي ووسوم الحركة، وتحديد موضع الأسطر الثابتة باللمس، واستخدام الخطوط المرفقة بملفات MKV. |
-| **الترجمة** | مطابقة الأسطر مع الأصل حسب التوقيت، ودعم الكتابة من اليمين، والرجوع إلى قاموس المصطلحات وإعادة استخدام الترجمات المتطابقة في الملف. |
-| **أدوات النص** | معاينة الاستبدال باستخدام الكلمات الكاملة أو التعبيرات النمطية، وإزالة التشكيل والتطويل وتصحيح الترقيم، وتطبيق تعديلات جماعية. |
-| **المراجعة** | تسجيل الملاحظات وحالات الأسطر ومتابعة التقدّم وفحص التداخلات والفواصل والمدد وسرعة القراءة وطول السطر والأنماط المفقودة. |
-| **المكتبة وملفات MKV** | إدارة أنماط ASS واستيراد خطوط TTF وOTF وTTC واستخراج مسارات الترجمة ودمج الصوت والترجمة والخطوط. |
-| **الإعدادات** | اختيار اللغة والمظهر الفاتح أو الداكن وضبط الحفظ التلقائي والتحذيرات وقراءة آخر التغييرات دون اتصال والتحقق من التحديثات. |
+| `.lua` | اختر الملف النصي الأصلي بترميز UTF-8 حتى لو عرض مدير الملفات نوعه BIN. |
+| `.zip` | اختر أرشيفًا فيه سكربت رئيسي واحد أو main.lua مع مكتباته. استورد الأوامر المستقلة كلًا على حدة. |
+| `.sea.json` | راجع مصدر الحزمة والصلاحيات. تعمل حزم API 1 السابقة دون تحويل. |
 
-## التوافق والقيود
+<p align="center"><a href="docs/extensions/images/lua-install.png"><img width="30%" src="docs/extensions/images/lua-install.png" alt="مراجعة الصلاحيات"></a> &nbsp; <a href="docs/extensions/images/lua-form.png"><img width="30%" src="docs/extensions/images/lua-form.png" alt="نموذج الإدخال"></a> &nbsp; <a href="docs/extensions/images/lua-diff.png"><img width="30%" src="docs/extensions/images/lua-diff.png" alt="معاينة الفروقات"></a></p>
 
-يشغّل **Media3** الفيديو والصوت، ويتولّى **libass** رسم الترجمة. يستخدم التطبيق نسخة ASS مؤقتة لمعاينة SRT وVTT مع الإبقاء على صيغة الملف الأصلية.
+ابدأ بسطر واحد. شغّل الأمر وأجب عن النماذج ثم اضغط معاينة مجددًا. راجع التغييرات قبل تطبيقها وتراجع عنها بخطوة واحدة. للمشاريع الموثوقة فقط فعّل **تضمين كل تعليقات ASS والقوالب**. قد تنفّذ القوالب شيفرة تغيّر تعليقات خارج التحديد.
 
-- تدعم المعاينة المدمجة مسارات MKV النصية. لا تدعم الترجمة الصورية مثل PGS وVobSub.
-- يعتمد فك الصوت على الجهاز. يبقى شريط التوقيت متاحًا إذا تعذّرت قراءة الصوت. الحد الأقصى لنافذة الموجة ٦٠ ثانية.
-- تدعم المعاينة حتى ١٢ ميبيبايت لكل خط مرفق و٢٤ ميبيبايت إجمالًا. تبقى ملاحظات المراجعة وحالات الأسطر على الجهاز.
+[دليل الاستيراد المصوّر](docs/extensions/STUDIO.ar.md) · [الاختبارات ونسخة المصدر](docs/extensions/AUTOMATION.md)
 
-[سجل التغييرات](CHANGELOG.md) · [الإبلاغ عن مشكلة](https://github.com/LazySano/SEA-editor/issues)
+<details>
+<summary><strong>ما السكربتات الستة التي نجحت في فحص المحاكي؟</strong></summary>
 
-## المساهمون
+استُخدمت الملفات الأصلية مع مدخلات محددة. نجاح الاختبار لا يضمن تطابق النتائج في كل مشروع.
 
-يطوّر **[LazySano](https://github.com/LazySano)** تطبيق SEA Editor انطلاقًا من [مشروع Subtitle Editor for Android](https://github.com/narutojawad/SEA-Editor) الذي أنشأه **[Jawad](https://github.com/narutojawad)** بمساهمة **Antigravity** من Google DeepMind في التطوير والتنفيذ. استُلهم المشروع من Subtitle Edit وAegisub.
+| Lua | العملية المختبرة |
+| --- | --- |
+| strip-tags.lua | إزالة وسوم التنسيق |
+| cleantags-autoload.lua | تشغيل تنظيف الوسوم |
+| macro-1-edgeblur.lua | تمويه الحواف |
+| macro-2-mkfullwitdh.lua | تحويل الحروف اللاتينية إلى عرض كامل |
+| karaoke-auto-leadin.lua | تقديم بداية سطر الكاريوكي |
+| kara-templater.lua | توليد تأثيرات من قالب مقاطع |
+
+</details>
+
+<a id="workspace"></a>
+
+## أدوات التحرير
+
+| المهمة | الأدوات |
+| --- | --- |
+| [المشاريع](docs/releases/v0.21.0-alpha.1.md) | افتح ترجمة الفيديو الحالي أو ملفًا من مدير الملفات، وتنقّل بين التبويبات واستعد الجلسات المحفوظة تلقائيًا. |
+| [تخصيص التخطيط](docs/releases/v0.20.0-alpha.1.md) | اسحب اللوحات وغيّر أحجامها واضبط الفاصل على الشاشات الواسعة. اختر العربية أو الإنجليزية أو لغة النظام، والمظهر الفاتح أو الداكن ولون الواجهة. |
+| [تفريغ الصوت محليًا](docs/releases/v0.19.0-alpha.1.md) | حدّد مسار الصوت واللغة. جرّب 30 ثانية بنموذج Whisper Tiny متعدد اللغات قبل معالجة الفيديو وراجع أخطاء التعرّف والتوقيت. |
+| الترجمة | طابق الحوار حسب التوقيت، وحرّر النص من اليمين إلى اليسار، واستعن بالمسرد والترجمات السابقة وعاين الاستبدال بالتعبيرات النمطية. |
+| الأنماط وملفات MKV | حرّر أنماط ASS ومواضع السطور الثابتة باللمس، واستورد خطوط TTF وOTF وTTC وأعد دمج المسارات والمرفقات. |
+| المراجعة | افحص الفجوات والتداخل وسرعة القراءة والأنماط المفقودة والسطور الفارغة. تبقى الملاحظات وحالة المراجعة على الجهاز. |
+
+<details>
+<summary><strong>التحديثات والإشعارات</strong></summary>
+
+فعّل إشعارات التحديث من الإعدادات واسمح بها في أندرويد. يفحص التطبيق مستودع LazySano/SEA-editor فقط، بما فيه الإصدارات التجريبية، كل 6 ساعات تقريبًا عند الاتصال. قد يؤخّر أندرويد الفحص. يفتح الإشعار صفحة الإصدار والتثبيت يدوي. تصفّح إصدارات narutojawad لا يغيّر مصدر الإشعارات.
+
+</details>
+
+<a id="limits"></a>
+
+## القيود
+
+- **التوافق مع Automation 4 جزئي.** يحتاج تشغيل Fengari وLua 5.3 إلى WebView يدعم العزل. لا تتوفر LuaJIT وFFI وMoonScript والمكتبات الثنائية والوصول الحر للنظام وبعض وظائف سطح المكتب ومرشحات التصدير.
+- **القوالب.** استخدم ASS بترويسة V4+ قياسية. حقول الترويسة المتاحة محدودة وللقراءة فقط. قد تختلف قياسات الخطوط والمواضع على أندرويد عن سطح المكتب.
+- **الاستيراد والتشغيل.** حد ZIP قبل الفك وبعده 1 MiB مع 12 مكتبة كحد أقصى وحزمة ناتجة حتى 128 KiB. استخدم دفعات حتى 500 سطر و300 تعليق و512 قياسًا للنص. يدعم Lua حتى 8 نماذج متتابعة ومهلة 5 ثوانٍ لكل تقييم.
+- **التشغيل.** يشغّل Media3 الفيديو والصوت ويعاين libass الترجمة بعد تحويل SRT وVTT مؤقتًا إلى ASS. لا تدعم المعاينة ترجمات الصور PGS وVobSub. حد الخط المرفق 12 MiB وإجمالي الخطوط 24 MiB. يعتمد فك الصوت على الجهاز ويظل شريط التوقيت متاحًا دون الموجة.
+
+<a id="develop"></a>
+
+## للمطوّرين
+
+[API 1 · JavaScript](docs/extensions/README.ar.md) · [API 2 · Studio & Lua](docs/extensions/STUDIO.ar.md) · [سياسة التوافق](docs/extensions/COMPATIBILITY.md)
+
+استخدم API 1 لتعديل النص والتوقيت وتوليد طبقات ASS. يتطلب الإرسال للشبكة موافقة صريحة. يعمل Studio API 2 محليًا مع حقول ASS والنماذج والمدخلات المصرّح بها، مثل إطارات الفيديو والتعرّف على النصوص والموجة الصوتية ونماذج JSON صغيرة.
+
+<details>
+<summary><strong>البناء والاختبار محليًا</strong></summary>
+
+استخدم لينكس وJDK 17 وAndroid SDK 36 وCMake 3.22.1 وNode.js 18 أو أحدث. لتجهيز ملفات اختبار المحاكي ثبّت FFmpeg وأضف الوسيط test لأمر prepare-speech.sh.
+
+~~~sh
+bash scripts/prepare-speech.sh
+node tools/check-api-1.mjs
+node tools/check-api-2.mjs
+bash gradlew :app:testDebugUnitTest :app:assembleDebug
+~~~
+
+[whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/a8d002cfd879315632a579e73f0148d06959de36) · [Whisper Tiny](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny-q5_1.bin) · [Automation 4 tests](docs/extensions/AUTOMATION.md)
+
+</details>
+
+---
+
+يطوّر [LazySano](https://github.com/LazySano) التطبيق انطلاقًا من [مشروع Jawad الأصلي](https://github.com/narutojawad/SEA-Editor) بمساهمة Antigravity من Google DeepMind في المشروع الأصلي. استُلهم التصميم من Subtitle Edit وAegisub. راجع [مصادر مكتبات Aegisub](docs/extensions/AUTOMATION.md).
+
+[سجل التغييرات](CHANGELOG.md) · [كل الإصدارات](https://github.com/LazySano/SEA-editor/releases) · [الإبلاغ عن مشكلة](https://github.com/LazySano/SEA-editor/issues)
 
 </div>
