@@ -13,6 +13,13 @@
 - Labeled update channels as **Main · Stable (`narutojawad`)** and **Nightly · Alpha (`LazySano`)**.
 - Added missing icons to all editor overflow menu items.
 
+## [v0.22.0-alpha.1](docs/releases/v0.22.0-alpha.1.md)
+
+- منظومة الإضافات ومعاينة الطبقات وفحوص توافق API 1.
+- استيراد ماكرو Lua ودعم Studio API 2 وإصلاح قراءة الموجة الصوتية عند بداية AAC السالبة.
+- Extension framework, layer preview and API 1 compatibility checks.
+- Lua macro import, Studio API 2 and negative AAC preroll handling.
+
 ## [v0.21.0-alpha.1](docs/releases/v0.21.0-alpha.1.md)
 
 ### العربية

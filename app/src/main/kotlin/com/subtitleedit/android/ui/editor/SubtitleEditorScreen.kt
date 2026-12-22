@@ -46,6 +46,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatTextdirectionRT
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.AspectRatio
@@ -164,6 +165,8 @@ internal fun SubtitleEditorScreen(
     layouts.edit().putString(layoutKey, updated?.encode()).apply()
     designing = false
   }
+  var showExtensions by remember { mutableStateOf(false) }
+  if (showExtensions) ExtensionsDialog(viewModel) { showExtensions = false }
   var showQuality by remember { mutableStateOf(false) }
   var showShiftDialog by remember { mutableStateOf(false) }
   var showCleanup by remember { mutableStateOf(false) }
@@ -349,6 +352,7 @@ internal fun SubtitleEditorScreen(
       Action.Mux -> showMkvMuxDialog = true
       Action.Sync -> { page = Page.Editor; showVisualSyncDialog = true }
       Action.Shift -> { page = Page.Editor; showShiftDialog = true }
+      Action.Extensions -> { page = Page.Editor; showExtensions = true }
       Action.Quality -> { page = Page.Editor; showQuality = true }
       Action.Cleanup -> { page = Page.Editor; showCleanup = true }
       Action.Review -> { page = Page.Editor; review = true }
@@ -429,6 +433,11 @@ internal fun SubtitleEditorScreen(
               text = { Text(tr("Customize layout","تخصيص التخطيط")) },
               leadingIcon = { Icon(Icons.Default.Tune, null) },
               onClick = { showToolsMenu = false; designing = true },
+            )
+            DropdownMenuItem(
+              text = { Text(tr("Extensions","الإضافات")) },
+              leadingIcon = { Icon(androidx.compose.material.icons.Icons.Default.Extension, null) },
+              onClick = { showToolsMenu = false; showExtensions = true }
             )
             DropdownMenuItem(
               text = { Text(tr("Load Video","تحميل فيديو")) },

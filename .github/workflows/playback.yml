@@ -15,6 +15,10 @@ on:
       - '**/PanelPlan.kt'
       - '**/WorkspaceTest.kt'
       - '**/Project*.kt'
+      - '**/Extension*.kt'
+      - '**/extensions/*.kt'
+      - '**/sea-api-*.js'
+      - '**/*.sea.json'
       - '**/SessionFiles.kt'
       - '**/SubtitleInput.kt'
       - '**/SubtitleEditorScreen.kt'
@@ -43,6 +47,7 @@ jobs:
           arch: x86_64
           script: |
             bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ProjectTest --console=plain || (adb logcat -d -s ProjectTest:I AndroidRuntime:E | tail -60; exit 1)
+            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ExtensionsUiTest --console=plain
             adb shell wm size 1920x1200
             adb shell wm density 240
             bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.WorkspaceTest --console=plain

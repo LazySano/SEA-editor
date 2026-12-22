@@ -35,7 +35,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class Page { Home, Editor, Tools, Library, Settings }
-internal enum class Action { New, Open, Video, Extract, Mux, Sync, Shift, Quality, Replace, Batch, Styles, Preferences, Sample, Translate, Timing, Cleanup, Review }
+internal enum class Action { New, Open, Video, Extract, Mux, Sync, Shift, Quality, Replace, Batch, Styles, Preferences, Sample, Translate, Timing, Cleanup, Review, Extensions }
 internal data class Recent(val name: String, val uri: Uri)
 
 internal object Projects {
@@ -254,6 +254,7 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                 item { Section(tr("Editing modes","أوضاع التحرير")) }
                 item { Tile(Icons.Default.Translate,tr("Translate","ترجمة"),tr("Original and translation","النص الأصلي والترجمة")) { action(Action.Translate) } }
                 item { Tile(Icons.Default.Timer,tr("Timing","توقيت")) { action(Action.Timing) } }
+                item { Tile(Icons.Default.Extension,tr("Extensions","الإضافات"),tr("Install and run scripts","تثبيت السكربتات وتشغيلها")) { action(Action.Extensions) } }
                 item { Tile(Icons.Default.FactCheck,tr("Quality review","مراجعة الجودة")) { action(Action.Quality) } }
                 item { Tile(Icons.Default.Assignment,tr("Review notes and progress","ملاحظات المراجعة والتقدّم")) { action(Action.Review) } }
                 item { Section(tr("Video and timing","الفيديو والتوقيت")) }

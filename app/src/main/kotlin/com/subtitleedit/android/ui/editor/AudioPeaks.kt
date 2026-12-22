@@ -52,7 +52,9 @@ internal suspend fun decodeAudio(
           val index = codec.dequeueInputBuffer(5000)
           if (index >= 0) {
             val pts = extractor.sampleTime
-            val count = if (pts < 0 || pts >= first + span) -1
+            // AAC priming packets can have negative timestamps. Only a missing
+            // track index signals extractor EOF. Feed preroll to the decoder.
+            val count = if (extractor.sampleTrackIndex < 0 || pts >= first + span) -1
               else extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
             inputDone = count < 0
             codec.queueInputBuffer(index, 0, max(0, count), pts.coerceAtLeast(0),
@@ -92,7 +94,7 @@ internal suspend fun decodeAudio(
         } finally { codec.releaseOutputBuffer(out, false) }
         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) { ended = true; break }
       }
-      check(samples > 0 && ended)
+      check(samples > 0 && ended) { "Audio window samples=$samples, ended=$ended" }
     } finally { codec.release() }
   } finally { extractor.release() }
 }

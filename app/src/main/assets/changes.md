@@ -1,13 +1,17 @@
 ## العربية
 
-- من قائمة المحرّر اختر «فتح ترجمة الفيديو الحالي» لعرض المسارات النصية المدعومة وفتح أحدها بتوقيته، مع إبقاء الفيديو مرتبطًا بالتبويب. يدعم ذلك ملفات MKV ومسارات النص الموقّت في MP4 عندما يتيحها أندرويد. النص المحروق على الصورة لا يظهر كمسار.
-- افتح ملفات ASS وSRT وVTT من مدير الملفات عبر «فتح باستخدام» ثم SEA Editor. اختر «دائمًا» إذا أتاح أندرويد الخيار. يمكن فتح ملفات ASS حتى إذا صنّفها مدير الملفات كملفات BIN. إذا لم يظهر الملف اختر «فتح ترجمة · كل الملفات» من قائمة المحرّر.
-- افتح عدة مشاريع وتنقّل بين التبويبات. يحتفظ كل تبويب بتعديلاته وموضعه وسجل التراجع أثناء العمل. فتح الملف نفسه من الرابط نفسه يعيدك إلى تبويبه.
-- تُحفظ الجلسة تلقائيًا في مساحة التطبيق الخاصة. عند تشغيل جديد، اختر استعادة المشاريع أو البدء من جديد. تشمل الاستعادة التعديلات غير المصدّرة والسطر المحدد والفيديوهات التي ما زال الوصول إليها متاحًا. صدّر الملفات للاحتفاظ بنسخة دائمة قبل مسح بيانات التطبيق أو حذفه.
+- استورد إضافات JavaScript محليًا، وراجع الصلاحيات واختر نطاق العمل قبل المعاينة. طبّق التغييرات دفعة واحدة وتراجع بخطوة.
+- تتيح واجهة API 1 تعديل النص والتوقيت وإنشاء طبقات ASS متحركة ومعاينتها عبر libass. تتطلب طلبات الشبكة موافقة منفصلة قبل الإرسال.
+- استورد ماكرو Aegisub بصيغة ‎.lua من الإضافات، واختر المكتبات المطلوبة عند تعذّر التسجيل. التوافق جزئي مع Automation 4. فك ضغط ZIP أولًا وجرّب على نسخة من مشروع ASS. [الشرح المصوّر](https://github.com/LazySano/SEA-editor/blob/main/docs/extensions/STUDIO.ar.md)
+- يدعم Studio API 2 تحرير وسوم ASS والأنماط، ونماذج إدخال مخصصة، وعينات فيديو وصوت بإذن المستخدم، وقراءة النص الياباني واللاتيني من الصورة، وتتبع الحركة البسيط، وتشغيل نماذج JSON صغيرة محليًا.
+- إصلاح توقف قراءة الموجة الصوتية عندما يبدأ مسار AAC بطابع زمني سالب.
+- يتطلب التشغيل جهازًا يدعم عزل JavaScript. لا توجد إضافات مثبّتة مسبقًا. [دليل المطوّر](https://github.com/LazySano/SEA-editor/blob/main/docs/extensions/README.ar.md)
 
 ## English
 
-- Choose Open subtitles from current video in the editor menu. Select a supported text track to open its timed cues with the same video. This works for MKV and for MP4 timed text when exposed by Android. Burned-in captions are not separate tracks.
-- Open ASS, SRT and VTT files from a file manager with Open with → SEA Editor. Choose Always if Android offers it. ASS files reported as BIN are now selectable. If a provider still hides them, choose Open subtitle · all files in the editor menu.
-- Switch between multiple projects with independent edits, playheads and in-session undo histories. Reopening the same URI activates its existing tab.
-- The app saves a private local session automatically. On a fresh launch, restore unsaved edits, selected lines and accessible video links or start fresh. Export permanent copies before clearing app data or uninstalling.
+- Import JavaScript extensions locally, review permissions, select a scope and preview edits. Apply and undo a batch in one step.
+- API 1 supports text edits, timing changes and animated ASS layers with libass preview. Network requests require separate approval before sending.
+- Import Aegisub .lua macros from Extensions and supply missing libraries if registration fails. Automation 4 compatibility is partial. Unzip archives first and try a copy of an ASS project. [Illustrated guide](https://github.com/LazySano/SEA-editor/blob/main/docs/extensions/STUDIO.md)
+- Studio API 2 supports ASS tags and styles, custom input forms, consent-based video and audio samples, Japanese and Latin OCR, basic motion tracking and small local JSON models.
+- Fixed waveform decoding stopping at negative AAC preroll timestamps.
+- Execution requires supported JavaScript isolation. No extensions are bundled. [Developer guide](https://github.com/LazySano/SEA-editor/blob/main/docs/extensions/README.md)
