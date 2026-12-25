@@ -2,22 +2,21 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/SEA-Editor/releases)
 
-## v1.0.0-beta.3
-- Merged **LazySano/SEA-editor** (`v0.22.0-alpha.1`):
-  - **Extensions (`API 1`) & Studio (`API 2`):** Isolated JS/Lua (`Fengari`) macro import (partial Aegisub Automation 4), ASS layers/styles, approved media/frame/audio sampling, ML Kit OCR, custom form UI, and opt-in HTTPS.
-  - **Waveform Fix:** Decodes negative-timestamp AAC preroll before sampling audio peaks.
-- Updated English & Arabic READMEs and extension documentation (`docs/extensions/`).
+## v1.0.0-beta.4
+- Merged **LazySano/SEA-editor** (`v0.23.0-alpha.1` & `v0.24.0-alpha.1`):
+  - **Automation 4 & Lua ZIP Import:** Built-in `karaskel.lua`, `karaskel-auto4.lua`, `cleantags.lua`, `aegisub.util.lua`, `utils-auto4.lua`, `unicode.lua`, Android text metrics (`LuaHost.kt`), template comments, and bounded Lua ZIP import (`LuaArchive.kt`).
+  - **Release Alerts & What's New:** Added background release notifications (`ReleaseAlerts.kt`) and interactive release highlights (`ReleaseHighlights.kt`), defaulting to `narutojawad/SEA-Editor`.
 
-## v1.0.0-beta.2
-- Added **Custom Color Themes** in **Settings** (`Ocean`, `Emerald`, `Violet`, `Rose`, `Amber`, plus `Custom` using the HSV/Brightness/Hex/RGB color picker) with full Material 3 Light and Dark palette generation.
+## [v0.24.0-alpha.1](docs/releases/v0.24.0-alpha.1.md)
 
-## v1.0.0-beta.1
-- Merged **LazySano/SEA-editor** (`v0.18.0-alpha.1` through `v0.21.0-alpha.1`):
-  - Local **Whisper** speech transcription (`whisper-tiny`) with 30-second preview & media timestamp preservation.
-  - Draggable adaptive editor workspace with saved phone & tablet layouts.
-  - Independent recoverable project tabs, incoming `Open with` intent handling, and generic `BIN` subtitle provider support.
-- Labeled update channels as **Main · Stable (`narutojawad`)** and **Nightly · Alpha (`LazySano`)**.
-- Added missing icons to all editor overflow menu items.
+- توسيع دعم سكربتات Aegisub والكاريوكي، واستيراد ZIP، وقياس النصوص والنماذج المتتابعة، وبطاقات تفاعلية للتغييرات والقيود.
+- Expanded Aegisub and karaoke support, ZIP import, Android text metrics, sequential dialogs and interactive release notes.
+- [حالات الاختبار وحدود التوافق · Compatibility tests](docs/extensions/AUTOMATION.md)
+
+## [v0.23.0-alpha.1](docs/releases/v0.23.0-alpha.1.md)
+
+- تنبيهات التحديث لمستودعنا فقط، وألوان مخصّصة، وتحديث أيقونات المحرّر وتسميات القنوات.
+- Fork-only update notifications, custom themes, editor icons and revised update channel labels.
 
 ## [v0.22.0-alpha.1](docs/releases/v0.22.0-alpha.1.md)
 

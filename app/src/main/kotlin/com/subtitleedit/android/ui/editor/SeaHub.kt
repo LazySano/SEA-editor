@@ -202,6 +202,7 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                   }
                 }
                 item { Tile(Icons.Default.Movie, tr("Open an MKV track","فتح مسار من MKV"),tr("Extract subtitles for editing","استخرج الترجمة لتحريرها")) { action(Action.Extract) } }
+                item { ReleaseAlertSettings(home=true) }
                 item { Section(tr("Recent projects","المشاريع الأخيرة")) }
                 if (recents.isEmpty() && recentVideos.isEmpty()) item { Tile(Icons.Default.Description,tr("Try a sample","جرّب ملفًا نموذجيًا"),tr("Explore the editor","تعرّف على أدوات التحرير")) { action(Action.Sample) } }
                 items(recents, key = { "sub:${it.uri}" }) { recent ->
@@ -301,17 +302,19 @@ private fun Modifier.hubWidth() = fillMaxSize().wrapContentWidth(Alignment.Cente
 @Composable
 private fun Choice(title: String, options: List<Pair<String,String>>, selected: String, change: (String) -> Unit) {
   Section(title)
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-    options.forEachIndexed { index, (value, label) ->
-      val active = value == selected
-      val edge = 26.dp
-      val shape = if (active) RoundedCornerShape(edge) else RoundedCornerShape(
-        topStart = if (index == 0) edge else 7.dp, bottomStart = if (index == 0) edge else 7.dp,
-        topEnd = if (index == options.lastIndex) edge else 7.dp, bottomEnd = if (index == options.lastIndex) edge else 7.dp)
-      Surface(selected = active, onClick = { change(value) }, shape = shape, modifier = Modifier.weight(1f),
-        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-          Text(label, style = MaterialTheme.typography.labelLarge)
+  options.chunked(3).forEach { group ->
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+      group.forEachIndexed { index, (value, label) ->
+        val active = value == selected
+        val edge = 26.dp
+        val shape = if (active) RoundedCornerShape(edge) else RoundedCornerShape(
+          topStart = if (index == 0) edge else 7.dp, bottomStart = if (index == 0) edge else 7.dp,
+          topEnd = if (index == group.lastIndex) edge else 7.dp, bottomEnd = if (index == group.lastIndex) edge else 7.dp)
+        Surface(selected = active, onClick = { change(value) }, shape = shape, modifier = Modifier.weight(1f),
+          color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh) {
+          Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+          }
         }
       }
     }
@@ -323,15 +326,10 @@ private fun SettingsContent(preferences: () -> Unit) {
   val links = LocalUriHandler.current
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
-  var showCustomColorPicker by remember { mutableStateOf(false) }
-  var selectedSource by remember { mutableStateOf(UpdateSource.OFFICIAL) }
   val repo = "https://github.com/" + UpdateChecker.DEFAULT_GITHUB_REPO
   val version = BuildConfig.VERSION_NAME
-  var checking by remember { mutableStateOf(false) }
-  var failed by remember { mutableStateOf(false) }
-  var hasChecked by remember { mutableStateOf(false) }
-  var releases by remember { mutableStateOf<List<AppReleaseInfo>>(emptyList()) }
-  var downloadingTag by remember { mutableStateOf<String?>(null) }
+  var showCustomColorPicker by remember { mutableStateOf(false) }
+  var source by remember { mutableStateOf(UpdateSource.ORIGINAL) }
   var progress by remember { mutableStateOf<Float?>(null) }
   val system = "system" to tr("System","النظام")
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -350,136 +348,114 @@ private fun SettingsContent(preferences: () -> Unit) {
       SeaPreferences.language, SeaPreferences::chooseLanguage)
     Choice(tr("Appearance","المظهر"), listOf(system,"light" to tr("Light","فاتح"),"dark" to tr("Dark","داكن")),
       SeaPreferences.appearance, SeaPreferences::chooseTheme)
-    Choice(
-      tr("Theme color","لون المظهر"),
-      listOf(
-        "ocean" to tr("Ocean","محيطي"),
-        "emerald" to tr("Emerald","زمردي"),
-        "violet" to tr("Violet","بنفسجي"),
-        "rose" to tr("Rose","وردي"),
-        "amber" to tr("Amber","كهرماني"),
-        "custom" to tr("Custom","مخصص"),
-      ),
-      SeaPreferences.themeAccent,
-    ) { code ->
-      if (code == "custom") {
-        showCustomColorPicker = true
-      } else {
-        SeaPreferences.chooseThemeAccent(code)
-      }
+    Choice(tr("Theme color","لون المظهر"), listOf(
+      "ocean" to tr("Ocean","محيطي"), "emerald" to tr("Emerald","زمردي"),
+      "violet" to tr("Violet","بنفسجي"), "rose" to tr("Rose","وردي"),
+      "amber" to tr("Amber","كهرماني"), "custom" to tr("Custom","مخصّص")
+    ), SeaPreferences.themeAccent) { code ->
+      if (code == "custom") showCustomColorPicker = true else SeaPreferences.chooseThemeAccent(code)
     }
-    Tile(
-      Icons.Default.Palette,
-      tr("Pick custom theme color","اختيار لون مظهر مخصص"),
-      String.format("#%06X", SeaPreferences.customColorArgb and 0xFFFFFF),
-    ) {
-      showCustomColorPicker = true
+    if (showCustomColorPicker) {
+      com.subtitleedit.android.ui.batch.AdvancedColorPickerDialog(
+        title = tr("Custom theme color","لون المظهر المخصّص"),
+        initialArgb = SeaPreferences.customColorArgb,
+        onDismiss = { showCustomColorPicker = false },
+        onConfirm = { SeaPreferences.chooseCustomColor(it); showCustomColorPicker = false },
+        showAlpha = false
+      )
     }
     Section(tr("Editing","التحرير"))
     Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
-    Section(tr("Updates","التحديثات"))
-    Choice(
-      tr("Update source","مصدر التحديثات"),
-      UpdateSource.entries.map { it.repoSlug to tr(it.label, it.arabicLabel) },
-      selectedSource.repoSlug,
-    ) { slug ->
-      if (progress == null) {
-        selectedSource = UpdateSource.entries.firstOrNull { it.repoSlug == slug } ?: UpdateSource.OFFICIAL
-        releases = emptyList()
-        hasChecked = false
-        failed = false
-      }
+    ReleaseAlertSettings()
+    Choice(tr("Update source","مصدر التحديثات"),
+      listOf("ORIGINAL" to tr("Main · Stable\nnarutojawad","الرئيسي · مستقر\nnarutojawad"),
+        "SEA" to tr("Nightly · Alpha\nLazySano","ليلي · ألفا\nLazySano")), source.name) {
+      if (progress == null) source = UpdateSource.valueOf(it)
     }
-    Tile(Icons.Default.SystemUpdate, if (checking) tr("Checking…","جارٍ التحقق…") else tr("Check for updates","التحقق من التحديثات"),
-      selectedSource.repoSlug) {
-      if (!checking && progress == null) scope.launch {
-        checking = true
-        failed = false
-        hasChecked = false
-        releases = emptyList()
-        try {
-          releases = withContext(Dispatchers.IO) { UpdateChecker.fetchReleases(version, selectedSource.repoSlug) }
-          hasChecked = true
+    androidx.compose.runtime.key(source) {
+      val nightly = source == UpdateSource.SEA
+      var checking by remember { mutableStateOf(false) }
+      var failed by remember { mutableStateOf(false) }
+      var result by remember { mutableStateOf<List<AppReleaseInfo>?>(null) }
+      var selected by remember { mutableStateOf(0) }
+      var expanded by remember { mutableStateOf(false) }
+      if (nightly) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer) {
+          Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("Nightly · Alpha (LazySano/SEA-editor)","ليلي · ألفا (LazySano/SEA-editor)"), style = MaterialTheme.typography.titleMedium)
+            Text(tr("Signed with a different key—installing over the Main build requires uninstalling first. Downloaded APKs are saved in Downloads/SEA-Editor/Updates/.",
+              "موقّع بمفتاح مختلف، لذا يتطلب التثبيت فوق النسخة الرئيسية إلغاء التثبيت أولًا. تُحفظ ملفات APK في Downloads/SEA-Editor/Updates/."))
+          }
         }
-        catch (e: CancellationException) { throw e }
-        catch (e: Exception) { failed = true }
-        finally { checking = false }
       }
-    }
-    if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
-    if (failed) Text(tr("Could not complete the update. Check your connection or open Releases.",
-      "تعذّر إكمال التحديث. تحقق من الاتصال أو افتح صفحة الإصدارات."), color = MaterialTheme.colorScheme.error)
-    if (hasChecked && releases.isEmpty() && !failed) {
-      Text(tr("No releases found on this repository.", "لا توجد إصدارات في هذا المستودع."), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    releases.forEach { release ->
-      Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(release.tagName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(
-              text = when {
-                release.isNewer -> tr("Newer","أحدث")
-                release.versionName == version -> tr("Current","الحالي")
-                else -> tr("Older","أقدم")
-              },
-              style = MaterialTheme.typography.labelMedium,
-              color = if (release.isNewer) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-          if (release.releaseNotes.isNotBlank()) {
-            Text(release.releaseNotes, maxLines = 4, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-          }
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val url = release.apkDownloadUrl
-            if (url != null) {
-              Button(enabled = progress == null, onClick = {
-                scope.launch {
+      Tile(Icons.Default.SystemUpdate, if (checking) tr("Checking…","جارٍ التحقق…") else tr("Check for updates","التحقق من التحديثات"),
+        source.slug) {
+        if (!checking && progress == null) scope.launch {
+          checking = true
+          failed = false
+          result = null
+          selected = 0
+          try { result = withContext(Dispatchers.IO) { UpdateChecker.fetchReleases(version, source) } }
+          catch (e: CancellationException) { throw e }
+          catch (e: Exception) { failed = true }
+          finally { checking = false }
+        }
+      }
+      if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+      if (failed) Text(tr("Could not complete the update. Check your connection or open Releases.",
+        "تعذّر إكمال التحديث. تحقق من الاتصال أو افتح صفحة الإصدارات."), color = MaterialTheme.colorScheme.error)
+      result?.let { releases ->
+        if (releases.isEmpty()) Text(tr("No releases found","لا توجد إصدارات"))
+        releases.getOrNull(selected)?.let { release ->
+          val labels = releases.map { it.tagName + " · " + if (it.preview) tr("Preview","تجريبي") else tr("Stable","مستقر") }
+          Box {
+            OutlinedButton(enabled = progress == null, onClick = { expanded = true }) {
+              Text(tr("Version","الإصدار") + "  " + labels[selected] + " ▾")
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+              labels.forEachIndexed { index, label ->
+                DropdownMenuItem(text = { Text(label) }, onClick = {
+                  selected = index
                   failed = false
-                  downloadingTag = release.tagName
-                  progress = 0f
-                  try {
-                    val apk = withContext(Dispatchers.IO) {
-                      UpdateChecker.downloadApk(context, url, release.apkName ?: "SEA-editor.apk") { progress = it }
-                    }
-                    UpdateChecker.launchApkInstaller(context, apk)
-                  } catch (e: CancellationException) { throw e }
-                  catch (e: Exception) { failed = true }
-                  finally { progress = null; downloadingTag = null }
-                }
-              }) { Text(tr("Download & Install","تنزيل وتثبيت")) }
-            }
-            TextButton(onClick = { links.openUri(release.htmlUrl) }) {
-              Text(tr("Open Releases","صفحة الإصدارات"))
+                  expanded = false
+                })
+              }
             }
           }
-          if (downloadingTag == release.tagName) {
+          Text(when {
+            release.isNewer -> tr("Newer version","إصدار أحدث")
+            release.versionName == version -> tr("Installed","مثبّت حاليًا")
+            else -> tr("Older version","إصدار أقدم")
+          }, color = MaterialTheme.colorScheme.primary)
+          val parts = release.releaseNotes.split("## English")
+          val notes = if (SeaPreferences.arabic && parts.first().isNotBlank()) parts.first() else parts.last()
+          if (notes.isNotBlank()) Text(notes.removePrefix("## العربية").replace("### ", "").trim(), maxLines = 8, overflow = TextOverflow.Ellipsis)
+          TextButton(onClick = { links.openUri(release.htmlUrl) }) {
+            Text(tr("View release on GitHub","عرض الإصدار على GitHub"))
+          }
+          val url = release.apkDownloadUrl
+          if (url != null) {
+            Button(enabled = progress == null, onClick = {
+              scope.launch {
+                failed = false
+                progress = 0f
+                try {
+                  val apk = withContext(Dispatchers.IO) {
+                    UpdateChecker.downloadApk(context, url, release.apkName ?: "SEA-Editor.apk") { progress = it }
+                  }
+                  UpdateChecker.launchApkInstaller(context, apk)
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { failed = true }
+                finally { progress = null }
+              }
+            }) { Text(tr("Download update","تنزيل التحديث")) }
             progress?.let { value -> LinearProgressIndicator(progress = { value }, modifier = Modifier.fillMaxWidth()) }
           }
         }
       }
     }
-    Section(tr("What’s new","الجديد في هذا الإصدار") + " · " + version)
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-      val notes = remember(SeaPreferences.arabic) {
-        val content = context.assets.open("changes.md").bufferedReader().use { it.readText() }
-        val parts = content.split("## English")
-        (if (SeaPreferences.arabic) parts.first() else parts.last()).removePrefix("## العربية").trim()
-      }
-      Text(notes, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium)
-    }
-    if (showCustomColorPicker) {
-      com.subtitleedit.android.ui.batch.AdvancedColorPickerDialog(
-        title = tr("Custom Theme Color", "لون المظهر المخصص"),
-        initialArgb = SeaPreferences.customColorArgb,
-        onDismiss = { showCustomColorPicker = false },
-        onConfirm = { argb ->
-          SeaPreferences.chooseCustomColor(argb)
-          showCustomColorPicker = false
-        },
-      )
-    }
+    ReleaseHighlights(version,repo)
     Tile(Icons.Default.History,tr("All SEA Editor releases","كل إصدارات SEA Editor")) { links.openUri("$repo/releases") }
     Tile(Icons.Default.Code,tr("Source and contributors","المصدر والمساهمون"),UpdateChecker.DEFAULT_GITHUB_REPO) { links.openUri(repo) }
   }

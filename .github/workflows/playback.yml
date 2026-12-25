@@ -7,6 +7,7 @@ on:
       - '**/AssPlaybackTest.kt'
       - '**/NativePreview.kt'
       - '**/SeaNavigationTest.kt'
+      - '**/ReleaseAlert*.kt'
       - '**/SeaHub.kt'
       - '**/*Speech*'
       - '**/speech.cpp'
@@ -18,6 +19,8 @@ on:
       - '**/Extension*.kt'
       - '**/extensions/*.kt'
       - '**/sea-api-*.js'
+      - '**/assets/automation.lua'
+      - '**/assets/automation/*.lua'
       - '**/*.sea.json'
       - '**/SessionFiles.kt'
       - '**/SubtitleInput.kt'
@@ -30,6 +33,21 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch pinned Aegisub macros for tests only
+        uses: actions/checkout@v4
+        with:
+          repository: TypesettingTools/Aegisub
+          ref: 40ab764f720b443eed945b6de6cb471ce433c9f2
+          persist-credentials: false
+          path: reference-aegisub
+          sparse-checkout: automation/autoload
+      - name: Verify Lua bridge and stage upstream macros in the test APK only
+        run: |
+          node tools/check-automation.mjs reference-aegisub
+          mkdir -p app/src/androidTest/assets/upstream
+          for name in strip-tags macro-1-edgeblur macro-2-mkfullwitdh cleantags-autoload karaoke-auto-leadin kara-templater; do
+            cp "reference-aegisub/automation/autoload/$name.lua" app/src/androidTest/assets/upstream/
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -47,7 +65,7 @@ jobs:
           arch: x86_64
           script: |
             bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ProjectTest --console=plain || (adb logcat -d -s ProjectTest:I AndroidRuntime:E | tail -60; exit 1)
-            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ExtensionsUiTest --console=plain
+            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.ExtensionsUiTest,com.subtitleedit.android.ReleaseAlertTest --console=plain
             adb shell wm size 1920x1200
             adb shell wm density 240
             bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.WorkspaceTest --console=plain
@@ -57,6 +75,7 @@ jobs:
             bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.subtitleedit.android.AssPlaybackTest,com.subtitleedit.android.SeaNavigationTest,com.subtitleedit.android.SpeechTest --console=plain
             adb logcat -d -s SeaSpeechTest:I | tail -5
             adb pull /data/local/tmp/sea-home.png . || echo "::warning::Missing home capture"
+            adb pull /data/local/tmp/sea-whats-new.png .
             adb pull /data/local/tmp/sea-settings.png . || echo "::warning::Missing settings capture"
             adb pull /data/local/tmp/sea-arabic.png . || echo "::warning::Missing Arabic capture"
             adb pull /data/local/tmp/sea-editor.png . || echo "::warning::Missing editor capture"

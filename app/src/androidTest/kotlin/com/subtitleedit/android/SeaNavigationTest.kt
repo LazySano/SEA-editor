@@ -8,6 +8,7 @@ import com.subtitleedit.android.subtitle.TextTools
 import com.subtitleedit.android.ui.editor.reviewWordCount
 import com.subtitleedit.android.subtitle.UpdateChecker
 import com.subtitleedit.android.subtitle.UpdateSource
+import com.subtitleedit.android.subtitle.ReleaseAlerts
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -75,6 +76,11 @@ class SeaNavigationTest {
     org.junit.Assert.assertEquals("${UpdateSource.ORIGINAL.url}/releases/tag/v2.0", original.htmlUrl)
     fun sea(version: String, data: String = body) = UpdateChecker.parseReleases(data, version, UpdateSource.SEA).single()
     org.junit.Assert.assertEquals(url, sea("1.0").apkDownloadUrl)
+    org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(original,sea("2.0")),null))
+    org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(original.copy(isNewer=true,apkDownloadUrl=url)),null) )
+    org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(sea("1.0")),"2.0"))
+    org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(sea("1.0")),"2.1"))
+    org.junit.Assert.assertEquals("2.0",ReleaseAlerts.candidate(listOf(sea("1.0")),"1.9")?.versionName)
     org.junit.Assert.assertNull(sea("2.0").apkDownloadUrl)
     org.junit.Assert.assertNull(sea("1.0", body.replace("LazySano", "other")).apkDownloadUrl)
   }
@@ -86,10 +92,24 @@ class SeaNavigationTest {
     ui.onNodeWithText("العربية").performClick()
     ui.onNodeWithText("لغة التطبيق").assertExists()
     snapshot("settings")
-    ui.onNodeWithText("التطبيق الأصلي").performScrollTo().performClick()
+    ui.onNodeWithTag("release-highlights").performScrollTo()
+    snapshot("whats-new")
+    ui.onNodeWithTag("release-topic-3").performScrollTo().performClick()
+    ui.onNodeWithText("التوافق جزئي",substring=true).performScrollTo().assertIsDisplayed()
+    ui.onNodeWithTag("release-topic-3").performScrollTo().performClick()
+    ui.onNodeWithText("التوافق جزئي",substring=true).assertDoesNotExist()
+    ui.onNodeWithText("بنفسجي").performScrollTo().performClick().assertIsSelected()
+    ui.onNodeWithText("مخصّص").performScrollTo().performClick()
+    ui.onNodeWithText("لون المظهر المخصّص").assertExists()
+    ui.onNodeWithText("موافق").performClick()
+    ui.onNodeWithText("مخصّص").assertIsSelected()
+    ui.onNodeWithText("محيطي").performScrollTo().performClick().assertIsSelected()
+    org.junit.Assert.assertEquals("narutojawad/SEA-Editor", UpdateSource.ORIGINAL.slug)
+    ui.onNodeWithText("ليلي · ألفا\nLazySano").assertIsSelected()
+    ui.onNodeWithText("الرئيسي · مستقر\nnarutojawad").performScrollTo().performClick()
     ui.onNodeWithText("فتح المستودع الأصلي").performScrollTo().assertIsDisplayed()
     ui.onNodeWithText("قد يفشل التحديث", substring = true).assertExists()
-    ui.onNode(hasText("SEA Editor") and hasClickAction()).performScrollTo().performClick()
+    ui.onNodeWithText("ليلي · ألفا\nLazySano").performScrollTo().performClick()
     ui.onNodeWithText("فتح المستودع الأصلي").assertDoesNotExist()
     ui.onNodeWithText("الرئيسية").performClick()
     snapshot("arabic")

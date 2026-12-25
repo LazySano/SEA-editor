@@ -32,6 +32,74 @@ class ExtensionsUiTest {
     } finally { video.delete() }
   }
 
+  @Test fun upstreamAutomationMacros() {
+    val inst=InstrumentationRegistry.getInstrumentation()
+    // Only the playback workflow stages the pinned upstream test assets.
+    org.junit.Assume.assumeTrue(inst.context.assets.list("upstream")?.isNotEmpty()==true)
+    val ctx=inst.targetContext
+    val cue=SubtitleCue(1,1,1000,2000,"{\\k50}A{\\k50}B")
+    val header=AssStyleConfig().toAssHeader()
+    fun run(name:String,doc:SubtitleDocument=SubtitleDocument(assHeader=header,cues=listOf(cue)),
+            templates:Boolean=false):SubtitleDocument {
+      val source=inst.context.assets.open("upstream/$name.lua").use(ExtensionApi::bounded)
+      val ext=Studio.importLua(ctx,source)
+      return ExtensionRuntime.preview(ctx,ext,doc,null,emptyMap(),"",
+        session=StudioSession(includeComments=templates)).applyToSource()
+    }
+    assertEquals("AB",run("strip-tags").cues.single().text)
+    assertTrue(run("macro-1-edgeblur").cues.single().text.contains("\\be1"))
+    assertTrue(run("macro-2-mkfullwitdh").cues.single().text.contains("Ａ"))
+    assertTrue(run("cleantags-autoload").cues.single().text.contains("A"))
+    val pair=SubtitleDocument(assHeader=header,cues=listOf(cue,cue.copy(id=2,index=2,startTimeMs=2200,endTimeMs=3200)))
+    assertEquals(2000L,run("karaoke-auto-leadin",pair).cues.last().startTimeMs)
+    val template="Comment: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,template syl,{\\pos(\$scenter,\$smiddle)\\bord!1+2!}"
+    val doc=SubtitleDocument(assHeader=header+"\n"+template,cues=listOf(cue))
+    val result=run("kara-templater",doc,true)
+    assertTrue(result.cues.any { it.text.contains("\\bord3") && it.text.endsWith("B") })
+    assertTrue(result.assHeader!!.contains(",karaoke,"))
+    assertEquals(cue,doc.cues.single())
+  }
+
+  @Test fun luaArchiveKaraokeAndComments() {
+    val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+    fun archive(name:String):LuaSource {
+      val bytes=java.io.ByteArrayOutputStream()
+      java.util.zip.ZipOutputStream(bytes).use { zip ->
+        fun entry(path:String,text:String) {
+          zip.putNextEntry(java.util.zip.ZipEntry(path))
+          zip.write(text.toByteArray())
+          zip.closeEntry()
+        }
+        entry(name,"return 'OK'")
+        entry("project/main.lua","""include("karaskel.lua")
+          local msg=require("tools.qa")
+          aegisub.register_macro("Metrics","",function(subs,sel,active)
+            local meta,styles=karaskel.collect_head(subs,false)
+            local line=subs[active]
+            karaskel.preproc_line(subs,meta,styles,line)
+            assert(line.width>0 and line.kara.n==2 and line.kara[1].duration==500)
+            local template=subs[active-1]
+            assert(template.comment)
+            template.text=msg
+            subs[active-1]=template
+            line.text=line.text..msg
+            subs[active]=line
+          end)""")
+      }
+      return LuaArchive.read(bytes.toByteArray().inputStream())
+    }
+    assertTrue(runCatching { archive("../qa.lua") }.isFailure)
+    val imported=archive("project/include/tools/qa.lua")
+    val ext=Studio.importLua(ctx,imported.text,imported.libraries)
+    val header=AssStyleConfig().toAssHeader()+"\nComment: 0,0:00:00.00,0:00:00.00,Default,,0,0,0,template syl,old"
+    val doc=SubtitleDocument(assHeader=header,cues=listOf(SubtitleCue(1,1,1000,2000,"{\\k50}أ{\\kf50}ب")))
+    val preview=ExtensionRuntime.preview(ctx,ext,doc,null,emptyMap(),"",session=StudioSession(includeComments=true))
+    val updated=preview.applyToSource()
+    assertTrue(updated.cues.single().text.endsWith("OK"))
+    assertTrue(updated.assHeader!!.contains("template syl,OK"))
+    assertTrue(doc.assHeader!!.contains("template syl,old"))
+  }
+
   @Test fun luaRoundTrip() {
     val ctx=InstrumentationRegistry.getInstrumentation().targetContext
     val ext=Studio.importLua(ctx,"""aegisub.register_macro("Test","",function(s,sel)

@@ -81,9 +81,12 @@ internal object ExtensionRuntime {
     fun asset(name:String) = context.assets.open(name).bufferedReader().use { it.readText() }
     val data = "JSON.parse(" + Json.encodeToString(input) + ")"
     val base = asset("sea-api-1.js")+"\n"+asset("sea-api-2.js")+"\n"
-    val code = if(ext.engine=="automation4")
-      asset("fengari.js")+"\n"+base+"JSON.stringify(automation("+data+","+Json.encodeToString(asset("automation.lua"))+"))"
-    else base+"JSON.stringify((function(input){'use strict';\n"+ext.script+"\n})("+data+"))"
+    val code = if(ext.engine=="automation4") {
+      val libraries = listOf("utils","utils-auto4","karaskel","karaskel-auto4","unicode","aegisub.util","cleantags")
+        .associateWith { asset("automation/$it.lua") }
+      val bundle = Json.encodeToString(libraries)
+      asset("fengari.js")+"\n"+base+"JSON.stringify(automation(Object.assign("+data+",{builtins:"+bundle+"}),"+Json.encodeToString(asset("automation.lua"))+"))"
+    } else base+"JSON.stringify((function(input){'use strict';\n"+ext.script+"\n})("+data+"))"
     return evaluate(context,ext,emptyList(),ProjectInfo("ASS",1,1,emptyList(),0,2),options,"","null",code)
   }
 

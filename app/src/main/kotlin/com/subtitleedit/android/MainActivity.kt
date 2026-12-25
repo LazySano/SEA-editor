@@ -27,6 +27,11 @@ class MainActivity : ComponentActivity() {
     accept(intent)
   }
 
+  override fun onResume() {
+    super.onResume()
+    com.subtitleedit.android.subtitle.ReleaseAlerts.schedule(this)
+  }
+
   override fun onStop() {
     tabs.flush()
     super.onStop()

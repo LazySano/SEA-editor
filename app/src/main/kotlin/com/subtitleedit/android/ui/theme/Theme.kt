@@ -81,68 +81,33 @@ private val night = darkColorScheme(
   onSurface = Color(0xFFE4F4FC), onSurfaceVariant = Color(0xFFB2CAD5), outlineVariant = Color(0xFF34505F)
 )
 
-private fun buildCustomColorScheme(seed: Color, dark: Boolean): ColorScheme {
-  val opaqueSeed = seed.copy(alpha = 1f)
-  return if (dark) {
-    val primary = lerp(opaqueSeed, Color.White, 0.52f)
-    val onPrimary = if (primary.luminance() > 0.5f) Color(0xFF0A1418) else Color.White
-    val primaryContainer = lerp(opaqueSeed, Color.Black, 0.42f)
-    val onPrimaryContainer = lerp(opaqueSeed, Color.White, 0.84f)
-    val secondary = lerp(opaqueSeed, Color(0xFF8FD3C8), 0.45f)
-    val secondaryContainer = lerp(secondary, Color.Black, 0.58f)
-    val bg = lerp(Color(0xFF0B1115), opaqueSeed, 0.08f)
-    darkColorScheme(
-      primary = primary,
-      onPrimary = onPrimary,
-      primaryContainer = primaryContainer,
-      onPrimaryContainer = onPrimaryContainer,
-      secondary = secondary,
-      secondaryContainer = secondaryContainer,
-      onSecondaryContainer = lerp(secondary, Color.White, 0.82f),
-      tertiary = lerp(opaqueSeed, Color(0xFFBFC1FF), 0.55f),
-      tertiaryContainer = lerp(opaqueSeed, Color(0xFF2B2D5C), 0.65f),
-      onTertiaryContainer = Color(0xFFE6E5FF),
-      background = bg,
-      surface = bg,
-      surfaceContainerLowest = lerp(Color(0xFF060A0D), opaqueSeed, 0.05f),
-      surfaceContainerLow = lerp(Color(0xFF10191F), opaqueSeed, 0.09f),
-      surfaceContainer = lerp(Color(0xFF152028), opaqueSeed, 0.11f),
-      surfaceContainerHigh = lerp(Color(0xFF1C2933), opaqueSeed, 0.13f),
-      surfaceContainerHighest = lerp(Color(0xFF24333F), opaqueSeed, 0.15f),
-      onSurface = Color(0xFFE9F2F7),
-      onSurfaceVariant = Color(0xFFB6C6D0),
-      outlineVariant = lerp(Color(0xFF344956), opaqueSeed, 0.22f),
-    )
-  } else {
-    val primary = if (opaqueSeed.luminance() > 0.65f) lerp(opaqueSeed, Color.Black, 0.35f) else opaqueSeed
-    val onPrimary = if (primary.luminance() > 0.5f) Color(0xFF0E1A1E) else Color.White
-    val primaryContainer = lerp(opaqueSeed, Color.White, 0.78f)
-    val onPrimaryContainer = lerp(opaqueSeed, Color.Black, 0.62f)
-    val secondary = lerp(primary, Color(0xFF006B61), 0.35f)
-    val bg = lerp(Color(0xFFF6FAFC), opaqueSeed, 0.04f)
-    lightColorScheme(
-      primary = primary,
-      onPrimary = onPrimary,
-      primaryContainer = primaryContainer,
-      onPrimaryContainer = onPrimaryContainer,
-      secondary = secondary,
-      secondaryContainer = lerp(secondary, Color.White, 0.78f),
-      onSecondaryContainer = lerp(secondary, Color.Black, 0.62f),
-      tertiary = lerp(primary, Color(0xFF5558A3), 0.5f),
-      tertiaryContainer = Color(0xFFE3DFFF),
-      onTertiaryContainer = Color(0xFF262569),
-      background = bg,
-      surface = bg,
-      surfaceContainerLowest = Color.White,
-      surfaceContainerLow = lerp(Color(0xFFEDF4F8), opaqueSeed, 0.06f),
-      surfaceContainer = lerp(Color(0xFFE3EEF3), opaqueSeed, 0.08f),
-      surfaceContainerHigh = lerp(Color(0xFFD9E8EF), opaqueSeed, 0.10f),
-      surfaceContainerHighest = lerp(Color(0xFFD0E2EB), opaqueSeed, 0.12f),
-      onSurface = Color(0xFF102026),
-      onSurfaceVariant = Color(0xFF425760),
-      outlineVariant = lerp(Color(0xFFC2D2DA), opaqueSeed, 0.18f),
-    )
+// Retain the original surface hierarchy and readable accent text.
+internal fun buildCustomColorScheme(seed: Color, dark: Boolean): ColorScheme {
+  val base = if (dark) night else day
+  val accent = seed.copy(alpha = 1f)
+  fun tone(color: Color): Color {
+    val target = if (dark) Color.White else Color.Black
+    for (step in 0..20) {
+      val candidate = lerp(color, target, step / 20f)
+      if (if (dark) candidate.luminance() >= 0.40f else candidate.luminance() <= 0.13f) return candidate
+    }
+    return target
   }
+  fun tint(color: Color) = lerp(color, accent, 0.08f)
+  fun container(color: Color) = lerp(color, if (dark) Color.Black else Color.White, if (dark) 0.9f else 0.78f)
+  val primary = tone(accent)
+  val secondary = tone(lerp(accent, base.secondary, 0.45f))
+  val tertiary = tone(lerp(accent, base.tertiary, 0.55f))
+  val ink = if (dark) Color.Black else Color.White
+  return base.copy(
+    primary = primary, onPrimary = ink, primaryContainer = container(primary),
+    secondary = secondary, onSecondary = ink, secondaryContainer = container(secondary),
+    tertiary = tertiary, onTertiary = ink, tertiaryContainer = container(tertiary),
+    surfaceTint = primary, background = tint(base.background), surface = tint(base.surface),
+    surfaceContainerLowest = tint(base.surfaceContainerLowest), surfaceContainerLow = tint(base.surfaceContainerLow),
+    surfaceContainer = tint(base.surfaceContainer), surfaceContainerHigh = tint(base.surfaceContainerHigh),
+    surfaceContainerHighest = tint(base.surfaceContainerHighest)
+  )
 }
 
 private val accentSeeds = mapOf(

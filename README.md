@@ -4,11 +4,11 @@
 <p align="center">Android 8.0+ · ASS, SRT &amp; VTT · English &amp; العربية</p>
 <p align="center">
   <a href="https://github.com/narutojawad/SEA-Editor/releases"><strong>Download APK (Releases)</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/narutojawad/SEA-Editor/releases/tag/v1.0.0-beta.3">v1.0.0-beta.3</a> &nbsp; · &nbsp;
+  <a href="https://github.com/narutojawad/SEA-Editor/releases/tag/v1.0.0-beta.4">v1.0.0-beta.4</a> &nbsp; · &nbsp;
   <a href="README.ar.md">العربية</a>
 </p>
 
-> **Beta Pre-release Notice (`v1.0.0-beta.3`):** Currently in **beta** ahead of the `v1.00` stable release. Keep backups of your original subtitle and video files. [Changelog](CHANGELOG.md)
+> **Beta Pre-release Notice (`v1.0.0-beta.4`):** Currently in **beta** ahead of the `v1.00` stable release. Keep backups of your original subtitle and video files. [Changelog](CHANGELOG.md)
 
 ## Interface Tour
 
@@ -37,7 +37,7 @@ The **Material 3 Expressive** interface organizes **Home**, **Editor**, **Tools*
 | **`libass` Preview & Adaptive Workspace** | Draggable adaptive panel layout (saved separately for phone & tablet), live-scrubbing video time slider, one-tap frame stepping on the video (`-1f` / `+1f`), audio timing waveform, **Play Current Line**, **Loop**, speed (`25%`–`200%`), visual sync, and touch `\pos(x,y)` placement. |
 | **Local Whisper Speech Transcription** | Transcribe video audio tracks locally without uploading audio using bundled `whisper-tiny`, with a timestamp-preserving 30-second preview. |
 | **Aegisub Tools & `[Fonts]`** | Manage `.ttf` `[Fonts]` attachments (UU-encoded in `.ass` and saved/loaded in `Downloads/SEA-Editor/Fonts/`), **Shift Selection to Frame**, **Script Properties**, **Resample Resolution**, **Timing Post-Processor**, and **Toggle ASS Tags (`{\t}`)**. |
-| **Extensions & Aegisub Lua Import (`API 1 & 2`)** | Import `.lua` macros (partial Automation 4) or build [Extension / Studio packages](docs/extensions/STUDIO.md) to edit text/timing, ASS tags/styles, and approved media/OCR samples with preview and undo ([Extension guide](docs/extensions/README.md) · [Compatibility](docs/extensions/COMPATIBILITY.md)). |
+| **Extensions & Aegisub Lua Import (`API 1 & 2`)** | Import `.lua` or `.zip` macros (with built-in `karaskel`, `cleantags`, `utils`, `unicode`, and Android font metrics) or build [Extension / Studio packages](docs/extensions/STUDIO.md) to edit text/timing, ASS tags/styles, and approved media/OCR samples ([Automation guide](docs/extensions/AUTOMATION.md) · [Extension guide](docs/extensions/README.md) · [Compatibility](docs/extensions/COMPATIBILITY.md)). |
 | **Styles, Themes & Color Picker** | Create, edit, copy, and delete `[V4+ Styles]` with an advanced color picker (HSV 2D canvas, Brightness, Hex, RGB, Alpha), and customize the app's own Light/Dark theme with accent presets or any custom color. |
 | **Translation, RTL & Review** | Side-by-side **Translation Mode**, automatic and manual **RTL** support, Arabic punctuation/spacing cleanup, per-line review notes, glossary, and **Quality Check**. |
 | **Batch Convert & MKV Muxer** | Process multiple files/folders with 23 automated tools, extract text tracks from `.mkv`/`MP4`, and mux video + audio + subtitles + fonts with track reordering, language/name editing, and Default/Forced flags. |
