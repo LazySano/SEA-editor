@@ -19,7 +19,7 @@
 - قد تختلف الخطوط والمواضع عن سطح المكتب. يلزم WebView يدعم العزل. استخدم ترويسة ASS ‏V4+ قياسية. معلومات الترويسة المتاحة محدودة وللقراءة فقط.
 - حد ZIP قبل الفك وبعده 1 MiB و12 مكتبة مع السكربت الرئيسي. حد الحزمة الناتجة 128 KiB. قسّم العمل إلى دفعات لا تتجاوز 500 سطر و300 تعليق و512 قياسًا للنص. مهلة كل تقييم 5 ثوانٍ.
 
-[دليل الاستخدام بالصور](https://github.com/LazySano/SEA-editor/blob/main/docs/extensions/STUDIO.ar.md)
+[دليل الاستخدام بالصور](https://github.com/narutojawad/SEA-Editor/blob/main/docs/extensions/STUDIO.ar.md)
 
 ## English
 
@@ -42,4 +42,4 @@
 - Fonts and placement may differ from desktop results. A WebView supporting isolation and a standard ASS V4+ header are required. Only selected read-only header fields are exposed.
 - ZIP limit 1 MiB before and after extraction, with up to 12 libraries plus the entry script. Resulting package limit 128 KiB. Work in batches of up to 500 cues, 300 comments and 512 text measurements. Each evaluation has a 5-second timeout.
 
-[Illustrated guide](https://github.com/LazySano/SEA-editor/blob/main/docs/extensions/STUDIO.md)
+[Illustrated guide](https://github.com/narutojawad/SEA-Editor/blob/main/docs/extensions/STUDIO.md)

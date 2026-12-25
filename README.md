@@ -41,7 +41,7 @@ The **Material 3 Expressive** interface organizes **Home**, **Editor**, **Tools*
 | **Styles, Themes & Color Picker** | Create, edit, copy, and delete `[V4+ Styles]` with an advanced color picker (HSV 2D canvas, Brightness, Hex, RGB, Alpha), and customize the app's own Light/Dark theme with accent presets or any custom color. |
 | **Translation, RTL & Review** | Side-by-side **Translation Mode**, automatic and manual **RTL** support, Arabic punctuation/spacing cleanup, per-line review notes, glossary, and **Quality Check**. |
 | **Batch Convert & MKV Muxer** | Process multiple files/folders with 23 automated tools, extract text tracks from `.mkv`/`MP4`, and mux video + audio + subtitles + fonts with track reordering, language/name editing, and Default/Forced flags. |
-| **Multi-Source Updater** | Check for updates inside **Settings** from **Main · Stable (`narutojawad`)** or **Nightly · Alpha (`LazySano/SEA-editor`)**; downloaded APKs are saved in `Downloads/SEA-Editor/Updates/` so they stay available if you need to uninstall first. |
+| **Updater, Alerts & What's New** | Check for updates inside **Settings** from **Main · Stable (`narutojawad`)** or **Nightly · Alpha (`LazySano/SEA-editor`)**, enable background release alerts, and browse offline interactive What's New cards; downloaded APKs are saved in `Downloads/SEA-Editor/Updates/` so they stay available if you need to uninstall first. |
 
 ## Compatibility & Notes
 
