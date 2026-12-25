@@ -45,6 +45,11 @@ class SeaNavigationTest {
       val peaks = kotlinx.coroutines.runBlocking {
         com.subtitleedit.android.ui.editor.audioPeaks(context,android.net.Uri.fromFile(file),0,1000)
       }
+      val bins = kotlinx.coroutines.runBlocking {
+        com.subtitleedit.android.ui.editor.spectrum(context,android.net.Uri.fromFile(file),0,1000).first
+      }
+      val loudest=(0..127).maxBy { bins[(127-it)*288+220] }
+      org.junit.Assert.assertEquals(14,loudest)
       org.junit.Assert.assertTrue(peaks.take(200).all { it < 0.01f })
       org.junit.Assert.assertTrue(peaks.takeLast(160).any { it > 0.25f })
     } finally { file.delete() }
@@ -116,6 +121,14 @@ class SeaNavigationTest {
     ui.onNodeWithText("جديد").performClick()
     ui.onNodeWithContentDescription("الرئيسية").assertExists()
     snapshot("editor")
+    ui.onNodeWithTag("desk-menu").performClick()
+    ui.onNodeWithText("المحاكاة").performClick()
+    for (tool in com.subtitleedit.android.ui.editor.Craft.entries) {
+      ui.onNodeWithTag("craft-"+tool.name).performScrollTo().performClick()
+      ui.onNodeWithTag("craft-close").assertIsDisplayed().performClick()
+    }
+    ui.onNodeWithTag("desk-menu").performClick()
+    ui.onNodeWithText("التحرير").performClick()
     ui.onNodeWithContentDescription("الأدوات").performClick()
     ui.onNodeWithText("تخصيص التخطيط").performClick()
     val wave = ui.onNodeWithTag("layout-WAVE")

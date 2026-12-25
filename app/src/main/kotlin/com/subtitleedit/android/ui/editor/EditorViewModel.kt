@@ -121,13 +121,17 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     return true
   }
 
+  internal var muxFonts: Pair<String,Set<String>>? = null
   private var frameUri: android.net.Uri? = null
   private var bank = FrameBank()
   internal fun frames(uri:android.net.Uri?):FrameBank {
     if(uri!=frameUri){ frameUri=uri; bank=FrameBank() }
     return bank
   }
-  internal fun commitCraft(next:SubtitleDocument) { commitDocument(next) }
+  internal fun commitCraft(next:SubtitleDocument) {
+    val active=_uiState.value.selectedCueId
+    commitDocument(next,active?.takeIf { id->next.cues.any { it.id==id } })
+  }
 
   private fun commitDocument(newDoc: SubtitleDocument, selectedId: Long? = _uiState.value.selectedCueId) {
     undoStack.addLast(_uiState.value.document)

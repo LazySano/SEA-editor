@@ -87,7 +87,7 @@ internal fun CraftSheet(tool:Craft,vm:EditorViewModel,state:EditorUiState,seek:(
     Surface(Modifier.fillMaxSize()) {
       Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=14.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-          IconButton(close) { Icon(Icons.Default.Close,tr("Close","إغلاق")) }
+          IconButton(close,Modifier.testTag("craft-close")) { Icon(Icons.Default.Close,tr("Close","إغلاق")) }
           Text(tr(tool.en,tool.ar),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
           if(cue!=null) Text("#"+cue.index)
         }
@@ -97,7 +97,7 @@ internal fun CraftSheet(tool:Craft,vm:EditorViewModel,state:EditorUiState,seek:(
             ass && doc.format!=SubtitleFormat.ASS -> Text(tr("Open an ASS project first.","افتح مشروع ASS أولًا."))
             video && state.videoUri==null -> Text(tr("Load a video first.","حمّل فيديو أولًا."))
             tool==Craft.LUA -> LuaDesk(vm,doc,ids,close)
-            tool==Craft.FONTS -> FontDesk(doc,::commit)
+            tool==Craft.FONTS -> FontDesk(doc,::commit) { vm.muxFonts=doc.fileName to it }
             cue==null -> Text(tr("Select a line first.","حدّد سطرًا أولًا."))
             tool==Craft.STYLE -> StyleDesk(vm,doc,cue,seek)
             tool==Craft.KARA || tool==Craft.MATCH -> SongDesk(tool,state,cue) { value ->

@@ -64,6 +64,7 @@ fun MkvMuxDialog(
   currentDocument: SubtitleDocument,
   initialVideoUri: Uri?,
   onDismiss: () -> Unit,
+  collected:Set<String>?=null,
   onMuxFinished: (String) -> Unit,
 ) {
   val context = LocalContext.current
@@ -77,7 +78,7 @@ fun MkvMuxDialog(
   var isScanning by remember { mutableStateOf(false) }
 
   val appFonts = remember { FontManager.listAppFonts(context) }
-  var selectedFontNames by remember { mutableStateOf(appFonts.map { it.name }.toSet()) }
+  var selectedFontNames by remember { mutableStateOf(collected ?: appFonts.map { it.name }.toSet()) }
   var isMuxing by remember { mutableStateOf(false) }
   var errorText by remember { mutableStateOf<String?>(null) }
 

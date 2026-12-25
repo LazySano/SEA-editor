@@ -50,7 +50,9 @@ internal fun Stage(doc:SubtitleDocument,uri:Uri?,ms:Long,overlay:@Composable Box
   }
   Box(Modifier.fillMaxWidth().aspectRatio(ratio).background(Color.Black)) {
     image?.let { Image(it,null,Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds) }
-    NativePreview(doc,ms,960,(960/ratio).toInt(),info.width,info.height,Modifier.fillMaxSize())
+    var stable by remember { mutableStateOf(doc) }
+    LaunchedEffect(doc){delay(75);stable=doc}
+    NativePreview(stable,ms,960,(960/ratio).toInt(),info.width,info.height,Modifier.fillMaxSize())
     overlay()
   }
 }
@@ -100,6 +102,7 @@ internal fun VisualDesk(tool:Craft,state:EditorUiState,cue:SubtitleCue,ids:Set<L
   var alpha by remember { mutableFloatStateOf(0f) }
   var border by remember { mutableFloatStateOf(0f) }
   var move by remember { mutableStateOf(anim) }
+  var gesture by remember { mutableStateOf(false) }
   var origin by remember { mutableStateOf(false) }
   var shape by remember { mutableIntStateOf(0) }
   var clip by remember { mutableIntStateOf(0) }
@@ -158,7 +161,16 @@ internal fun VisualDesk(tool:Craft,state:EditorUiState,cue:SubtitleCue,ids:Set<L
   val layer=cue.copy(id=remember { SubtitleParser.nextId() },index=doc.cues.size+1,text=drawing)
   val preview=doc.copy(cues=if(add) listOf(layer) else doc.cues.filter { it.id in selected }.map(::edit))
   Stage(preview,state.videoUri,cue.startTimeMs+at.toLong()) {
-    if(!tags && !(draw && shape>=4)) Canvas(Modifier.fillMaxSize().pointerInput(shape,move,origin) {
+    if(!tags && !(draw && shape>=4)) Canvas(Modifier.fillMaxSize().pointerInput(shape,move,origin,gesture) {
+      if(gesture){
+        detectTransformGestures { _,pan,zoom,rotation->
+          sx=(sx*zoom).coerceIn(1f,400f)
+          sy=(sy*zoom).coerceIn(1f,400f)
+          rz=(rz-rotation).coerceIn(-360f,360f)
+          pts=pts.map { it+Offset(pan.x*w/size.width,pan.y*h/size.height) }
+        }
+        return@pointerInput
+      }
       var index=0
       fun pos(p:Offset)=Offset(p.x.coerceIn(0f,size.width.toFloat())*w/size.width,p.y.coerceIn(0f,size.height.toFloat())*h/size.height)
       detectDragGestures(onDragStart={ p->
@@ -191,6 +203,28 @@ internal fun VisualDesk(tool:Craft,state:EditorUiState,cue:SubtitleCue,ids:Set<L
     val prefs=ctx.getSharedPreferences("tag-bank",0)
     OutlinedTextField(field,{field=it},Modifier.fillMaxWidth(),visualTransformation=Ink(MaterialTheme.colorScheme.primary))
     Text(tr("Select text to wrap it. A reset restores the line style after it.","حدّد نصًا لتنسيقه. يعود نمط السطر بعد التحديد."))
+    val numeric=Regex("""^(\\(?:fs|blur|bord|shad|an|frz|fsp|fscx|fscy))(-?[\d.]+)$""").matchEntire(custom)
+    if(numeric!=null){
+      val tag=numeric.groupValues[1]
+      val limits=when(tag){
+        "\\an"->1f..9f
+        "\\frz"->-360f..360f
+        "\\fsp"->-20f..80f
+        "\\fs","\\fscx","\\fscy"->1f..400f
+        else->0f..30f
+      }
+      Dial(tag,numeric.groupValues[2].toFloatOrNull() ?: 1f,limits){
+        custom=tag+if(tag=="\\an")it.roundToInt().toString() else decimal(it)
+      }
+      Text(when(tag){
+        "\\an"->tr("Alignment · 1 bottom left, 9 top right","المحاذاة · ١ أسفل اليسار و٩ أعلى اليمين")
+        "\\fs"->tr("Font size","حجم الخط")
+        "\\bord"->tr("Outline thickness","سماكة الحدود")
+        "\\shad"->tr("Shadow distance","مسافة الظل")
+        "\\blur"->tr("Soft edges","تمويه الحواف")
+        else->tr("Adjust the value then insert","اضبط القيمة ثم أدرج الوسم")
+      })
+    }
     OutlinedTextField(custom,{custom=it},label={Text(tr("Tag","الوسم"))})
     Strip {
       listOf("\\b1","\\i1","\\u1","\\fs40","\\bord2","\\shad1","\\blur2","\\an8","\\1c&HFFFFFF&","\\r").sortedBy { !it.startsWith(custom) }.forEach { t->
@@ -226,6 +260,7 @@ internal fun VisualDesk(tool:Craft,state:EditorUiState,cue:SubtitleCue,ids:Set<L
     Dial(tr("Alpha","الشفافية"),alpha,0f..255f){alpha=it}
   } else {
     Strip {
+      FilterChip(gesture,{gesture=!gesture},{Text(tr("Pinch and rotate","تكبير وتدوير بإصبعين"))})
       FilterChip(move,{move=!move},{Text("\\move")})
       FilterChip(origin,{origin=!origin},{Text("\\org")})
       Text(xy(a)+" → "+xy(b))

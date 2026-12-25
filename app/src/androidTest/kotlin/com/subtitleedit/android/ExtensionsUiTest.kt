@@ -17,6 +17,8 @@ class ExtensionsUiTest {
       instrumentation.context.assets.open("studio-check.mp4").use { input ->
         video.outputStream().use { input.copyTo(it) }
       }
+      val (frames,keys)=com.subtitleedit.android.ui.editor.scanFrames(ctx,android.net.Uri.fromFile(video))
+      assertTrue(frames.size>1 && keys.isNotEmpty() && frames.containsAll(keys))
       val ext=Extension(2,"qa.media",1,"QA","QA","QA","studio",
         listOf("ass.write","audio.read","frames.read","ocr.read"),"return {rows:input.rows}")
       val media=StudioMedia.read(ctx,ext,android.net.Uri.fromFile(video),0,null,null)
@@ -74,6 +76,9 @@ class ExtensionsUiTest {
         entry("project/main.lua","""include("karaskel.lua")
           local msg=require("tools.qa")
           aegisub.register_macro("Metrics","",function(subs,sel,active)
+            local re=require("aegisub.re")
+            assert(re.sub("x12","[0-9]+","!")=="x!")
+            aegisub.log("queue %d",2)
             local meta,styles=karaskel.collect_head(subs,false)
             local line=subs[active]
             karaskel.preproc_line(subs,meta,styles,line)
@@ -93,7 +98,9 @@ class ExtensionsUiTest {
     val ext=Studio.importLua(ctx,imported.text,imported.libraries)
     val header=AssStyleConfig().toAssHeader()+"\nComment: 0,0:00:00.00,0:00:00.00,Default,,0,0,0,template syl,old"
     val doc=SubtitleDocument(assHeader=header,cues=listOf(SubtitleCue(1,1,1000,2000,"{\\k50}أ{\\kf50}ب")))
-    val preview=ExtensionRuntime.preview(ctx,ext,doc,null,emptyMap(),"",session=StudioSession(includeComments=true))
+    var trace=""
+    val preview=ExtensionRuntime.preview(ctx,ext,doc,null,emptyMap(),"",session=StudioSession(includeComments=true,report={trace=it}))
+    assertTrue(trace.contains("queue 2"))
     val updated=preview.applyToSource()
     assertTrue(updated.cues.single().text.endsWith("OK"))
     assertTrue(updated.assHeader!!.contains("template syl,OK"))

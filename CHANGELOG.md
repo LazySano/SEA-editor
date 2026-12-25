@@ -2,6 +2,11 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
 
+## [v0.25.0-alpha.1](docs/releases/v0.25.0-alpha.1.md)
+
+- خمس مساحات عمل مستقلة وأدوات للمحاكاة والكاريوكي والطيف وتوقيت الإطارات والأنماط والخطوط وLua.
+- Five independent workspaces with typesetting, karaoke, spectrum, frame timing, styling, font and Lua tools.
+
 ## [v0.24.0-alpha.1](docs/releases/v0.24.0-alpha.1.md)
 
 - توسيع دعم سكربتات Aegisub والكاريوكي، واستيراد ZIP، وقياس النصوص والنماذج المتتابعة، وبطاقات تفاعلية للتغييرات والقيود.

@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 private fun familyKey(name:String)=name.lowercase().filter(Char::isLetterOrDigit)
 
 @Composable
-internal fun FontDesk(doc:SubtitleDocument,commit:(SubtitleDocument)->Unit){
+internal fun FontDesk(doc:SubtitleDocument,commit:(SubtitleDocument)->Unit,mux:(Set<String>)->Unit){
   val ctx=LocalContext.current
   val scope=rememberCoroutineScope()
   val fonts=remember { FontManager.listAppFonts(ctx) }
@@ -87,6 +87,11 @@ internal fun FontDesk(doc:SubtitleDocument,commit:(SubtitleDocument)->Unit){
   val save=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){if(it!=null)export(it)}
   Text(tr("Style and fn references · approximate filename matching. Glyph sampling may use Android fallback. Check font licenses before sharing.","الأنماط ووسوم fn · مطابقة تقريبية بأسماء الملفات. فحص عينة المحارف قد يستخدم خط النظام البديل. راجع تراخيص الخطوط قبل مشاركتها."))
   Strip {
+    FilledTonalButton({
+      val names=fonts.filter { it.file.name in chosen }.map { it.name }.toSet()
+      mux(names)
+      message=tr("Selected app fonts for MKV","خطوط التطبيق المحددة لدمج MKV")+" × "+names.size
+    },enabled=!busy && fonts.any { it.file.name in chosen }){Text("MKV")}
     Button({save.launch("SEA-fonts.zip")},enabled=chosen.isNotEmpty()&&!busy){Text("ZIP")}
     FilledTonalButton({export(null)},enabled=chosen.isNotEmpty()&&!busy){Text(tr("Attach to ASS","إرفاق بملف ASS"))}
   }

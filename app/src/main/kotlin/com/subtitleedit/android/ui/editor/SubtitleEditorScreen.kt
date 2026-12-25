@@ -1062,6 +1062,7 @@ internal fun SubtitleEditorScreen(
   if (showMkvMuxDialog) {
     val snackbarScope = androidx.compose.runtime.rememberCoroutineScope()
     MkvMuxDialog(
+      collected=viewModel.muxFonts?.takeIf { it.first==state.document.fileName }?.second,
       currentDocument = state.document,
       initialVideoUri = state.videoUri,
       onDismiss = { showMkvMuxDialog = false },
