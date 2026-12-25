@@ -2,9 +2,9 @@
 <h1 align="center">SEA Editor</h1>
 <p align="center"><strong>Subtitle editing, timing and karaoke on Android</strong><br>Android 8.0+ · ASS / SRT / VTT · libass · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.24.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.24.0-alpha.1</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.24.0-alpha.1">Release notes</a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.24.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.25.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.25.0-alpha.1">Release notes</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
   <a href="README.ar.md">العربية</a>
 </p>
 
@@ -18,7 +18,11 @@ Open a subtitle file or extract a text track from MKV. Edit alongside video, dra
 
 <a id="new"></a>
 
-## What’s new · v0.24.0-alpha.1
+## What’s new · v0.25.0-alpha.1
+
+Choose **Editing, Typesetting, Karaoke, Timing or Translation** from the editor menu. Each workspace saves separate compact and wide layouts. Scroll the tool strip to find drawing, animation, ASS tags, syllable mapping, spectrum, frame timing, styling, font collection and Lua editing. [Read the feature guide and limitations](docs/releases/v0.25.0-alpha.1.md#english).
+
+### Aegisub Automation 4
 
 **Aegisub Automation 4 compatibility has expanded.** Import a Lua file or a ZIP with its libraries, work with karaoke templates and review generated lines before applying. The app includes helper libraries, not a collection of installed macros.
 

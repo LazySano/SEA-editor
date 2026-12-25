@@ -2,9 +2,9 @@
 <h1 align="center">SEA Editor</h1>
 <p align="center"><strong>تحرير الترجمة وضبط التوقيت والكاريوكي على أندرويد</strong><br>Android 8.0+ · ASS / SRT / VTT · libass · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.24.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق · v0.24.0-alpha.1</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.24.0-alpha.1">تفاصيل الإصدار</a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.24.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق · v0.25.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.25.0-alpha.1">تفاصيل الإصدار</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
 
@@ -20,7 +20,11 @@
 
 <a id="new"></a>
 
-## الجديد · v0.24.0-alpha.1
+## الجديد · v0.25.0-alpha.1
+
+اختر **التحرير أو المحاكاة أو الكاريوكي أو التوقيت أو الترجمة** من القائمة في شريط المحرّر. لكل مساحة تخطيط مستقل للهاتف والشاشة الواسعة. مرّر شريط الأدوات للوصول إلى الرسم والحركة والوسوم ونقل توقيت المقاطع والطيف والإطارات ومساعد الأنماط وجمع الخطوط ومحرّر Lua. [تعرف على الأدوات وحدود النسخة](docs/releases/v0.25.0-alpha.1.md).
+
+### Aegisub Automation 4
 
 **توسّع دعم Aegisub Automation 4.** استورد ملف Lua أو أرشيف ZIP مع مكتباته، وشغّل قوالب الكاريوكي وراجع السطور الناتجة قبل التطبيق. يتضمن التطبيق مكتبات مساعدة، وتختار أنت السكربتات التي تثبّتها.
 
