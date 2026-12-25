@@ -127,7 +127,7 @@ internal fun VisualDesk(tool:Craft,state:EditorUiState,cue:SubtitleCue,ids:Set<L
       }
       2->"m "+xy(a)+" b "+xy(pts[2])+" "+xy(pts[3])+" "+xy(b)
       4->CraftCore.svg(svg)
-      5->requireNotNull(Regex("""\\p1[^}]*}([^{}]+)""").find(cue.text)).groupValues[1].trim().also { require(it.startsWith("m ")) }
+      5->requireNotNull(Regex("""\\p1[^}]*\}([^{}]+)""").find(cue.text)).groupValues[1].trim().also { require(it.startsWith("m ")) }
       else->"m "+xy(a)+" l "+pts.drop(1).joinToString(" "){xy(it)}
     }.replace(',',' ').replace(".0 "," ").removeSuffix(".0")
   }.getOrDefault("")
@@ -237,7 +237,7 @@ internal fun VisualDesk(tool:Craft,state:EditorUiState,cue:SubtitleCue,ids:Set<L
         val r=field.selection.max
         field=TextFieldValue(field.text.take(l)+"{$custom}"+field.text.substring(l,r)+(if(l<r)"{\\r}" else "")+field.text.drop(r))
       },enabled=custom.startsWith("\\") && custom.none { it=='{'||it=='}' }){Text(tr("Insert","إدراج"))}
-      TextButton({prefs.edit().putString("tags",Regex("""\{([^{}]+)}""").find(field.text)?.groupValues?.get(1) ?: custom).apply()}){Text(tr("Copy first block","نسخ أول مجموعة"))}
+      TextButton({prefs.edit().putString("tags",Regex("""\{([^{}]+)\}""").find(field.text)?.groupValues?.get(1) ?: custom).apply()}){Text(tr("Copy first block","نسخ أول مجموعة"))}
       TextButton({custom=prefs.getString("tags",custom) ?: custom}){Text(tr("Paste","لصق"))}
     }
     if(listOf("pos|move","clip|iclip","fad|fade","an").any { Regex("""\\(?:$it)""").findAll(field.text).count()>1 })

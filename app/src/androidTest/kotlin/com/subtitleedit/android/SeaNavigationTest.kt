@@ -64,6 +64,9 @@ class SeaNavigationTest {
   }
 
   @Test fun assTagsWorkWithAndroidRegex() {
+    val core=com.subtitleedit.android.ui.editor.CraftCore
+    org.junit.Assert.assertEquals(2,core.parts("{\\k20}يا{\\kf15}هلا",35).size)
+    org.junit.Assert.assertEquals("{\\pos(1,2)}A",core.override("{\\move(1,2,3,4)}A","\\pos(1,2)"))
     val tag = """{\fnArabic Font\k20}"""
     val cue = SubtitleCue(1L, 1, 0L, 2000L, tag + "هل تعمل?")
     val doc = SubtitleDocument(cues = listOf(cue))

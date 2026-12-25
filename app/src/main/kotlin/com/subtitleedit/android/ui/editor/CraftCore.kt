@@ -45,7 +45,7 @@ internal object CraftCore {
   }
   data class Part(val text:String,val cs:Int,val type:String="k")
   fun parts(text:String,total:Int):List<Part> {
-    val hits=Regex("""\{([^{}]*?)\\(kf|ko|K|k)(\d+)([^{}]*)}""").findAll(text).toList()
+    val hits=Regex("""\{([^{}]*?)\\(kf|ko|K|k)(\d+)([^{}]*)\}""").findAll(text).toList()
     if(hits.isNotEmpty()) return hits.mapIndexed { i,m ->
       val rest=m.groupValues[1]+m.groupValues[4]
       val value=(if(i==0) text.take(m.range.first) else "")+(if(rest.isEmpty()) "" else "{$rest}")+
@@ -70,14 +70,14 @@ internal object CraftCore {
   fun override(text:String,tag:String):String {
     if(tag.isEmpty()) return text
     val remove=Regex("""\\(move|pos|org|iclip|clip|fad|fade)\(""").findAll(tag).map { it.groupValues[1] }.toSet()
-    val cleaned=Regex("""\{[^{}]*}""").replace(text) { m ->
+    val cleaned=Regex("""\{[^{}]*\}""").replace(text) { m ->
       var block=m.value
       for(group in listOf("move|pos","org","iclip|clip","fad|fade")) {
         if(group.split('|').any { it in remove }) block=block.replace(Regex("""\\(?:$group)\([^()]*\)"""),"")
       }
       block.takeUnless { it=="{}" }.orEmpty()
     }
-    val first=Regex("""^(?:\{[^{}]*})*""").find(cleaned)!!.value
+    val first=Regex("""^(?:\{[^{}]*\})*""").find(cleaned)!!.value
     return first+"{"+tag+"}"+cleaned.drop(first.length)
   }
 

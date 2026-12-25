@@ -44,7 +44,7 @@ internal fun FontDesk(doc:SubtitleDocument,commit:(SubtitleDocument)->Unit,mux:(
       val names=listOfNotNull(style?.fontName)+pattern.findAll(c.text).map { it.groupValues[1].trim() }.toList()
       for(name in names){
         val buf=usage.getOrPut(name){StringBuilder()}
-        if(buf.length<4000) buf.append(c.text.replace(Regex("""\{[^{}]*}"""),"").take(4000))
+        if(buf.length<4000) buf.append(c.text.replace(Regex("""\{[^{}]*\}"""),"").take(4000))
       }
     }
     usage
