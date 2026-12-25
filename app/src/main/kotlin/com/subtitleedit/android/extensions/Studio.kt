@@ -5,7 +5,7 @@ import com.subtitleedit.android.subtitle.*
 import kotlinx.serialization.json.*
 
 internal data class StudioSession(val macro:Int=1,val answer:JsonObject?=null,val media:JsonObject=JsonObject(emptyMap()),
-  val includeComments:Boolean=false,val answers:List<JsonObject> = emptyList(),val activeId:Long?=null)
+  val includeComments:Boolean=false,val answers:List<JsonObject> = emptyList(),val activeId:Long?=null,val report:((String)->Unit)?=null)
 internal class StudioPrompt(val data:JsonObject):Exception()
 
 internal object Studio {
@@ -133,6 +133,7 @@ internal object Studio {
     }
     val result=response(if(lua) LuaHost.run(context,ext,input,options)
       else ExtensionRuntime.studio(context,ext,input.toString(),options))
+    result["console"]?.jsonPrimitive?.content?.let { session.report?.invoke(it.take(4096)) }
     val output=result.getValue("rows").jsonArray.map { it.jsonObject }
     require(output.all { it.s("class") in setOf("style","dialogue") })
     val newStyles=output.filter { it.s("class")=="style" }

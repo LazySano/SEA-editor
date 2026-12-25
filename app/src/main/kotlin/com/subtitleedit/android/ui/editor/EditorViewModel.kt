@@ -121,6 +121,14 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     return true
   }
 
+  private var frameUri: android.net.Uri? = null
+  private var bank = FrameBank()
+  internal fun frames(uri:android.net.Uri?):FrameBank {
+    if(uri!=frameUri){ frameUri=uri; bank=FrameBank() }
+    return bank
+  }
+  internal fun commitCraft(next:SubtitleDocument) { commitDocument(next) }
+
   private fun commitDocument(newDoc: SubtitleDocument, selectedId: Long? = _uiState.value.selectedCueId) {
     undoStack.addLast(_uiState.value.document)
     if (undoStack.size > 50) undoStack.removeFirst()

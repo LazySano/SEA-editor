@@ -12,8 +12,8 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     minSdk = 26
     targetSdk = 36
-    versionCode = 29
-    versionName = "0.24.0-alpha.1"
+    versionCode = 30
+    versionName = "0.25.0-alpha.1"
   }
 
   externalNativeBuild {

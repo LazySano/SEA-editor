@@ -151,14 +151,16 @@ internal fun SubtitleEditorScreen(
   val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
   val wideLayout = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 660
-  val layoutKey = if (wideLayout) "expanded" else "compact"
+  var desk by androidx.compose.runtime.saveable.rememberSaveable(viewModel) { mutableStateOf(Desk.EDIT) }
+  var craft by remember(viewModel) { mutableStateOf<Craft?>(null) }
+  val layoutKey = (if (wideLayout) "expanded" else "compact") + if(desk==Desk.EDIT) "" else "-"+desk.name
   val layouts = remember(context) { context.getSharedPreferences("workspace_layout_v1", 0) }
   var plan by remember(layoutKey) { mutableStateOf(PanelPlan.restore(layouts.getString(layoutKey,null), wideLayout)) }
   var designing by remember { mutableStateOf(false) }
   var showToolsMenu by remember { mutableStateOf(false) }
   var showSearchBar by remember { mutableStateOf(false) }
   var timing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-  androidx.compose.runtime.LaunchedEffect(layoutKey) { timing = plan?.wave ?: false }
+  androidx.compose.runtime.LaunchedEffect(layoutKey) { timing = plan?.wave ?: (desk==Desk.TIME || desk==Desk.SONG) }
   if (designing) LayoutDesigner(plan, wideLayout, { designing = false }) { updated ->
     plan = updated
     timing = updated?.wave ?: false
@@ -361,8 +363,9 @@ internal fun SubtitleEditorScreen(
       Action.Styles -> showAssStyleDialog = true
       Action.Preferences -> showSettingsDialog = true
       Action.Sample -> { tabs.open { it.loadSampleDocument() }; page = Page.Editor }
-      Action.Translate -> { timing = false; if (!state.isTranslationMode) viewModel.toggleTranslationMode(); page = Page.Editor }
+      Action.Translate -> { desk=Desk.TRANSLATE; timing = false; if (!state.isTranslationMode) viewModel.toggleTranslationMode(); page = Page.Editor }
       Action.Timing -> {
+        desk=Desk.TIME
         timing = true
         if (!state.showVideoPanel) viewModel.toggleVideoPanel()
         page = Page.Editor
@@ -613,6 +616,12 @@ internal fun SubtitleEditorScreen(
         .padding(innerPadding),
     ) {
       if (tabs.all.size > 1 && !isImeVisible) ProjectBar(tabs, { go(Action.New) }, { confirmIfDirty { tabs.close(tab) } })
+      if(!isImeVisible) DeskBar(desk,{ mode ->
+        desk=mode
+        if(state.isTranslationMode!=(mode==Desk.TRANSLATE)) viewModel.toggleTranslationMode()
+        if(mode!=Desk.EDIT && !state.showVideoPanel) viewModel.toggleVideoPanel()
+      },{designing=true},{ craft=it })
+      craft?.let { tool -> CraftSheet(tool,viewModel,state,{seekRequestMs=it},{craft=null}) }
       val custom = plan
       val tools: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth()) {
