@@ -17,8 +17,8 @@ class ExtensionsUiTest {
       instrumentation.context.assets.open("studio-check.mp4").use { input ->
         video.outputStream().use { input.copyTo(it) }
       }
-      val (frames,keys)=com.subtitleedit.android.ui.editor.scanFrames(ctx,android.net.Uri.fromFile(video))
-      assertTrue(frames.size>1 && keys.isNotEmpty() && frames.containsAll(keys))
+      val (timestamps,keys)=com.subtitleedit.android.ui.editor.scanFrames(ctx,android.net.Uri.fromFile(video))
+      assertTrue(timestamps.size>1 && keys.isNotEmpty() && timestamps.containsAll(keys))
       val ext=Extension(2,"qa.media",1,"QA","QA","QA","studio",
         listOf("ass.write","audio.read","frames.read","ocr.read"),"return {rows:input.rows}")
       val media=StudioMedia.read(ctx,ext,android.net.Uri.fromFile(video),0,null,null)
