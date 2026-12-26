@@ -2,6 +2,11 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
 
+## [v0.25.1-alpha.1](docs/releases/v0.25.1-alpha.1.md)
+
+- تراجع مجمّع، تحرير الوقت والإطارات، وتنبيهات التحديث داخل التطبيق.
+- Grouped undo, time and frame entry, and in-app SEA release prompts.
+
 ## [v0.25.0-alpha.1](docs/releases/v0.25.0-alpha.1.md)
 
 - خمس مساحات عمل مستقلة وأدوات للمحاكاة والكاريوكي والطيف وتوقيت الإطارات والأنماط والخطوط وLua.
