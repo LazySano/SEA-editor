@@ -2,9 +2,9 @@
 <h1 align="center">SEA Editor</h1>
 <p align="center"><strong>تحرير الترجمة وضبط التوقيت والكاريوكي على أندرويد</strong><br>Android 8.0+ · ASS / SRT / VTT · libass · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق · v0.25.0-alpha.1</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.25.0-alpha.1">تفاصيل الإصدار</a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.1-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق · v0.25.1-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.25.1-alpha.1">تفاصيل الإصدار</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.1-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
 
@@ -19,16 +19,16 @@
 > **إصدار تجريبي.** احتفظ بنسخة من مشروعك قبل تشغيل السكربتات أو التعديل الجماعي. ثبّت التحديثات من هذا المستودع للحفاظ على توقيع التطبيق.
 
 <a id="new"></a>
+<a id="whats-new--v0250-alpha1"></a>
 
-## الجديد · v0.25.0-alpha.1
+## الجديد · v0.25.1-alpha.1
 
-اختر **التحرير أو المحاكاة أو الكاريوكي أو التوقيت أو الترجمة** من القائمة في شريط المحرّر. لكل مساحة تخطيط مستقل للهاتف والشاشة الواسعة. مرّر شريط الأدوات للوصول إلى الرسم والحركة والوسوم ونقل توقيت المقاطع والطيف والإطارات ومساعد الأنماط وجمع الخطوط ومحرّر Lua. [تعرف على الأدوات وحدود النسخة](docs/releases/v0.25.0-alpha.1.md).
+- **التراجع والإعادة** أصبحت الكتابة المتصلة في السطر نفسه خطوة واحدة. يبدأ لصق عدة أحرف خطوة مستقلة، ويُعاد جدولة الحفظ التلقائي بعد التراجع والإعادة.
+- **التوقيت** اضغط على البداية أو النهاية لإدخال الوقت بصيغة ASS أو SRT بالأرقام العربية أو الإنجليزية. لإدخال رقم الإطار، افحص الفيديو أو استورد توقيت الإطارات أولًا. مرّر صف التوقيت أفقيًا على الشاشات الصغيرة.
+- **التنبيهات** تظهر نافذة داخل التطبيق عند توفر تحديث من LazySano حتى دون إذن إشعارات أندرويد. يمكنك تخطّي الإصدار أو تعطيل التنبيهات.
+- **التنزيل** يعطي التطبيق الأولوية لملف SEA-editor.apk ويقبل بديلًا واحدًا يطابق شروط الاسم ورابط الإصدار. قد يمنع اختلاف التوقيع تثبيت نسخة المصدر الأصلي فوق نسختك.
 
-### Aegisub Automation 4
-
-**توسّع دعم Aegisub Automation 4.** استورد ملف Lua أو أرشيف ZIP مع مكتباته، وشغّل قوالب الكاريوكي وراجع السطور الناتجة قبل التطبيق. يتضمن التطبيق مكتبات مساعدة، وتختار أنت السكربتات التي تثبّتها.
-
-افتح **الإعدادات ← الجديد في هذا الإصدار** لعرض بطاقات الميزات وطريقة الاستخدام والاختبارات والقيود دون اتصال. يفتح زر الدليل المصوّر صفحة الشرح على GitHub.
+[جميع التغييرات والقيود](docs/releases/v0.25.1-alpha.1.md) · [دليل مساحات العمل والأدوات](docs/releases/v0.25.0-alpha.1.md) · [سكربتات Aegisub](#lua)
 
 <p align="center"><a href="docs/screenshots/sea-settings.png"><img width="30%" src="docs/screenshots/sea-settings.png" alt="الإعدادات"></a> &nbsp; <a href="docs/screenshots/sea-whats-new.png"><img width="30%" src="docs/screenshots/sea-whats-new.png" alt="بطاقات الجديد في هذا الإصدار"></a> &nbsp; <a href="docs/extensions/images/preview.png"><img width="30%" src="docs/extensions/images/preview.png" alt="معاينة طبقات libass"></a></p>
 
@@ -91,7 +91,7 @@
 <details>
 <summary><strong>التحديثات والإشعارات</strong></summary>
 
-فعّل إشعارات التحديث من الإعدادات واسمح بها في أندرويد. يفحص التطبيق مستودع LazySano/SEA-editor فقط، بما فيه الإصدارات التجريبية، كل 6 ساعات تقريبًا عند الاتصال. قد يؤخّر أندرويد الفحص. يفتح الإشعار صفحة الإصدار والتثبيت يدوي. تصفّح إصدارات narutojawad لا يغيّر مصدر الإشعارات.
+عند تفعيل التنبيهات يفحص التطبيق مستودع LazySano/SEA-editor فقط، بما فيه الإصدارات التجريبية، عند الفتح والعودة بفاصل ١٥ دقيقة على الأقل بعد فحص ناجح في الجلسة نفسها. للسماح بتنبيهات الخلفية كل ٦ ساعات تقريبًا، فعّل إشعارات أندرويد. قد يؤخّر النظام الفحص. التثبيت يدوي وتصفّح إصدارات narutojawad لا يغيّر مصدر التنبيهات.
 
 </details>
 

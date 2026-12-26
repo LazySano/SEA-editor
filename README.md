@@ -2,9 +2,9 @@
 <h1 align="center">SEA Editor</h1>
 <p align="center"><strong>Subtitle editing, timing and karaoke on Android</strong><br>Android 8.0+ · ASS / SRT / VTT · libass · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.25.0-alpha.1</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.25.0-alpha.1">Release notes</a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.1-alpha.1/SEA-editor.apk"><strong>Download APK · v0.25.1-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.25.1-alpha.1">Release notes</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.1-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
   <a href="README.ar.md">العربية</a>
 </p>
 
@@ -17,16 +17,16 @@ Open a subtitle file or extract a text track from MKV. Edit alongside video, dra
 > **Alpha release.** Keep a copy of your project before running macros or batch edits. Install updates from this fork to stay on the same signing key.
 
 <a id="new"></a>
+<a id="whats-new--v0250-alpha1"></a>
 
-## What’s new · v0.25.0-alpha.1
+## What’s new · v0.25.1-alpha.1
 
-Choose **Editing, Typesetting, Karaoke, Timing or Translation** from the editor menu. Each workspace saves separate compact and wide layouts. Scroll the tool strip to find drawing, animation, ASS tags, syllable mapping, spectrum, frame timing, styling, font collection and Lua editing. [Read the feature guide and limitations](docs/releases/v0.25.0-alpha.1.md#english).
+- **Undo and redo** now group consecutive typing on one line. Pasting several characters starts a separate step. Undo and redo reschedule autosave.
+- **Timing** lets you tap Start or End to enter ASS or SRT timestamps with Arabic or Western digits. Scan the video or import timecodes to enter a frame number. Scroll the timing row horizontally on small screens.
+- **Update alerts** appear in the app for new LazySano releases even without Android notification permission. Skip a version or disable alerts in Settings.
+- **Downloads** prefer SEA-editor.apk and accept a single alternative matching the filename and release URL rules. A different signing key may prevent installing the upstream build over this app.
 
-### Aegisub Automation 4
-
-**Aegisub Automation 4 compatibility has expanded.** Import a Lua file or a ZIP with its libraries, work with karaoke templates and review generated lines before applying. The app includes helper libraries, not a collection of installed macros.
-
-Open **Settings → What’s new** to expand the feature, instructions, tests and limitations cards offline. The illustrated guide opens on GitHub.
+[Full notes and limitations](docs/releases/v0.25.1-alpha.1.md#english) · [Workspace and tool guide](docs/releases/v0.25.0-alpha.1.md#english) · [Aegisub macros](#lua)
 
 <p align="center"><a href="docs/screenshots/sea-settings.png"><img width="30%" src="docs/screenshots/sea-settings.png" alt="Settings"></a> &nbsp; <a href="docs/screenshots/sea-whats-new.png"><img width="30%" src="docs/screenshots/sea-whats-new.png" alt="Interactive release notes"></a> &nbsp; <a href="docs/extensions/images/preview.png"><img width="30%" src="docs/extensions/images/preview.png" alt="libass preview of generated layers"></a></p>
 
@@ -89,7 +89,7 @@ The tests cover specific inputs using the original scripts. They do not guarante
 <details>
 <summary><strong>Updates and notifications</strong></summary>
 
-In Settings, enable automatic alerts and allow Android notifications. SEA checks LazySano/SEA-editor only, including previews, roughly every 6 hours when online. Android may delay checks. Opening a notification shows the release page. Installation is manual. Browsing narutojawad releases does not change your notification source.
+With alerts enabled, SEA checks LazySano/SEA-editor, including previews, on launch and resume. Successful checks in the same session are at least 15 minutes apart. Allow Android notifications for background checks roughly every six hours. Android may delay checks. Installation is manual. Browsing narutojawad releases does not change the alert source.
 
 </details>
 
