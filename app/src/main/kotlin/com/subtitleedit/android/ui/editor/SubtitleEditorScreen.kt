@@ -842,6 +842,7 @@ internal fun SubtitleEditorScreen(
           onCopyOriginal = { viewModel.copyOriginalToSelected() },
           onNudgeStart = { delta -> viewModel.nudgeStart(selectedCue.id, delta) },
           onNudgeEnd = { delta -> viewModel.nudgeEnd(selectedCue.id, delta) },
+          onTimingChange = { startMs, endMs -> viewModel.updateCueTiming(selectedCue.id, startMs, endMs) },
           onSplit = { viewModel.splitCue(selectedCue.id) },
           onMergeNext = { viewModel.mergeWithNext(selectedCue.id) },
           onInsertAfter = { viewModel.insertCueAfter(selectedCue.id) },
@@ -1414,6 +1415,7 @@ private fun CueEditorBar(
   onCopyOriginal: () -> Unit,
   onNudgeStart: (Long) -> Unit,
   onNudgeEnd: (Long) -> Unit,
+  onTimingChange: (Long, Long) -> Unit,
   onSplit: () -> Unit,
   onMergeNext: () -> Unit,
   onInsertAfter: () -> Unit,
@@ -1421,6 +1423,7 @@ private fun CueEditorBar(
 ) {
   var textDraft by remember(cue.id) { mutableStateOf(cue.text) }
   var showStyleMenu by remember { mutableStateOf(false) }
+  var editingStart by remember { mutableStateOf<Boolean?>(null) }
   LaunchedEffect(cue.text) {
     if (textDraft != cue.text) {
       textDraft = cue.text
@@ -1502,18 +1505,23 @@ private fun CueEditorBar(
       }
 
       Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         TimingNudgeControl(
           label = tr("Start","البداية"),
           timeMs = cue.startTimeMs,
+          onEditTime = { editingStart = true },
           onMinus = { onNudgeStart(-100L) },
           onPlus = { onNudgeStart(100L) },
         )
         TimingNudgeControl(
           label = tr("End","النهاية"),
           timeMs = cue.endTimeMs,
+          onEditTime = { editingStart = false },
           onMinus = { onNudgeEnd(-100L) },
           onPlus = { onNudgeEnd(100L) },
         )
@@ -1566,23 +1574,104 @@ private fun CueEditorBar(
       }
     }
   }
+
+  val isEditingStart = editingStart
+  if (isEditingStart != null) {
+    val initialMs = if (isEditingStart) cue.startTimeMs else cue.endTimeMs
+    var timeInput by remember(cue.id, isEditingStart) { mutableStateOf(TimeUtils.formatSrt(initialMs)) }
+    val parsedMs = TimeUtils.parseTimestamp(timeInput.trim())
+    val invalidOrder = parsedMs != null && (if (isEditingStart) parsedMs >= cue.endTimeMs else parsedMs <= cue.startTimeMs)
+    androidx.compose.material3.AlertDialog(
+      onDismissRequest = { editingStart = null },
+      title = {
+        Text(
+          if (isEditingStart) tr("Edit Start Timecode","تعديل وقت البداية")
+          else tr("Edit End Timecode","تعديل وقت النهاية")
+        )
+      },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          OutlinedTextField(
+            value = timeInput,
+            onValueChange = { timeInput = it },
+            label = { Text(tr("Timecode (HH:MM:SS,mmm)","الوقت (HH:MM:SS,mmm)")) },
+            singleLine = true,
+            isError = parsedMs == null || invalidOrder,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          if (parsedMs == null) {
+            Text(
+              tr("Enter a valid timestamp, e.g. 00:01:23,450 or 0:01:23.45","أدخل وقتًا صحيحًا مثل 00:01:23,450 أو 0:01:23.45"),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.error,
+            )
+          } else if (invalidOrder) {
+            Text(
+              if (isEditingStart) tr("Start must be before End","يجب أن تكون البداية قبل النهاية")
+              else tr("End must be after Start","يجب أن تكون النهاية بعد البداية"),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.error,
+            )
+          }
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(-1000L to "-1s", -100L to "-0.1s", 100L to "+0.1s", 1000L to "+1s").forEach { (delta, lbl) ->
+              OutlinedButton(
+                onClick = {
+                  val base = parsedMs ?: initialMs
+                  timeInput = TimeUtils.formatSrt((base + delta).coerceAtLeast(0L))
+                },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.height(30.dp),
+              ) {
+                Text(lbl, style = MaterialTheme.typography.labelSmall)
+              }
+            }
+          }
+        }
+      },
+      confirmButton = {
+        TextButton(
+          enabled = parsedMs != null && !invalidOrder,
+          onClick = {
+            if (parsedMs != null && !invalidOrder) {
+              if (isEditingStart) onTimingChange(parsedMs, cue.endTimeMs)
+              else onTimingChange(cue.startTimeMs, parsedMs)
+              editingStart = null
+            }
+          },
+        ) { Text(tr("Apply","تطبيق")) }
+      },
+      dismissButton = {
+        TextButton(onClick = { editingStart = null }) { Text(tr("Cancel","إلغاء")) }
+      },
+    )
+  }
 }
 
 @Composable
 private fun TimingNudgeControl(
   label: String,
   timeMs: Long,
+  onEditTime: () -> Unit,
   onMinus: () -> Unit,
   onPlus: () -> Unit,
 ) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Text(
-      text = "$label ${TimeUtils.formatCompact(timeMs)}",
-      style = MaterialTheme.typography.labelSmall,
-      fontFamily = FontFamily.Monospace,
-      maxLines = 1,
-      softWrap = false,
-    )
+    Surface(
+      onClick = onEditTime,
+      shape = RoundedCornerShape(8.dp),
+      color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+      Text(
+        text = "$label ${TimeUtils.formatCompact(timeMs)}",
+        style = MaterialTheme.typography.labelSmall,
+        fontFamily = FontFamily.Monospace,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+      )
+    }
     TextButton(
       onClick = onMinus,
       contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
