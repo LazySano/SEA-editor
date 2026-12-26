@@ -4,13 +4,13 @@
 <p align="center" dir="rtl">أندرويد 8.0 فأحدث · ASS وSRT وVTT · العربية والإنجليزية</p>
 <p align="center">
   <a href="https://github.com/narutojawad/SEA-Editor/releases"><strong>تحميل التطبيق APK (الإصدارات)</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/narutojawad/SEA-Editor/releases/tag/v1.0.0-beta.4">v1.0.0-beta.4</a> &nbsp; · &nbsp;
+  <a href="https://github.com/narutojawad/SEA-Editor/releases/tag/v1.0.0-beta.5">v1.0.0-beta.5</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
 
 <div dir="rtl">
 
-> **تنبيه نسخة بيتا التجريبية (`v1.0.0-beta.4`):** التطبيق حاليًا في مرحلة بيتا قبل الإصدار المستقر `v1.00`. احتفظ دائمًا بنسخة احتياطية من ملفات الترجمة والفيديو الأصلية. [سجل التغييرات](CHANGELOG.md)
+> **تنبيه نسخة بيتا التجريبية (`v1.0.0-beta.5`):** التطبيق حاليًا في مرحلة بيتا قبل الإصدار المستقر `v1.00`. احتفظ دائمًا بنسخة احتياطية من ملفات الترجمة والفيديو الأصلية. [سجل التغييرات](CHANGELOG.md)
 
 ## جولة في الواجهة
 

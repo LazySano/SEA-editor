@@ -2,6 +2,11 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/SEA-Editor/releases)
 
+## v1.0.0-beta.5
+- **Editable Timecodes:** Tapping `Start` or `End` in the bottom editor dock opens a timecode editor with live validation (`Start < End`) and quick `-1s` / `-0.1s` / `+0.1s` / `+1s` nudges; made the timing row horizontally scrollable on narrow phones.
+- **Undo / Redo:** Added Undo/Redo buttons to the editor action toolbar and coalesced rapid typing within 1 second on the same cue.
+- **Automatic Update Alerts:** Updated alert settings text to reference `narutojawad/SEA-Editor`.
+
 ## v1.0.0-beta.4
 - Merged **LazySano/SEA-editor** (`v0.23.0-alpha.1` & `v0.24.0-alpha.1`):
   - **Automation 4 & Lua ZIP Import:** Built-in `karaskel.lua`, `karaskel-auto4.lua`, `cleantags.lua`, `aegisub.util.lua`, `utils-auto4.lua`, `unicode.lua`, Android text metrics (`LuaHost.kt`), template comments, and bounded Lua ZIP import (`LuaArchive.kt`).

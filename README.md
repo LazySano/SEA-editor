@@ -4,11 +4,11 @@
 <p align="center">Android 8.0+ · ASS, SRT &amp; VTT · English &amp; العربية</p>
 <p align="center">
   <a href="https://github.com/narutojawad/SEA-Editor/releases"><strong>Download APK (Releases)</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/narutojawad/SEA-Editor/releases/tag/v1.0.0-beta.4">v1.0.0-beta.4</a> &nbsp; · &nbsp;
+  <a href="https://github.com/narutojawad/SEA-Editor/releases/tag/v1.0.0-beta.5">v1.0.0-beta.5</a> &nbsp; · &nbsp;
   <a href="README.ar.md">العربية</a>
 </p>
 
-> **Beta Pre-release Notice (`v1.0.0-beta.4`):** Currently in **beta** ahead of the `v1.00` stable release. Keep backups of your original subtitle and video files. [Changelog](CHANGELOG.md)
+> **Beta Pre-release Notice (`v1.0.0-beta.5`):** Currently in **beta** ahead of the `v1.00` stable release. Keep backups of your original subtitle and video files. [Changelog](CHANGELOG.md)
 
 ## Interface Tour
 
