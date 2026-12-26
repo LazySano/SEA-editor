@@ -133,7 +133,40 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     commitDocument(next,active?.takeIf { id->next.cues.any { it.id==id } })
   }
 
+  private var typingId:Long?=null
+  private var lastTyping=0L
+  private var lastCaret=0
+  private var inserting=false
+
+  internal fun typeCue(id:Long,text:String,now:Long=System.nanoTime()/1000000L) {
+    val doc=_uiState.value.document
+    val cue=doc.cues.firstOrNull { it.id==id } ?: return
+    val old=cue.text
+    if(old==text)return
+    val add=text.length>old.length
+    val long=if(add)text else old
+    val short=if(add)old else text
+    val pos=short.commonPrefixWith(long).length
+    if(long.length-short.length!=1 || long[pos]=='\n' || !long.regionMatches(pos+1,short,pos,short.length-pos)){
+      updateCueText(id,text)
+      return
+    }
+    val caret=if(add)pos+1 else pos
+    val adjacent=if(add)pos==lastCaret else pos==lastCaret || pos+1==lastCaret
+    if(typingId==id && adjacent && inserting==add && now-lastTyping in 0L..999L &&
+        undoStack.isNotEmpty() && redoStack.isEmpty() && _uiState.value.selectedCueId==id){
+      val next=doc.copy(cues=doc.cues.map { if(it.id==id)it.copy(text=text) else it },isDirty=true)
+      _uiState.update { it.copy(document=next) }
+      scheduleAutosave()
+    } else updateCueText(id,text)
+    typingId=id
+    lastTyping=now
+    lastCaret=caret
+    inserting=add
+  }
+
   private fun commitDocument(newDoc: SubtitleDocument, selectedId: Long? = _uiState.value.selectedCueId) {
+    typingId=null
     undoStack.addLast(_uiState.value.document)
     if (undoStack.size > 50) undoStack.removeFirst()
     redoStack.clear()
@@ -215,6 +248,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun undo() {
+    typingId=null
     val prev = undoStack.removeLastOrNull() ?: return
     redoStack.addLast(_uiState.value.document)
     _uiState.update {
@@ -224,9 +258,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         canRedo = redoStack.isNotEmpty(),
       )
     }
+    scheduleAutosave()
   }
 
   fun redo() {
+    typingId=null
     val next = redoStack.removeLastOrNull() ?: return
     undoStack.addLast(_uiState.value.document)
     _uiState.update {
@@ -236,6 +272,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         canRedo = redoStack.isNotEmpty(),
       )
     }
+    scheduleAutosave()
   }
 
   internal fun restoreTab(snapshot: EditorUiState) {
@@ -549,6 +586,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun selectCue(cueId: Long?) {
+    if(cueId!=_uiState.value.selectedCueId)typingId=null
     _uiState.update { it.copy(selectedCueId = cueId) }
   }
 
@@ -585,6 +623,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   fun updateCueText(cueId: Long, newText: String) {
     val doc = _uiState.value.document
+    if(doc.cues.firstOrNull { it.id==cueId }?.text.let { it==null || it==newText })return
     val updated = doc.cues.map { if (it.id == cueId) it.copy(text = newText) else it }
     commitDocument(doc.copy(cues = updated), cueId)
   }

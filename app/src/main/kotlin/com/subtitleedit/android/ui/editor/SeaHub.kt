@@ -384,8 +384,8 @@ private fun SettingsContent(preferences: () -> Unit) {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer) {
           Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr("Before installing the narutojawad build","قبل تثبيت نسخة narutojawad"), style = MaterialTheme.typography.titleMedium)
-            Text(tr("Some features may be older, newer or not fully tested. Updating over SEA Editor may fail or cause problems. We recommend installing the original app directly from its repository.",
-              "قد تكون بعض الميزات أقدم أو أحدث من ميزات SEA Editor، وقد لا تكون اختُبرت بما يكفي. قد يفشل التحديث فوق النسخة الحالية أو يسبّب مشاكل. ننصح بتثبيت التطبيق الأصلي مباشرةً من مستودعه."))
+            Text(tr("A different signing key can prevent installation over this app. Back up your projects before switching. Some features may be older, newer or not fully tested. Updating over SEA Editor may fail or cause problems. We recommend installing the original app directly from its repository.",
+              "قد يمنع اختلاف مفتاح التوقيع التثبيت فوق نسختك. انسخ مشاريعك احتياطيًا قبل الانتقال. قد تكون بعض الميزات أقدم أو أحدث من ميزات SEA Editor، وقد لا تكون اختُبرت بما يكفي. قد يفشل التحديث فوق النسخة الحالية أو يسبّب مشاكل. ننصح بتثبيت التطبيق الأصلي مباشرةً من مستودعه."))
             Button(onClick = { links.openUri(source.url) }) {
               Text(tr("Open original repository","فتح المستودع الأصلي"))
             }
@@ -445,7 +445,7 @@ private fun SettingsContent(preferences: () -> Unit) {
                 progress = 0f
                 try {
                   val apk = withContext(Dispatchers.IO) {
-                    UpdateChecker.downloadApk(context, url, "SEA-editor.apk") { progress = it }
+                    UpdateChecker.downloadApk(context, url, release.apkName ?: "SEA-editor.apk") { progress = it }
                   }
                   UpdateChecker.launchApkInstaller(context, apk)
                 } catch (e: CancellationException) { throw e }

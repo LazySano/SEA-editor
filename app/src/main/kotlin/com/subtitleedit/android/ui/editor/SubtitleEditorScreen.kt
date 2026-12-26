@@ -842,7 +842,9 @@ internal fun SubtitleEditorScreen(
           originalText = if (state.isTranslationMode) state.originalTextFor(selectedCue.index) else null,
           isRtlMode = state.isRtlMode,
           canMergeNext = state.document.cues.lastOrNull()?.id != selectedCue.id,
-          onTextChange = { viewModel.updateCueText(selectedCue.id, it) },
+          onTextChange = { viewModel.typeCue(selectedCue.id, it) },
+          bank = viewModel.frames(state.videoUri),
+          onTimingChange = { a,b -> viewModel.updateCueTiming(selectedCue.id,a,b) },
           onStyleChange = { styleName -> viewModel.setCueStyle(selectedCue.id, styleName) },
           onCopyOriginal = { viewModel.copyOriginalToSelected() },
           onNudgeStart = { delta -> viewModel.nudgeStart(selectedCue.id, delta) },
@@ -1406,6 +1408,8 @@ private fun CueEditorBar(
   isRtlMode: Boolean,
   canMergeNext: Boolean,
   onTextChange: (String) -> Unit,
+  bank: FrameBank,
+  onTimingChange: (Long,Long)->Unit,
   onStyleChange: (String) -> Unit,
   onCopyOriginal: () -> Unit,
   onNudgeStart: (Long) -> Unit,
@@ -1415,6 +1419,10 @@ private fun CueEditorBar(
   onInsertAfter: () -> Unit,
   onDelete: () -> Unit,
 ) {
+  var editStart by remember(cue.id){mutableStateOf<Boolean?>(null)}
+  editStart?.let { start ->
+    TimeEntry(cue,start,bank.frames,{editStart=null},onTimingChange)
+  }
   var textDraft by remember(cue.id) { mutableStateOf(cue.text) }
   var showStyleMenu by remember { mutableStateOf(false) }
   LaunchedEffect(cue.text) {
@@ -1498,16 +1506,18 @@ private fun CueEditorBar(
       }
 
       Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         TimingNudgeControl(
+          edit = { editStart=true },
           label = tr("Start","البداية"),
           timeMs = cue.startTimeMs,
           onMinus = { onNudgeStart(-100L) },
           onPlus = { onNudgeStart(100L) },
         )
         TimingNudgeControl(
+          edit = { editStart=false },
           label = tr("End","النهاية"),
           timeMs = cue.endTimeMs,
           onMinus = { onNudgeEnd(-100L) },
@@ -1566,12 +1576,14 @@ private fun CueEditorBar(
 
 @Composable
 private fun TimingNudgeControl(
+  edit:()->Unit,
   label: String,
   timeMs: Long,
   onMinus: () -> Unit,
   onPlus: () -> Unit,
 ) {
   Row(verticalAlignment = Alignment.CenterVertically) {
+    TextButton(onClick=edit,contentPadding=PaddingValues(horizontal=4.dp)) {
     Text(
       text = "$label ${TimeUtils.formatCompact(timeMs)}",
       style = MaterialTheme.typography.labelSmall,
@@ -1579,6 +1591,7 @@ private fun TimingNudgeControl(
       maxLines = 1,
       softWrap = false,
     )
+    }
     TextButton(
       onClick = onMinus,
       contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),

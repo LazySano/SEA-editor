@@ -75,6 +75,50 @@ class SeaNavigationTest {
     org.junit.Assert.assertEquals(2, reviewWordCount(doc.cues))
   }
 
+  @Test fun foregroundUpdateAndTyping(){
+    val ctx=ui.activity
+    val url=UpdateSource.SEA.url+"/releases/download/v98.0/SEA-Editor-v98.0.apk"
+    val release=UpdateChecker.parseReleases("""[{"tag_name":"v98.0","assets":[{"browser_download_url":"$url"}]}]""","1.0",UpdateSource.SEA)
+    val prefs=ctx.getSharedPreferences("sea",0)
+    prefs.edit().remove("dismissedRelease").putBoolean("releaseAlerts",true).commit()
+    try {
+      ui.runOnUiThread {
+        val view=androidx.compose.ui.platform.ComposeView(ctx)
+        view.setContent { com.subtitleedit.android.ui.editor.ReleasePrompt { release } }
+        ctx.addContentView(view,android.view.ViewGroup.LayoutParams(1,1))
+      }
+      ui.waitUntil(5000) { ui.onAllNodesWithText("v98.0",substring=true).fetchSemanticsNodes().isNotEmpty() }
+      ui.onNodeWithText("v98.0",substring=true).assertIsDisplayed()
+      prefs.edit().putBoolean("releaseAlerts",false).commit()
+      ui.waitForIdle()
+      ui.onNodeWithText("v98.0",substring=true).assertDoesNotExist()
+    } finally { prefs.edit().remove("releaseAlerts").commit() }
+    val vm=com.subtitleedit.android.ui.editor.EditorViewModel(ctx.application)
+    vm.newEmptyDocument()
+    val id=vm.uiState.value.selectedCue!!.id
+    fun checkText(value:String)=org.junit.Assert.assertEquals(value,vm.uiState.value.selectedCue!!.text)
+    vm.typeCue(id,"س",0L)
+    vm.typeCue(id,"سل",100L)
+    vm.typeCue(id,"سلا",200L)
+    vm.typeCue(id,"سلام",300L)
+    vm.typeCue(id,"سلام",400L)
+    vm.undo()
+    checkText("")
+    vm.redo()
+    checkText("سلام")
+    vm.typeCue(id,"سلام!",450L)
+    vm.typeCue(id,"سلام! هنا",500L)
+    vm.undo()
+    checkText("سلام!")
+    vm.undo()
+    checkText("سلام")
+    vm.typeCue(id,"سلام؟",600L)
+    org.junit.Assert.assertFalse(vm.uiState.value.canRedo)
+    vm.typeCue(id,"سلام؟؟",1700L)
+    vm.undo()
+    checkText("سلام؟")
+  }
+
   @Test fun releasesStayInTheirRepository() {
     val url = "${UpdateSource.SEA.url}/releases/download/v2.0/SEA-editor.apk"
     val body = """[{"tag_name":"v3.0","draft":true},{"tag_name":"v2.0","assets":[{"browser_download_url":"$url"}]}]"""
@@ -84,6 +128,14 @@ class SeaNavigationTest {
     org.junit.Assert.assertEquals("${UpdateSource.ORIGINAL.url}/releases/tag/v2.0", original.htmlUrl)
     fun sea(version: String, data: String = body) = UpdateChecker.parseReleases(data, version, UpdateSource.SEA).single()
     org.junit.Assert.assertEquals(url, sea("1.0").apkDownloadUrl)
+    for(name in listOf("SEA-editor-debug.apk","SEA-editor-unsigned.apk","other.apk","../SEA-editor.apk")){
+      org.junit.Assert.assertNull(sea("1.0",body.replace("SEA-editor.apk",name)).apkDownloadUrl)
+    }
+    val frames=listOf(0L,42L,84L)
+    org.junit.Assert.assertEquals(84L,com.subtitleedit.android.ui.editor.parseEntry("٢",frames,true))
+    org.junit.Assert.assertNull(com.subtitleedit.android.ui.editor.parseEntry("3",frames,true))
+    org.junit.Assert.assertEquals(83450L,com.subtitleedit.android.ui.editor.parseEntry("٠:٠١:٢٣٫٤٥",frames,false))
+    org.junit.Assert.assertNull(com.subtitleedit.android.ui.editor.parseEntry("00:61:23,450",frames,false))
     org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(original,sea("2.0")),null))
     org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(original.copy(isNewer=true,apkDownloadUrl=url)),null) )
     org.junit.Assert.assertNull(ReleaseAlerts.candidate(listOf(sea("1.0")),"2.0"))
@@ -124,6 +176,12 @@ class SeaNavigationTest {
     ui.onNodeWithText("جديد").performClick()
     ui.onNodeWithContentDescription("الرئيسية").assertExists()
     snapshot("editor")
+    ui.onNodeWithText("البداية 00:00.0").performClick()
+    ui.onNodeWithTag("time-entry").performTextReplacement("00:00:05,000")
+    ui.onNodeWithText("تطبيق").assertIsNotEnabled()
+    ui.onNodeWithTag("time-entry").performTextReplacement("0:00:00.50")
+    ui.onNodeWithText("تطبيق").performClick()
+    ui.onNodeWithText("البداية 00:00.5").assertExists()
     ui.onNodeWithTag("desk-menu").performClick()
     ui.onNodeWithText("المحاكاة").performClick()
     for (tool in com.subtitleedit.android.ui.editor.Craft.entries) {

@@ -47,7 +47,7 @@ internal object ReleaseAlerts {
   fun candidate(releases: List<AppReleaseInfo>, last:String?):AppReleaseInfo? =
     releases.filter { it.isNewer &&
       it.htmlUrl == UpdateSource.SEA.url+"/releases/tag/"+it.tagName &&
-      it.apkDownloadUrl == UpdateSource.SEA.url+"/releases/download/"+it.tagName+"/SEA-editor.apk" &&
+      UpdateChecker.trustedAsset(it.tagName,it.apkDownloadUrl) != null &&
       (last==null || UpdateChecker.isNewerVersion(it.versionName,last)) }
       .reduceOrNull { best,r -> if(UpdateChecker.isNewerVersion(r.versionName,best.versionName)) r else best }
 

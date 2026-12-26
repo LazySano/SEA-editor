@@ -49,6 +49,15 @@ object UpdateChecker {
     }
   }
 
+  internal fun trustedAsset(tag:String,url:String?):String? {
+    val prefix=UpdateSource.SEA.url+"/releases/download/$tag/"
+    if(url==null || !url.startsWith(prefix)) return null
+    val name=url.removePrefix(prefix)
+    if(!Regex("""(?i)sea[-_.]?editor(?:[-_.][a-z0-9]+)*\.apk""").matches(name))return null
+    if(Regex("debug|unsigned|unaligned|androidtest|arm64|armeabi|x86|v7a|v8a",RegexOption.IGNORE_CASE).containsMatchIn(name))return null
+    return name
+  }
+
   internal fun parseReleases(body: String, currentVersion: String, source: UpdateSource): List<AppReleaseInfo> {
     val releases = org.json.JSONArray(body)
     return (0 until releases.length()).mapNotNull { index ->
@@ -59,13 +68,18 @@ object UpdateChecker {
       }
       val version = tag.removePrefix("v")
       val newer = source == UpdateSource.SEA && isNewerVersion(version, currentVersion)
-      val expected = "${source.url}/releases/download/$tag/SEA-editor.apk"
+      val canonical = "SEA-editor.apk"
       val assets = item.optJSONArray("assets")
-      val available = newer && assets != null && (0 until assets.length()).any {
-        assets.optJSONObject(it)?.optString("browser_download_url") == expected
-      }
+      val candidates = if(!newer || assets==null) emptyMap() else
+        (0 until assets.length()).mapNotNull {
+          val asset=assets.optJSONObject(it) ?: return@mapNotNull null
+          val url=asset.optString("browser_download_url")
+          val name=trustedAsset(tag,url) ?: return@mapNotNull null
+          if(asset.optString("name",name)!=name) null else name to url
+        }.toMap()
+      val name=canonical.takeIf { it in candidates } ?: candidates.keys.singleOrNull()
       AppReleaseInfo(tag, version, if (item.isNull("body")) "" else item.optString("body"),
-        expected.takeIf { available }, "SEA-editor.apk".takeIf { available },
+        name?.let { candidates[it] }, name,
         "${source.url}/releases/tag/$tag", newer, item.optBoolean("prerelease"))
     }.take(10)
   }

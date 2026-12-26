@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
     if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) accept(intent)
     enableEdgeToEdge()
     setContent {
-      SubtitleEditTheme { Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation(tabs) } }
+      SubtitleEditTheme { Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation(tabs); com.subtitleedit.android.ui.editor.ReleasePrompt() } }
     }
   }
 }

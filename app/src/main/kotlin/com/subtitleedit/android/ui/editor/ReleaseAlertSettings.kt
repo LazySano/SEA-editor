@@ -1,6 +1,9 @@
 package com.subtitleedit.android.ui.editor
 
 import android.Manifest
+import com.subtitleedit.android.subtitle.*
+import com.subtitleedit.android.BuildConfig
+import kotlinx.coroutines.*
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,8 +60,8 @@ internal fun ReleaseAlertSettings(home:Boolean=false) {
           Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
         if(!home) Switch(enabled,::change)
       }
-      Text(tr("Check LazySano/SEA-editor every 6 hours when online, including previews. No automatic downloads.",
-        "فحص مستودع LazySano/SEA-editor كل 6 ساعات عند الاتصال، بما فيه الإصدارات التجريبية. لا يتم التنزيل تلقائيًا."),
+      Text(tr("Check LazySano/SEA-editor on opening and periodically (about 6 hours with notifications allowed). In-app prompts also cover previews. No automatic downloads.",
+        "فحص LazySano/SEA-editor عند الفتح وبالخلفية كل ٦ ساعات تقريبًا عند السماح بالإشعارات. تظهر نافذة داخل التطبيق تشمل الإصدارات التجريبية. لا يتم التنزيل تلقائيًا."),
         style=MaterialTheme.typography.bodySmall)
       if(home) Row {
         TextButton(onClick={change(true)}) { Text(tr("Allow alerts","السماح بالإشعارات")) }
@@ -72,4 +75,54 @@ internal fun ReleaseAlertSettings(home:Boolean=false) {
       }
     }
   }
+}
+@Composable
+internal fun ReleasePrompt(load:()->List<AppReleaseInfo> = { UpdateChecker.fetchReleases(BuildConfig.VERSION_NAME,UpdateSource.SEA) }) {
+  val c=LocalContext.current
+  val prefs=remember(c){ c.getSharedPreferences("sea",0) }
+  var enabled by remember { mutableStateOf(ReleaseAlerts.enabled(c)) }
+  var current by remember { mutableStateOf<AppReleaseInfo?>(null) }
+  val owner=LocalLifecycleOwner.current
+  var resumed by remember { mutableStateOf(false) }
+  DisposableEffect(owner,c){
+    val listener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { _,key ->
+      if(key=="releaseAlerts"){
+        enabled=ReleaseAlerts.enabled(c)
+        if(!enabled) current=null
+      }
+    }
+    val observer=LifecycleEventObserver { _,event ->
+      if(event==Lifecycle.Event.ON_RESUME) resumed=true
+      if(event==Lifecycle.Event.ON_PAUSE) resumed=false
+    }
+    prefs.registerOnSharedPreferenceChangeListener(listener)
+    owner.lifecycle.addObserver(observer)
+    onDispose {
+      prefs.unregisterOnSharedPreferenceChangeListener(listener)
+      owner.lifecycle.removeObserver(observer)
+    }
+  }
+  var checked by remember { mutableLongStateOf(-900000L) }
+  LaunchedEffect(enabled,resumed){
+    if(!enabled){checked=-900000L;return@LaunchedEffect}
+    if(!resumed || android.os.SystemClock.elapsedRealtime()-checked<900000L)return@LaunchedEffect
+    val releases=try {
+      withContext(Dispatchers.IO){ load() }
+    }catch(e:CancellationException){throw e}catch(e:Exception){return@LaunchedEffect}
+    if(!ReleaseAlerts.enabled(c))return@LaunchedEffect
+    checked=android.os.SystemClock.elapsedRealtime()
+    current=ReleaseAlerts.candidate(releases,prefs.getString("dismissedRelease",null))
+  }
+  val release=current ?: return
+  fun dismiss(){
+    prefs.edit().putString("dismissedRelease",release.versionName).apply()
+    current=null
+  }
+  AlertDialog(onDismissRequest={current=null},title={Text(tr("SEA Editor update","تحديث SEA Editor"))},
+    text={Text(tr("A new version is available from LazySano","يتوفر إصدار جديد من LazySano")+" · "+release.tagName)},
+    confirmButton={TextButton({
+      runCatching { c.startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(release.htmlUrl))) }
+        .onSuccess { current=null }.onFailure { android.widget.Toast.makeText(c,release.htmlUrl,android.widget.Toast.LENGTH_LONG).show() }
+    }){Text(tr("View release","عرض الإصدار"))}},
+    dismissButton={TextButton(::dismiss){Text(tr("Skip this version","تخطّي هذا الإصدار"))}})
 }
