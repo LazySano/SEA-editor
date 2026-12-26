@@ -622,12 +622,16 @@ internal fun SubtitleEditorScreen(
         isTranslationMode = state.isTranslationMode,
         isRtlMode = state.isRtlMode,
         hideAssTags = state.hideAssTags,
+        canUndo = state.canUndo,
+        canRedo = state.canRedo,
         onNew = { go(Action.New) },
         onOpen = { openSubtitleLauncher.launch(SubtitleInput.types) },
         onSave = {
           pendingExportFormat = state.document.format
           saveSubtitleLauncher.launch(state.document.fileName)
         },
+        onUndo = { viewModel.undo() },
+        onRedo = { viewModel.redo() },
         onToggleSearch = { showSearchBar = !showSearchBar },
         onFindReplace = { showFindReplaceDialog = true },
         onVisualSync = { showVisualSyncDialog = true },
@@ -1108,9 +1112,13 @@ private fun EditorActionToolbar(
   isTranslationMode: Boolean,
   isRtlMode: Boolean,
   hideAssTags: Boolean,
+  canUndo: Boolean,
+  canRedo: Boolean,
   onNew: () -> Unit,
   onOpen: () -> Unit,
   onSave: () -> Unit,
+  onUndo: () -> Unit,
+  onRedo: () -> Unit,
   onToggleSearch: () -> Unit,
   onFindReplace: () -> Unit,
   onVisualSync: () -> Unit,
@@ -1147,6 +1155,12 @@ private fun EditorActionToolbar(
       }
       IconButton(onClick = onSave, modifier = Modifier.size(44.dp)) {
         Icon(Icons.Default.Save, contentDescription = tr("Save","حفظ"), modifier = Modifier.size(22.dp))
+      }
+      IconButton(onClick = onUndo, enabled = canUndo, modifier = Modifier.size(44.dp)) {
+        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = tr("Undo","تراجع"), modifier = Modifier.size(22.dp))
+      }
+      IconButton(onClick = onRedo, enabled = canRedo, modifier = Modifier.size(44.dp)) {
+        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = tr("Redo","إعادة"), modifier = Modifier.size(22.dp))
       }
       IconButton(onClick = onToggleSearch, modifier = Modifier.size(44.dp)) {
         Icon(Icons.Default.Search, contentDescription = tr("Find","بحث"), modifier = Modifier.size(22.dp))

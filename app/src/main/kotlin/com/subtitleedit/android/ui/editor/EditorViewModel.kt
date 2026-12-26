@@ -103,6 +103,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   private val undoStack = ArrayDeque<SubtitleDocument>()
   private val redoStack = ArrayDeque<SubtitleDocument>()
+  private var lastTextEditCueId: Long? = null
+  private var lastTextEditAtMs: Long = 0L
   private var autosaveJob: Job? = null
   internal var backupSuffix = ""
 
@@ -122,6 +124,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   private fun commitDocument(newDoc: SubtitleDocument, selectedId: Long? = _uiState.value.selectedCueId) {
+    lastTextEditCueId = null
     undoStack.addLast(_uiState.value.document)
     if (undoStack.size > 50) undoStack.removeFirst()
     redoStack.clear()
@@ -573,8 +576,27 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
   fun updateCueText(cueId: Long, newText: String) {
     val doc = _uiState.value.document
+    val existing = doc.cues.firstOrNull { it.id == cueId } ?: return
+    if (existing.text == newText) return
     val updated = doc.cues.map { if (it.id == cueId) it.copy(text = newText) else it }
-    commitDocument(doc.copy(cues = updated), cueId)
+    val nextDoc = doc.copy(cues = updated, isDirty = true)
+    val now = System.currentTimeMillis()
+    if (lastTextEditCueId == cueId && (now - lastTextEditAtMs) < 1000L && undoStack.isNotEmpty()) {
+      redoStack.clear()
+      _uiState.update {
+        it.copy(
+          document = nextDoc,
+          selectedCueId = cueId,
+          canUndo = undoStack.isNotEmpty(),
+          canRedo = false,
+        )
+      }
+      scheduleAutosave()
+    } else {
+      commitDocument(nextDoc, cueId)
+      lastTextEditCueId = cueId
+    }
+    lastTextEditAtMs = now
   }
 
   fun updateCueTiming(cueId: Long, startTimeMs: Long, endTimeMs: Long) {

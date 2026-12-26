@@ -57,8 +57,8 @@ internal fun ReleaseAlertSettings(home:Boolean=false) {
           Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
         if(!home) Switch(enabled,::change)
       }
-      Text(tr("Check LazySano/SEA-editor every 6 hours when online, including previews. No automatic downloads.",
-        "فحص مستودع LazySano/SEA-editor كل 6 ساعات عند الاتصال، بما فيه الإصدارات التجريبية. لا يتم التنزيل تلقائيًا."),
+      Text(tr("Check narutojawad/SEA-Editor every 6 hours when online, including previews. No automatic downloads.",
+        "فحص مستودع narutojawad/SEA-Editor كل 6 ساعات عند الاتصال، بما فيه الإصدارات التجريبية. لا يتم التنزيل تلقائيًا."),
         style=MaterialTheme.typography.bodySmall)
       if(home) Row {
         TextButton(onClick={change(true)}) { Text(tr("Allow alerts","السماح بالإشعارات")) }
