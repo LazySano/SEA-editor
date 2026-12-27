@@ -430,6 +430,19 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
           Icon(Icons.Default.CloudSync, null, tint = MaterialTheme.colorScheme.primary)
           Column(Modifier.weight(1f)) {
             Text(providerLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            val remotePath = when (syncState.activeProvider) {
+              CloudProvider.GOOGLE_DRIVE -> "My Drive/SEA-Editor-Backup.zip"
+              CloudProvider.DROPBOX -> "Apps/SEA Editor Backup/SEA-Editor-Backup.zip"
+              CloudProvider.WEBDAV -> "${syncState.webDavUrl.trimEnd('/')}/SEA-Editor/SEA-Editor-Backup.zip"
+              CloudProvider.NONE -> ""
+            }
+            if (remotePath.isNotBlank()) {
+              Text(
+                tr("Saved to: $remotePath", "يُحفظ في: $remotePath"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
             if (syncState.lastBackupStatus.isNotBlank()) {
               Text(syncState.lastBackupStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

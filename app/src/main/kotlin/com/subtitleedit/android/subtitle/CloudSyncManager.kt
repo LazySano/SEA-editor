@@ -436,7 +436,7 @@ object CloudSyncManager {
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) error("Google Drive HTTP ${resp.code}: ${resp.body?.string().orEmpty()}")
     }
-    return "Uploaded to Google Drive ($BACKUP_FILENAME)"
+    return "Uploaded to My Drive/$BACKUP_FILENAME"
   }
 
   private fun downloadFromGoogleDrive(context: Context, destFile: File) {
@@ -471,7 +471,7 @@ object CloudSyncManager {
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) error("Dropbox HTTP ${resp.code}: ${resp.body?.string().orEmpty()}")
     }
-    return "Uploaded to Dropbox (/$BACKUP_FILENAME)"
+    return "Uploaded to Dropbox (Apps/SEA Editor Backup/$BACKUP_FILENAME)"
   }
 
   private fun downloadFromDropbox(context: Context, destFile: File) {

@@ -30,6 +30,7 @@ Because Google Drive and Dropbox require each app build/publisher to register it
 7. In **SEA Editor → Settings → Cloud Login → Drive**:
    - Paste your **Google OAuth Client ID** (or use the pre-filled ID if using the matching build).
    - Tap **Sign in with Google**, approve access in the browser, and you will be redirected back into SEA Editor (`com.subtitleedit.android:/oauth2redirect`).
+   - Backups are saved to **`My Drive/SEA-Editor-Backup.zip`**.
 
 ---
 
@@ -51,6 +52,7 @@ Because Google Drive and Dropbox require each app build/publisher to register it
 6. In **SEA Editor → Settings → Cloud Login → Dropbox**:
    - Paste your **Dropbox App Key** (or use the pre-filled key).
    - Tap **Sign in with Dropbox**, approve access in the browser, and you will be redirected back into SEA Editor (`com.subtitleedit.android://oauth2redirect`).
+   - Backups are saved to **`Apps/SEA Editor Backup/SEA-Editor-Backup.zip`**.
 
 ---
 
