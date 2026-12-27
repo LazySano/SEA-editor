@@ -287,7 +287,7 @@ internal fun SeaHub(page: Page, state: EditorUiState, navigate: (Page) -> Unit,
                   }
                 }
               }
-              Page.Settings -> item { SettingsContent { action(Action.Preferences) } }
+              Page.Settings -> item { SettingsContent(state) { action(Action.Preferences) } }
               Page.Editor -> Unit
             }
           }
@@ -322,7 +322,7 @@ private fun Choice(title: String, options: List<Pair<String,String>>, selected: 
 }
 
 @Composable
-private fun SettingsContent(preferences: () -> Unit) {
+private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
   val links = LocalUriHandler.current
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
@@ -333,7 +333,9 @@ private fun SettingsContent(preferences: () -> Unit) {
   val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
     if (uri != null) scope.launch {
       backupStatus = runCatching {
-        val count = withContext(Dispatchers.IO) { CloudBackupManager.exportBackupZip(context, uri) }
+        val count = withContext(Dispatchers.IO) {
+          CloudBackupManager.exportBackupZip(context, uri, state.document, state.encoding, state.assStyleConfig)
+        }
         tr("Backed up $count file(s) to ZIP", "تم نسخ $count ملفًا احتياطيًا")
       }.getOrElse { tr("Backup failed", "تعذّر النسخ الاحتياطي") }
     }
@@ -342,8 +344,8 @@ private fun SettingsContent(preferences: () -> Unit) {
     if (uri != null) scope.launch {
       backupStatus = runCatching {
         val res = withContext(Dispatchers.IO) { CloudBackupManager.restoreBackupZip(context, uri) }
-        tr("Restored ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s)",
-          "تمت استعادة ${res.autosavesRestored} نسخة و${res.fontsRestored} خط")
+        tr("Restored ${res.projectsRestored} project file(s), ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s)",
+          "تمت استعادة ${res.projectsRestored} ملف مشروع و${res.autosavesRestored} نسخة و${res.fontsRestored} خط")
       }.getOrElse { tr("Restore failed", "تعذّرت الاستعادة") }
     }
   }
@@ -412,7 +414,7 @@ private fun SettingsContent(preferences: () -> Unit) {
     Tile(
       Icons.Default.CloudUpload,
       tr("Backup to Drive / File (.zip)","نسخ احتياطي إلى Drive / ملف (.zip)"),
-      tr("Save autosaves, fonts, and settings to Google Drive, OneDrive, or local storage","حفظ النسخ التلقائية والخطوط والإعدادات في Google Drive أو OneDrive أو الجهاز"),
+      tr("Save current projects, autosaves, fonts, and settings to Google Drive, OneDrive, or local storage","حفظ المشاريع الحالية والنسخ التلقائية والخطوط والإعدادات في Google Drive أو OneDrive أو الجهاز"),
     ) {
       backupExportLauncher.launch(CloudBackupManager.defaultBackupFileName())
     }

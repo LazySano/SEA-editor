@@ -14,6 +14,7 @@ import java.util.zip.ZipOutputStream
 data class BackupRestoreSummary(
   val autosavesRestored: Int,
   val fontsRestored: Int,
+  val projectsRestored: Int,
   val prefsRestored: Int,
 )
 
@@ -25,13 +26,30 @@ object CloudBackupManager {
     return "SEA-Editor-Backup-$stamp.zip"
   }
 
-  fun exportBackupZip(context: Context, destUri: Uri): Int {
+  fun exportBackupZip(
+    context: Context,
+    destUri: Uri,
+    currentDocument: SubtitleDocument? = null,
+    encoding: TextEncodingOption = TextEncodingOption.UTF8_BOM,
+    fallbackStyle: AssStyleConfig = AssStyleConfig(),
+  ): Int {
     var count = 0
     val stream = context.contentResolver.openOutputStream(destUri)
       ?: error("Unable to open destination file")
     ZipOutputStream(stream.buffered()).use { zip ->
       count += addDirToZip(zip, AutosaveManager.getAutosaveDir(context), "autosave")
       count += addDirToZip(zip, FontManager.getFontsDir(context), "fonts")
+      count += addDirToZip(zip, File(context.noBackupFilesDir, "projects-v1"), "projects-v1")
+      if (currentDocument != null && currentDocument.cues.isNotEmpty()) {
+        val styleOverride = if (currentDocument.format == SubtitleFormat.ASS && currentDocument.assHeader == null) fallbackStyle else null
+        val text = SubtitleSerializer.serialize(currentDocument, currentDocument.format, styleOverride)
+        val bytes = BatchConvertTools.encodeText(text, encoding)
+        val name = currentDocument.fileName.ifBlank { "untitled.${currentDocument.format.extension}" }
+        zip.putNextEntry(ZipEntry("current/$name"))
+        zip.write(bytes)
+        zip.closeEntry()
+        count++
+      }
       val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
       if (prefsDir.isDirectory) {
         prefsDir.listFiles()?.filter { it.isFile && it.name in ALLOWED_PREFS }?.forEach { file ->
@@ -48,9 +66,11 @@ object CloudBackupManager {
   fun restoreBackupZip(context: Context, sourceUri: Uri): BackupRestoreSummary {
     var autosaves = 0
     var fonts = 0
+    var projects = 0
     var prefs = 0
     val autosaveDir = AutosaveManager.getAutosaveDir(context)
     val fontsDir = FontManager.getFontsDir(context)
+    val projectsDir = File(context.noBackupFilesDir, "projects-v1").apply { if (!exists()) mkdirs() }
     val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs").apply { if (!exists()) mkdirs() }
 
     val stream = context.contentResolver.openInputStream(sourceUri)
@@ -86,6 +106,11 @@ object CloudBackupManager {
               fonts++
             }
           }
+          name.startsWith("projects-v1/") -> {
+            val out = File(projectsDir, baseName)
+            out.outputStream().use { zip.copyTo(it) }
+            projects++
+          }
           name.startsWith("prefs/") && baseName in ALLOWED_PREFS -> {
             val out = File(prefsDir, baseName)
             out.outputStream().use { zip.copyTo(it) }
@@ -98,7 +123,7 @@ object CloudBackupManager {
     if (prefs > 0) {
       SeaPreferences.initialize(context)
     }
-    return BackupRestoreSummary(autosaves, fonts, prefs)
+    return BackupRestoreSummary(autosaves, fonts, projects, prefs)
   }
 
   private fun addDirToZip(zip: ZipOutputStream, dir: File, prefix: String): Int {
