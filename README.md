@@ -20,7 +20,7 @@
 | :---: | :---: | :---: | :---: |
 | ![Tools Hub](docs/screenshots/sea-tools.png) | ![Styles Manager](docs/screenshots/styles-manager.png) | ![MKV Muxer](docs/screenshots/mkv-muxer.png) | ![Settings and Updater](docs/screenshots/sea-settings.png) |
 
-The **Material 3 Expressive** interface organizes **Home**, **Editor**, **Tools**, **Library**, and **Settings** into a bottom bar on phones and a navigation rail on tablets, with **Custom Color Themes** (`Ocean`, `Emerald`, `Violet`, `Rose`, `Amber`, or any `Custom` hex/HSV color in Light or Dark mode). To switch languages, open **Settings → App language**.
+The **Material 3 Expressive** interface organizes **Home**, **Editor**, **Tools**, **Library**, and **Settings** into a bottom bar on phones and a navigation rail on tablets, with **Custom Color Themes** (`Ocean`, `Emerald`, `Violet`, `Rose`, `Amber`, or any `Custom` hex/HSV color in Light or Dark mode) and **Display Scale (DPI)** (`70%`–`140%`). To switch languages, open **Settings → App language**.
 
 ## How to Subtitle an Episode
 
@@ -34,11 +34,11 @@ The **Material 3 Expressive** interface organizes **Home**, **Editor**, **Tools*
 | Section | What You Can Do |
 | --- | --- |
 | **Project Tabs, Recent & Unified Storage** | Open multiple recoverable project tabs (supporting `Open with` and generic `BIN` providers), reopen subtitle projects (with linked videos & playback position) or opened videos, and access mirrored **Updates**, **Fonts**, and **Auto Backups** in `Downloads/SEA-Editor/`. |
-| **`libass` Preview & Adaptive Workspace** | Draggable adaptive panel layout (saved separately for phone & tablet), live-scrubbing video time slider, one-tap frame stepping on the video (`-1f` / `+1f`), audio timing waveform, **Play Current Line**, **Loop**, speed (`25%`–`200%`), visual sync, and touch `\pos(x,y)` placement. |
+| **`libass` Preview & Adaptive Workspace** | Draggable adaptive panel layout (saved separately for phone & tablet), dedicated **Craft Desks** (Typesetting, Timing, Karaoke, Styling, Lua), live-scrubbing video time slider, one-tap frame stepping (`-1f` / `+1f`), audio timing waveform, **Play Current Line**, **Loop**, speed (`25%`–`200%`), visual sync, and touch `\pos(x,y)` placement. |
 | **Local Whisper Speech Transcription** | Transcribe video audio tracks locally without uploading audio using bundled `whisper-tiny`, with a timestamp-preserving 30-second preview. |
 | **Aegisub Tools & `[Fonts]`** | Manage `.ttf` `[Fonts]` attachments (UU-encoded in `.ass` and saved/loaded in `Downloads/SEA-Editor/Fonts/`), **Shift Selection to Frame**, **Script Properties**, **Resample Resolution**, **Timing Post-Processor**, and **Toggle ASS Tags (`{\t}`)**. |
 | **Extensions & Aegisub Lua Import (`API 1 & 2`)** | Import `.lua` or `.zip` macros (with built-in `karaskel`, `cleantags`, `utils`, `unicode`, and Android font metrics) or build [Extension / Studio packages](docs/extensions/STUDIO.md) to edit text/timing, ASS tags/styles, and approved media/OCR samples ([Automation guide](docs/extensions/AUTOMATION.md) · [Extension guide](docs/extensions/README.md) · [Compatibility](docs/extensions/COMPATIBILITY.md)). |
-| **Styles, Themes & Color Picker** | Create, edit, copy, and delete `[V4+ Styles]` with an advanced color picker (HSV 2D canvas, Brightness, Hex, RGB, Alpha), and customize the app's own Light/Dark theme with accent presets or any custom color. |
+| **Styles, Themes, DPI & Color Picker** | Create, edit, copy, and delete `[V4+ Styles]` with an advanced color picker (HSV 2D canvas, Brightness, Hex, RGB, Alpha), customize Light/Dark themes with accent presets or any custom color, and adjust **Display scale (DPI)** (`70%`–`140%`) to resize the entire UI. |
 | **Translation, RTL & Review** | Side-by-side **Translation Mode**, automatic and manual **RTL** support, Arabic punctuation/spacing cleanup, per-line review notes, glossary, and **Quality Check**. |
 | **Batch Convert & MKV Muxer** | Process multiple files/folders with 23 automated tools, extract text tracks from `.mkv`/`MP4`, and mux video + audio + subtitles + fonts with track reordering, language/name editing, and Default/Forced flags. |
 | **Updater, Alerts & What's New** | Check for updates inside **Settings** from **Main · Stable (`narutojawad`)** or **Nightly · Alpha (`LazySano/SEA-editor`)**, enable background release alerts, and browse offline interactive What's New cards; downloaded APKs are saved in `Downloads/SEA-Editor/Updates/` so they stay available if you need to uninstall first. |

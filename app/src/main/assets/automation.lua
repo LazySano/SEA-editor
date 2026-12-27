@@ -52,6 +52,17 @@ local function extents(style,text)
   return (utf8.len(text) or #text)*style.fontsize/2,style.fontsize,0,0
 end
 local function noop() end
+local console=""
+local function trace(fmt,...)
+  if type(fmt)=="number" then return trace(...) end
+  if #console>=4096 or fmt==nil then return end
+  local line=tostring(fmt)
+  if select("#",...)>0 and not line:find("%%[-+ #0]*%d%d%d") then
+    local ok,s=pcall(string.format,line,...)
+    if ok then line=s end
+  end
+  if #console+#line<4096 then console=console..line.."\n" end
+end
 local filters={}
 local function register_filter(name,desc,priority,run,config)
   if not config then filters[#filters+1]={name=name,run=function(s) run(s,{}) end} end
@@ -118,7 +129,7 @@ aegisub = {
    assert(type(run)=="function" and #macros<32)
    table.insert(macros,{name=name,run=run,check=check})
  end,
- set_undo_point=noop, log=noop, debug={out=noop},
+ set_undo_point=noop, log=trace, debug={out=trace},
  progress={set=noop,title=noop,task=noop,is_cancelled=function() return false end},
  dialog={display=display}, gettext=function(s) return s end,
  cancel=function() error("Cancelled",0) end,
@@ -134,6 +145,25 @@ local function module(name)
     local chunk=assert(compile(src,"@"..key..".lua","t"))
     loaded[key]=true
     loaded[key]=chunk(key) or (key=="utils" and loaded["aegisub.util"]) or true
+  elseif key=="aegisub.re" then
+    local function pattern(p)
+      if #p>256 or p:find("[|{}%%]") or p:find("(?",1,true) then return missing("re pattern") end
+      return (p:gsub("\\(.)",function(c)
+        if c:match("[dDsSwW]") or not c:match("%w") then return "%"..c end
+        return missing("re escape")
+      end))
+    end
+    loaded[key]={
+      match=function(s,p,...)
+        if select("#",...)>0 or p:find("[()]") then return missing("re.match options") end
+        local a,b=s:find(pattern(p))
+        if a then return {{str=s:sub(a,b),first=a,last=b}} end
+      end,
+      sub=function(s,p,r,...)
+        if select("#",...)>0 or type(r)~="string" or r:find("[%%$\\]") then return missing("re.sub options") end
+        return (s:gsub(pattern(p),r))
+      end
+    }
   elseif key=="utils" then
     loaded[key]={copy=copy,deepcopy=copy}
   elseif key=="unicode" or key=="aegisub.unicode" then
@@ -215,7 +245,7 @@ local function execute()
     local v=table.remove(rows,1)
     assert(v and v.class=="info" and v.key==info[i].key and v.value==info[i].value,"Read-only script info")
   end
-  return {rows=rows}
+  return {rows=rows,console=console}
 end
 local ok,out=pcall(execute)
 if problem then return {error=problem} end

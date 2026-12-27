@@ -151,14 +151,16 @@ internal fun SubtitleEditorScreen(
   val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
   val wideLayout = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 660
-  val layoutKey = if (wideLayout) "expanded" else "compact"
+  var desk by androidx.compose.runtime.saveable.rememberSaveable(viewModel) { mutableStateOf(Desk.EDIT) }
+  var craft by remember(viewModel) { mutableStateOf<Craft?>(null) }
+  val layoutKey = (if (wideLayout) "expanded" else "compact") + if(desk==Desk.EDIT) "" else "-"+desk.name
   val layouts = remember(context) { context.getSharedPreferences("workspace_layout_v1", 0) }
   var plan by remember(layoutKey) { mutableStateOf(PanelPlan.restore(layouts.getString(layoutKey,null), wideLayout)) }
   var designing by remember { mutableStateOf(false) }
   var showToolsMenu by remember { mutableStateOf(false) }
   var showSearchBar by remember { mutableStateOf(false) }
   var timing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-  androidx.compose.runtime.LaunchedEffect(layoutKey) { timing = plan?.wave ?: false }
+  androidx.compose.runtime.LaunchedEffect(layoutKey) { timing = plan?.wave ?: (desk==Desk.TIME || desk==Desk.SONG) }
   if (designing) LayoutDesigner(plan, wideLayout, { designing = false }) { updated ->
     plan = updated
     timing = updated?.wave ?: false
@@ -361,8 +363,9 @@ internal fun SubtitleEditorScreen(
       Action.Styles -> showAssStyleDialog = true
       Action.Preferences -> showSettingsDialog = true
       Action.Sample -> { tabs.open { it.loadSampleDocument() }; page = Page.Editor }
-      Action.Translate -> { timing = false; if (!state.isTranslationMode) viewModel.toggleTranslationMode(); page = Page.Editor }
+      Action.Translate -> { desk=Desk.TRANSLATE; timing = false; if (!state.isTranslationMode) viewModel.toggleTranslationMode(); page = Page.Editor }
       Action.Timing -> {
+        desk=Desk.TIME
         timing = true
         if (!state.showVideoPanel) viewModel.toggleVideoPanel()
         page = Page.Editor
@@ -613,6 +616,12 @@ internal fun SubtitleEditorScreen(
         .padding(innerPadding),
     ) {
       if (tabs.all.size > 1 && !isImeVisible) ProjectBar(tabs, { go(Action.New) }, { confirmIfDirty { tabs.close(tab) } })
+      if(!isImeVisible) DeskBar(desk,{ mode ->
+        desk=mode
+        if(state.isTranslationMode!=(mode==Desk.TRANSLATE)) viewModel.toggleTranslationMode()
+        if(mode!=Desk.EDIT && !state.showVideoPanel) viewModel.toggleVideoPanel()
+      },{designing=true},{ craft=it })
+      craft?.let { tool -> CraftSheet(tool,viewModel,state,{seekRequestMs=it},{craft=null}) }
       val custom = plan
       val tools: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth()) {
@@ -833,12 +842,13 @@ internal fun SubtitleEditorScreen(
           originalText = if (state.isTranslationMode) state.originalTextFor(selectedCue.index) else null,
           isRtlMode = state.isRtlMode,
           canMergeNext = state.document.cues.lastOrNull()?.id != selectedCue.id,
-          onTextChange = { viewModel.updateCueText(selectedCue.id, it) },
+          onTextChange = { viewModel.typeCue(selectedCue.id, it) },
+          bank = viewModel.frames(state.videoUri),
+          onTimingChange = { a,b -> viewModel.updateCueTiming(selectedCue.id,a,b) },
           onStyleChange = { styleName -> viewModel.setCueStyle(selectedCue.id, styleName) },
           onCopyOriginal = { viewModel.copyOriginalToSelected() },
           onNudgeStart = { delta -> viewModel.nudgeStart(selectedCue.id, delta) },
           onNudgeEnd = { delta -> viewModel.nudgeEnd(selectedCue.id, delta) },
-          onTimingChange = { startMs, endMs -> viewModel.updateCueTiming(selectedCue.id, startMs, endMs) },
           onSplit = { viewModel.splitCue(selectedCue.id) },
           onMergeNext = { viewModel.mergeWithNext(selectedCue.id) },
           onInsertAfter = { viewModel.insertCueAfter(selectedCue.id) },
@@ -1054,6 +1064,7 @@ internal fun SubtitleEditorScreen(
   if (showMkvMuxDialog) {
     val snackbarScope = androidx.compose.runtime.rememberCoroutineScope()
     MkvMuxDialog(
+      collected=viewModel.muxFonts?.takeIf { it.first==state.document.fileName }?.second,
       currentDocument = state.document,
       initialVideoUri = state.videoUri,
       onDismiss = { showMkvMuxDialog = false },
@@ -1397,19 +1408,23 @@ private fun CueEditorBar(
   isRtlMode: Boolean,
   canMergeNext: Boolean,
   onTextChange: (String) -> Unit,
+  bank: FrameBank,
+  onTimingChange: (Long,Long)->Unit,
   onStyleChange: (String) -> Unit,
   onCopyOriginal: () -> Unit,
   onNudgeStart: (Long) -> Unit,
   onNudgeEnd: (Long) -> Unit,
-  onTimingChange: (Long, Long) -> Unit,
   onSplit: () -> Unit,
   onMergeNext: () -> Unit,
   onInsertAfter: () -> Unit,
   onDelete: () -> Unit,
 ) {
+  var editStart by remember(cue.id){mutableStateOf<Boolean?>(null)}
+  editStart?.let { start ->
+    TimeEntry(cue,start,bank.frames,{editStart=null},onTimingChange)
+  }
   var textDraft by remember(cue.id) { mutableStateOf(cue.text) }
   var showStyleMenu by remember { mutableStateOf(false) }
-  var editingStart by remember { mutableStateOf<Boolean?>(null) }
   LaunchedEffect(cue.text) {
     if (textDraft != cue.text) {
       textDraft = cue.text
@@ -1491,23 +1506,20 @@ private fun CueEditorBar(
       }
 
       Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         TimingNudgeControl(
+          edit = { editStart=true },
           label = tr("Start","البداية"),
           timeMs = cue.startTimeMs,
-          onEditTime = { editingStart = true },
           onMinus = { onNudgeStart(-100L) },
           onPlus = { onNudgeStart(100L) },
         )
         TimingNudgeControl(
+          edit = { editStart=false },
           label = tr("End","النهاية"),
           timeMs = cue.endTimeMs,
-          onEditTime = { editingStart = false },
           onMinus = { onNudgeEnd(-100L) },
           onPlus = { onNudgeEnd(100L) },
         )
@@ -1560,103 +1572,25 @@ private fun CueEditorBar(
       }
     }
   }
-
-  val isEditingStart = editingStart
-  if (isEditingStart != null) {
-    val initialMs = if (isEditingStart) cue.startTimeMs else cue.endTimeMs
-    var timeInput by remember(cue.id, isEditingStart) { mutableStateOf(TimeUtils.formatSrt(initialMs)) }
-    val parsedMs = TimeUtils.parseTimestamp(timeInput.trim())
-    val invalidOrder = parsedMs != null && (if (isEditingStart) parsedMs >= cue.endTimeMs else parsedMs <= cue.startTimeMs)
-    androidx.compose.material3.AlertDialog(
-      onDismissRequest = { editingStart = null },
-      title = {
-        Text(
-          if (isEditingStart) tr("Edit Start Timecode","تعديل وقت البداية")
-          else tr("Edit End Timecode","تعديل وقت النهاية")
-        )
-      },
-      text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedTextField(
-            value = timeInput,
-            onValueChange = { timeInput = it },
-            label = { Text(tr("Timecode (HH:MM:SS,mmm)","الوقت (HH:MM:SS,mmm)")) },
-            singleLine = true,
-            isError = parsedMs == null || invalidOrder,
-            modifier = Modifier.fillMaxWidth(),
-          )
-          if (parsedMs == null) {
-            Text(
-              tr("Enter a valid timestamp, e.g. 00:01:23,450 or 0:01:23.45","أدخل وقتًا صحيحًا مثل 00:01:23,450 أو 0:01:23.45"),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.error,
-            )
-          } else if (invalidOrder) {
-            Text(
-              if (isEditingStart) tr("Start must be before End","يجب أن تكون البداية قبل النهاية")
-              else tr("End must be after Start","يجب أن تكون النهاية بعد البداية"),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.error,
-            )
-          }
-          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(-1000L to "-1s", -100L to "-0.1s", 100L to "+0.1s", 1000L to "+1s").forEach { (delta, lbl) ->
-              OutlinedButton(
-                onClick = {
-                  val base = parsedMs ?: initialMs
-                  timeInput = TimeUtils.formatSrt((base + delta).coerceAtLeast(0L))
-                },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                modifier = Modifier.height(30.dp),
-              ) {
-                Text(lbl, style = MaterialTheme.typography.labelSmall)
-              }
-            }
-          }
-        }
-      },
-      confirmButton = {
-        TextButton(
-          enabled = parsedMs != null && !invalidOrder,
-          onClick = {
-            if (parsedMs != null && !invalidOrder) {
-              if (isEditingStart) onTimingChange(parsedMs, cue.endTimeMs)
-              else onTimingChange(cue.startTimeMs, parsedMs)
-              editingStart = null
-            }
-          },
-        ) { Text(tr("Apply","تطبيق")) }
-      },
-      dismissButton = {
-        TextButton(onClick = { editingStart = null }) { Text(tr("Cancel","إلغاء")) }
-      },
-    )
-  }
 }
 
 @Composable
 private fun TimingNudgeControl(
+  edit:()->Unit,
   label: String,
   timeMs: Long,
-  onEditTime: () -> Unit,
   onMinus: () -> Unit,
   onPlus: () -> Unit,
 ) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Surface(
-      onClick = onEditTime,
-      shape = RoundedCornerShape(8.dp),
-      color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-      Text(
-        text = "$label ${TimeUtils.formatCompact(timeMs)}",
-        style = MaterialTheme.typography.labelSmall,
-        fontFamily = FontFamily.Monospace,
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
-        softWrap = false,
-        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-      )
+    TextButton(onClick=edit,contentPadding=PaddingValues(horizontal=4.dp)) {
+    Text(
+      text = "$label ${TimeUtils.formatCompact(timeMs)}",
+      style = MaterialTheme.typography.labelSmall,
+      fontFamily = FontFamily.Monospace,
+      maxLines = 1,
+      softWrap = false,
+    )
     }
     TextButton(
       onClick = onMinus,

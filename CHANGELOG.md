@@ -2,15 +2,20 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/SEA-Editor/releases)
 
-## v1.0.0-beta.5
-- **Editable Timecodes:** Tapping `Start` or `End` in the bottom editor dock opens a timecode editor with live validation (`Start < End`) and quick `-1s` / `-0.1s` / `+0.1s` / `+1s` nudges; made the timing row horizontally scrollable on narrow phones.
-- **Undo / Redo:** Added Undo/Redo buttons to the editor action toolbar and coalesced rapid typing within 1 second on the same cue.
-- **Automatic Update Alerts:** Updated alert settings text to reference `narutojawad/SEA-Editor`.
+## Unreleased (Testing)
+- Merged **LazySano/SEA-editor** (`v0.25.0-alpha.1` & `v0.25.1-alpha.1`):
+  - **Craft Desks:** Independent desks for visual typesetting (`VisualDesk`), timing (`TimeDesk`), karaoke (`SongDesk`), styling, and Lua (`DevDesk`) with `TimeEntry` frame/timestamp editing and ICU delimiter escaping.
+- **Display Scale (DPI):** Added UI scale slider (`70%`–`140%`) and presets (`75%`, `85%`, `100%`, `115%`, `130%`) in **Settings** (`Theme.kt`, `SeaHub.kt`).
 
-## v1.0.0-beta.4
-- Merged **LazySano/SEA-editor** (`v0.23.0-alpha.1` & `v0.24.0-alpha.1`):
-  - **Automation 4 & Lua ZIP Import:** Built-in `karaskel.lua`, `karaskel-auto4.lua`, `cleantags.lua`, `aegisub.util.lua`, `utils-auto4.lua`, `unicode.lua`, Android text metrics (`LuaHost.kt`), template comments, and bounded Lua ZIP import (`LuaArchive.kt`).
-  - **Release Alerts & What's New:** Added background release notifications (`ReleaseAlerts.kt`) and interactive release highlights (`ReleaseHighlights.kt`), defaulting to `narutojawad/SEA-Editor`.
+## [v0.25.1-alpha.1](docs/releases/v0.25.1-alpha.1.md)
+
+- تراجع مجمّع، تحرير الوقت والإطارات، وتنبيهات التحديث داخل التطبيق.
+- Grouped undo, time and frame entry, and in-app SEA release prompts.
+
+## [v0.25.0-alpha.1](docs/releases/v0.25.0-alpha.1.md)
+
+- خمس مساحات عمل مستقلة وأدوات للمحاكاة والكاريوكي والطيف وتوقيت الإطارات والأنماط والخطوط وLua.
+- Five independent workspaces with typesetting, karaoke, spectrum, frame timing, styling, font and Lua tools.
 
 ## [v0.24.0-alpha.1](docs/releases/v0.24.0-alpha.1.md)
 

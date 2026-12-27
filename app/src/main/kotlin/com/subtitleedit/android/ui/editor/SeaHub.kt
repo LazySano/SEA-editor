@@ -364,6 +364,30 @@ private fun SettingsContent(preferences: () -> Unit) {
         showAlpha = false
       )
     }
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+      Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val pct = kotlin.math.round(SeaPreferences.uiScale * 100).toInt()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+          Text(tr("Display scale (DPI)","مقياس العرض (DPI)"), style = MaterialTheme.typography.titleMedium)
+          Text("$pct%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+        Slider(
+          value = SeaPreferences.uiScale,
+          onValueChange = { SeaPreferences.chooseUiScale(it) },
+          valueRange = 0.70f..1.40f,
+          steps = 13,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+          listOf(0.75f to "75%", 0.85f to "85%", 1.0f to "100%", 1.15f to "115%", 1.30f to "130%").forEach { (scale, label) ->
+            FilterChip(
+              selected = kotlin.math.abs(SeaPreferences.uiScale - scale) < 0.03f,
+              onClick = { SeaPreferences.chooseUiScale(scale) },
+              label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+            )
+          }
+        }
+      }
+    }
     Section(tr("Editing","التحرير"))
     Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)

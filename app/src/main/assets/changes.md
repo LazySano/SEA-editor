@@ -1,45 +1,35 @@
 ## العربية
 
-### سكربتات Aegisub والكاريوكي
-- توسّع دعم Automation 4 Lua. جرّب أمرًا على نسخة من مشروع ASS، وراجع الفروقات قبل التطبيق. يمكنك التراجع عن الدفعة بخطوة واحدة.
-- تدعم المنظومة الآن مكتبات karaskel وutils وcleantags ووظائف إضافية للألوان وUnicode وتوقيت مقاطع الكاريوكي وقياس النص على أندرويد.
-- أصبح بإمكان الماكرو معرفة السطر النشط ودقة المشروع وقراءة بعض خصائص ترويسة السكربت. يمكن تشغيل بعض مرشحات التصدير البسيطة التي لا تتطلب إعدادات.
+### التحرير والتراجع
+- الكتابة المتصلة في السطر نفسه تُحفظ كخطوة تراجع واحدة عند تقارب الإدخالات بأقل من ثانية. تغيير السطر أو اتجاه التحرير أو لصق عدة أحرف يبدأ خطوة مستقلة.
+- تتجاهل محفوظات التراجع النص المطابق، ويُعاد جدولة الحفظ التلقائي بعد التراجع والإعادة.
 
-### الاستيراد وتشغيل القوالب
-- من المحرّر افتح الأدوات ثم الإضافات ثم استيراد إضافة. اختر ملف .lua أو ZIP يحتوي على سكربت رئيسي واحد أو main.lua ومكتباته. تُقرأ الملفات في الذاكرة دون فكّها إلى التخزين.
-- إذا كان مشروعك موثوقًا، فعّل «تضمين كل تعليقات ASS والقوالب» لتشغيل قوالب الكاريوكي. قد تنفّذ القوالب شيفرة وتعدّل تعليقات خارج التحديد. راجع سطور التأثيرات والأنماط قبل الحفظ.
-- تدعم أوامر Lua حتى 8 نوافذ متتابعة. بعد كل إجابة اضغط معاينة مجددًا. أصبحت ملاحظات الإصدار نفسها بطاقات تفاعلية متاحة دون اتصال.
+### الوقت ورقم الإطار
+- اضغط وقت البداية أو النهاية لكتابة توقيت SRT أو ASS بالأرقام العربية أو الإنجليزية. استخدم أزرار الضبط بمقدار ١٠٠ مللي ثانية أو ثانية، ومرّر صف الأدوات على الشاشات الصغيرة.
+- افحص الفيديو أو استورد توقيت الإطارات أولًا لاستخدام رقم إطار يبدأ من الصفر. تشير نهاية السطر إلى بداية الإطار المختار. لا يمكن تطبيق مدة أقل من ١٠ مللي ثانية.
 
-### ما اختبرناه
-- نجحت 6 سكربتات أصلية في حالات اختبار محددة على محاكي أندرويد، تشمل إزالة الوسوم وتنظيفها، وتمويه الحواف، وتحويل الحروف إلى عرض كامل، وضبط بداية الكاريوكي وتوليد التأثيرات من قالب.
-- اختبرنا أيضًا تحميل مكتبة من مجلد فرعي وقياس مقاطع عربية وتعديل تعليق مع الحفاظ على الأصل. ملفات الاختبار غير مرفقة بالتطبيق. لا تحتاج إضافات SEA السابقة إلى تحويل.
+### تنبيهات SEA Editor
+- يبحث التطبيق في مستودع LazySano عند الفتح والعودة، بفاصل لا يقل عن ١٥ دقيقة بعد الفحص الناجح في الجلسة نفسها. تظهر نافذة للإصدار الأحدث حتى دون إذن إشعارات النظام. يمكنك تخطّي الإصدار أو تعطيل التنبيهات من الإعدادات.
+- تستمر إشعارات الخلفية الدورية عند السماح بها. لا تنزيل تلقائيًا. الأولوية لملف SEA-editor.apk ثم لبديل واحد مطابق لشروط الاسم والرابط في الإصدار نفسه.
 
-### القيود الحالية
-- التوافق جزئي. يستخدم التطبيق Fengari مع Lua 5.3. لا يدعم LuaJIT أو FFI أو MoonScript أو المكتبات الثنائية أو الوصول الحر للنظام أو كل وظائف Aegisub ومرشحات التصدير.
-- قد تختلف الخطوط والمواضع عن سطح المكتب. يلزم WebView يدعم العزل. استخدم ترويسة ASS ‏V4+ قياسية. معلومات الترويسة المتاحة محدودة وللقراءة فقط.
-- حد ZIP قبل الفك وبعده 1 MiB و12 مكتبة مع السكربت الرئيسي. حد الحزمة الناتجة 128 KiB. قسّم العمل إلى دفعات لا تتجاوز 500 سطر و300 تعليق و512 قياسًا للنص. مهلة كل تقييم 5 ثوانٍ.
-
-[دليل الاستخدام بالصور](https://github.com/narutojawad/SEA-Editor/blob/main/docs/extensions/STUDIO.ar.md)
+### التوافق والقيود
+- التوافق جزئي مع إضافات Aegisub كما في الإصدار السابق. يحتفظ التطبيق بمساحات العمل وتخصيص التخطيط.
+- قد يمنع اختلاف مفتاح التوقيع تثبيت نسخة المصدر الأصلي فوق هذه النسخة. احتفظ بنسخة احتياطية قبل الانتقال. لا ترسل إصدارات المصدر الأصلي تنبيهات تلقائية إلى مستخدمي هذه النسخة.
 
 ## English
 
-### Aegisub macros and karaoke
-- Expanded Automation 4 Lua support. Try a command on an ASS project copy, review the changes and undo the batch in one step.
-- The runtime now includes karaskel, utils and cleantags, with additional color and Unicode helpers, karaoke syllable timing and Android text measurement.
-- Macros can access the active line, project resolution and selected script header fields. Some standalone export filters without configuration can run as commands.
+### Editing and undo
+- Adjacent keystrokes on one line less than a second apart share an undo step. Switching lines, changing between insertion and deletion or pasting multiple characters starts a separate step.
+- Unchanged text no longer consumes history. Undo and redo reschedule autosave.
 
-### Import and run templates
-- In the editor, open Tools → Extensions → Import extension. Pick a .lua file or a ZIP with one entry script or main.lua and its libraries. Archives are read in memory without extracting to storage.
-- For trusted projects only, enable “Include all ASS comments and templates”. Templates can execute code and change comments outside your selection. Review effect lines and styles before saving.
-- Lua commands can display up to 8 successive dialogs. Preview again after each answer. The new interactive release notes also work offline.
+### Time and frame entry
+- Tap Start or End to enter SRT or ASS timestamps using Arabic or Western digits. Adjust by 100 ms or one second. Scroll the timing row on smaller screens.
+- Scan video or import timecodes to enter a zero-based frame number. End times use the start of the chosen frame. The minimum duration is 10 ms.
 
-### What we tested
-- Six original macros passed specific Android emulator cases covering tag removal, tag cleanup, edge blur, fullwidth conversion, karaoke lead-in timing and template effects.
-- Tests also covered nested modules, Arabic text metrics and comment editing without changing the original. Test macros are not bundled. Existing SEA extensions need no conversion.
+### SEA Editor alerts
+- On open and resume, check the LazySano repository with a 15-minute cooldown after a successful check in the same session. In-app prompts work without notification permission. Skip a version or turn alerts off in Settings.
+- Periodic background notifications continue with permission. No automatic downloads. Prefer SEA-editor.apk, then a single matching alternative with a verified repository and release URL.
 
-### Current limitations
-- Compatibility is partial. SEA uses Fengari with Lua 5.3. LuaJIT, FFI, MoonScript, native libraries, unrestricted system access and parts of the Aegisub API and export filter system are unsupported.
-- Fonts and placement may differ from desktop results. A WebView supporting isolation and a standard ASS V4+ header are required. Only selected read-only header fields are exposed.
-- ZIP limit 1 MiB before and after extraction, with up to 12 libraries plus the entry script. Resulting package limit 128 KiB. Work in batches of up to 500 cues, 300 comments and 512 text measurements. Each evaluation has a 5-second timeout.
-
-[Illustrated guide](https://github.com/narutojawad/SEA-Editor/blob/main/docs/extensions/STUDIO.md)
+### Compatibility and limits
+- Aegisub compatibility remains partial. Workspace layouts and customization are preserved.
+- Different signing keys can prevent installing an upstream build over this app. Back up projects before switching. Upstream releases never trigger automatic alerts in this build.
