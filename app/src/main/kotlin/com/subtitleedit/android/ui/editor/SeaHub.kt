@@ -744,13 +744,15 @@ private fun CloudSyncSetupDialog(
                 Text(
                   tr(
                     "1. Open console.cloud.google.com → Enable Google Drive API.\n" +
-                      "2. OAuth consent screen → External → add your email as Test user.\n" +
-                      "3. Credentials → Create OAuth client ID (Android: package com.subtitleedit.android + SHA-1).\n" +
-                      "4. Paste the Client ID below and tap Sign in with Google.",
+                      "2. Google Auth Platform: External → add your email as Test user; add scopes drive.file, userinfo.email, openid.\n" +
+                      "3. Clients → Create OAuth client ID (Android: com.subtitleedit.android + SHA-1).\n" +
+                      "4. Open client → Advanced settings → check Enable custom URI scheme → Save (wait ~5 min).\n" +
+                      "5. Paste Client ID below & tap Sign in with Google.",
                     "1. افتح console.cloud.google.com وفعّل Google Drive API.\n" +
-                      "2. في OAuth consent screen اختر External وأضف بريدك ضمن Test users.\n" +
-                      "3. من Credentials أنشئ OAuth client ID (Android: الحزمة com.subtitleedit.android + SHA-1).\n" +
-                      "4. الصق Client ID أدناه واضغط تسجيل الدخول عبر Google."
+                      "2. في Google Auth Platform اختر External وأضف بريدك ضمن Test users، وأضف نطاقات drive.file و userinfo.email و openid.\n" +
+                      "3. من Clients أنشئ OAuth client ID (Android: الحزمة com.subtitleedit.android + SHA-1).\n" +
+                      "4. افتح العميل ← Advanced settings ← فعّل Enable custom URI scheme ← Save (انتظر ~5 دقائق).\n" +
+                      "5. الصق Client ID أدناه واضغط تسجيل الدخول عبر Google."
                   ),
                   style = MaterialTheme.typography.bodySmall,
                   modifier = Modifier.padding(10.dp),
@@ -809,14 +811,14 @@ private fun CloudSyncSetupDialog(
                 Text(
                   tr(
                     "1. Open dropbox.com/developers/apps → Create app.\n" +
-                      "2. Choose Scoped access → App folder → name it SEA Editor.\n" +
-                      "3. Permissions: enable files.content.write, files.content.read, account_info.read.\n" +
-                      "4. Settings → Redirect URIs: add com.subtitleedit.android://oauth2redirect.\n" +
+                      "2. Choose Scoped access → App folder → name it SEA Editor Backup.\n" +
+                      "3. Permissions tab: enable account_info.read, files.content.write, files.content.read → Submit.\n" +
+                      "4. Settings tab → OAuth 2: add Redirect URI com.subtitleedit.android://oauth2redirect & enable Allow public clients.\n" +
                       "5. Copy App key below and tap Sign in with Dropbox.",
                     "1. افتح dropbox.com/developers/apps ← Create app.\n" +
-                      "2. اختر Scoped access ← App folder باسم SEA Editor.\n" +
-                      "3. من Permissions فعّل files.content.write و files.content.read و account_info.read.\n" +
-                      "4. في Redirect URIs أضف com.subtitleedit.android://oauth2redirect.\n" +
+                      "2. اختر Scoped access ← App folder باسم SEA Editor Backup.\n" +
+                      "3. من تبويب Permissions فعّل account_info.read و files.content.write و files.content.read ثم Submit.\n" +
+                      "4. في Settings ← OAuth 2 أضف com.subtitleedit.android://oauth2redirect وتأكد من تفعيل Allow public clients.\n" +
                       "5. انسخ App key أدناه واضغط تسجيل الدخول عبر Dropbox."
                   ),
                   style = MaterialTheme.typography.bodySmall,

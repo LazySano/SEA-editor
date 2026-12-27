@@ -1,54 +1,56 @@
 # Cloud Sync & Automatic Backup Guide (OAuth 2.0 + PKCE)
 
-SEA Editor supports **in-app login, direct upload/restore, and automatic scheduled backups** for **Google Drive**, **OneDrive**, **WebDAV**, and **manual local `.zip` storage**.
+SEA Editor supports **in-app login, direct upload/restore, and automatic scheduled backups** for **Google Drive**, **Dropbox**, **WebDAV**, and **manual local `.zip` storage**.
 
-Because Google Drive and Microsoft OneDrive require each app build/publisher to register its own OAuth 2.0 Client ID (no third-party Client ID can be shared securely), follow the one-time setup below for your chosen provider.
+Because Google Drive and Dropbox require each app build/publisher to register its own OAuth 2.0 Client ID / App Key, follow the exact steps below for your chosen provider.
 
-> **Redirect URI used by SEA Editor:**
-> ```text
-> com.subtitleedit.android://oauth2redirect
-> ```
+> **Redirect URIs used by SEA Editor:**
+> - **Google Drive (Android OAuth):** `com.subtitleedit.android:/oauth2redirect` *(single slash `:/`)*
+> - **Dropbox (OAuth 2.0 + PKCE):** `com.subtitleedit.android://oauth2redirect` *(double slash `://`)*
 
 ---
 
 ## 1. Google Drive (OAuth 2.0 + PKCE)
 
-1. Open [Google Cloud Console](https://console.cloud.google.com/) and create or select a project.
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project (e.g. `SEA Editor`), or select/restore an existing project if you hit the account project limit.
 2. Go to **APIs & Services → Library**, search for **Google Drive API**, and click **Enable**.
-3. Go to **APIs & Services → OAuth consent screen**:
-   - Choose **External** (or Internal for Workspace).
-   - Fill in App name (`SEA Editor`) and your email.
-   - Under **Scopes**, add `https://www.googleapis.com/auth/drive.file`, `openid`, and `email`.
-   - Under **Test users**, add your own Google email address (required while the app is in Testing mode).
-4. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
-   - Select **Android** (recommended):
-     - Package name: `com.subtitleedit.android`
-     - SHA-1 certificate fingerprint: your APK signing SHA-1 (for debug builds, run `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`).
-     - *(Alternatively, **iOS** or **Desktop app** / custom-scheme client IDs that allow `com.subtitleedit.android://oauth2redirect` also work with PKCE.)*
-5. Copy the generated **Client ID** (looks like `1234567890-xxxx.apps.googleusercontent.com`).
-6. In **SEA Editor → Settings → Cloud Login → Drive**:
-   - Paste your **Google OAuth Client ID**.
-   - Tap **Sign in with Google**, approve access in the browser, and you will be redirected back into SEA Editor automatically.
+3. Open **Google Auth Platform** (**APIs & Services → OAuth consent screen**):
+   - **Branding / App information:** App name `SEA Editor`, user support email, and developer contact email.
+   - **Audience:** Choose **External** (Testing), then under **Test users** add your Google email address.
+   - **Data Access (Scopes):** Add `https://www.googleapis.com/auth/drive.file`, `https://www.googleapis.com/auth/userinfo.email`, and `openid`, then save.
+4. Go to **Clients** (**APIs & Services → Credentials → Create Credentials → OAuth client ID**):
+   - **Application type:** `Android`
+   - **Name:** `SEA Editor Android`
+   - **Package name:** `com.subtitleedit.android`
+   - **SHA-1 certificate fingerprint:** your APK signing SHA-1 (for debug builds: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`).
+5. **Important — Enable Custom URI Scheme:**
+   - Open the newly created `SEA Editor Android` client, expand **Advanced settings**, check **Enable custom URI scheme**, confirm **Yes**, and click **Save**.
+   - *(Google notes that OAuth client changes may take ~5 minutes to a few hours to take effect.)*
+6. Copy the generated **Client ID** (ending in `.apps.googleusercontent.com`).
+7. In **SEA Editor → Settings → Cloud Login → Drive**:
+   - Paste your **Google OAuth Client ID** (or use the pre-filled ID if using the matching build).
+   - Tap **Sign in with Google**, approve access in the browser, and you will be redirected back into SEA Editor (`com.subtitleedit.android:/oauth2redirect`).
 
 ---
 
 ## 2. Dropbox (OAuth 2.0 + PKCE)
 
-1. Open [Dropbox App Console](https://www.dropbox.com/developers/apps) and click **Create app**.
-2. Choose **Scoped access** → **App folder**, name it `SEA Editor` (or `SEA-Editor-Backup`), and click **Create app**.
-3. Open the **Permissions** tab and enable:
+1. Open [Dropbox Developer Console](https://www.dropbox.com/developers/apps) and click **Create app**.
+2. Choose **Scoped access** → **App folder**, name your app (e.g. `SEA Editor Backup`), and click **Create app**.
+3. Open the **Permissions** tab, enable the following scopes, and click **Submit**:
    - `account_info.read`
    - `files.content.write`
-   - `files.content.read`
-   Click **Submit**.
-4. Open the **Settings** tab → **OAuth 2 → Redirect URIs**, add:
-   ```text
-   com.subtitleedit.android://oauth2redirect
-   ```
+   - `files.content.read` *(automatically enables `files.metadata.read`)*
+4. Open the **Settings** tab → **OAuth 2**:
+   - Under **Redirect URIs**, add:
+     ```text
+     com.subtitleedit.android://oauth2redirect
+     ```
+   - Ensure **Allow public clients (PKCE)** is enabled (disabling client secret requirement for mobile PKCE).
 5. Copy the **App key** from the **Settings** tab.
 6. In **SEA Editor → Settings → Cloud Login → Dropbox**:
-   - Paste your **Dropbox App Key**.
-   - Tap **Sign in with Dropbox**, approve access in the browser, and you will be redirected back into SEA Editor automatically.
+   - Paste your **Dropbox App Key** (or use the pre-filled key).
+   - Tap **Sign in with Dropbox**, approve access in the browser, and you will be redirected back into SEA Editor (`com.subtitleedit.android://oauth2redirect`).
 
 ---
 
