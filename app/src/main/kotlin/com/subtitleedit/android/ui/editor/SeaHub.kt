@@ -413,8 +413,39 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
     Tile(
       Icons.Default.CloudUpload,
-      tr("Backup to Drive / File (.zip)","نسخ احتياطي إلى Drive / ملف (.zip)"),
-      tr("Save current projects, autosaves, fonts, and settings to Google Drive, OneDrive, or local storage","حفظ المشاريع الحالية والنسخ التلقائية والخطوط والإعدادات في Google Drive أو OneDrive أو الجهاز"),
+      tr("Upload to Drive / OneDrive (.zip)","رفع إلى Drive / OneDrive (.zip)"),
+      tr("Share current projects, autosaves, fonts, and settings directly to Google Drive or OneDrive","مشاركة المشاريع الحالية والنسخ التلقائية والخطوط والإعدادات مباشرة إلى Google Drive أو OneDrive"),
+    ) {
+      scope.launch {
+        backupStatus = runCatching {
+          val (zipFile, count) = withContext(Dispatchers.IO) {
+            CloudBackupManager.exportBackupZipToCache(context, state.document, state.encoding, state.assStyleConfig)
+          }
+          val shareUri = androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${BuildConfig.APPLICATION_ID}.fileprovider",
+            zipFile,
+          )
+          val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "application/zip"
+            putExtra(android.content.Intent.EXTRA_STREAM, shareUri)
+            putExtra(android.content.Intent.EXTRA_SUBJECT, zipFile.name)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          }
+          context.startActivity(
+            android.content.Intent.createChooser(
+              sendIntent,
+              tr("Upload Backup to Cloud", "رفع النسخة الاحتياطية إلى السحابة"),
+            ),
+          )
+          tr("Ready to upload $count file(s) (${zipFile.name})", "جاهز لرفع $count ملفًا (${zipFile.name})")
+        }.getOrElse { tr("Backup failed", "تعذّر النسخ الاحتياطي") }
+      }
+    }
+    Tile(
+      Icons.Default.SaveAlt,
+      tr("Save Backup to Files (.zip)","حفظ النسخة في الملفات (.zip)"),
+      tr("Pick a local folder, Google Drive, or OneDrive location in the file picker","اختر مجلدًا محليًا أو Google Drive أو OneDrive من منتقي الملفات"),
     ) {
       backupExportLauncher.launch(CloudBackupManager.defaultBackupFileName())
     }

@@ -33,9 +33,33 @@ object CloudBackupManager {
     encoding: TextEncodingOption = TextEncodingOption.UTF8_BOM,
     fallbackStyle: AssStyleConfig = AssStyleConfig(),
   ): Int {
-    var count = 0
     val stream = context.contentResolver.openOutputStream(destUri)
       ?: error("Unable to open destination file")
+    return exportBackupZipToStream(context, stream, currentDocument, encoding, fallbackStyle)
+  }
+
+  fun exportBackupZipToCache(
+    context: Context,
+    currentDocument: SubtitleDocument? = null,
+    encoding: TextEncodingOption = TextEncodingOption.UTF8_BOM,
+    fallbackStyle: AssStyleConfig = AssStyleConfig(),
+  ): Pair<File, Int> {
+    val dir = File(context.cacheDir, "backups").apply {
+      if (exists()) listFiles()?.forEach { it.delete() } else mkdirs()
+    }
+    val outFile = File(dir, defaultBackupFileName())
+    val count = exportBackupZipToStream(context, outFile.outputStream(), currentDocument, encoding, fallbackStyle)
+    return outFile to count
+  }
+
+  private fun exportBackupZipToStream(
+    context: Context,
+    stream: java.io.OutputStream,
+    currentDocument: SubtitleDocument?,
+    encoding: TextEncodingOption,
+    fallbackStyle: AssStyleConfig,
+  ): Int {
+    var count = 0
     ZipOutputStream(stream.buffered()).use { zip ->
       count += addDirToZip(zip, AutosaveManager.getAutosaveDir(context), "autosave")
       count += addDirToZip(zip, FontManager.getFontsDir(context), "fonts")
