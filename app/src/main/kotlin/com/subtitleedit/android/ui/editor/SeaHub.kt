@@ -422,7 +422,7 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
       Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val providerLabel = when (syncState.activeProvider) {
           CloudProvider.GOOGLE_DRIVE -> "Google Drive" + if (syncState.googleEmail.isNotBlank()) " · ${syncState.googleEmail}" else ""
-          CloudProvider.ONEDRIVE -> "OneDrive" + if (syncState.oneDriveEmail.isNotBlank()) " · ${syncState.oneDriveEmail}" else ""
+          CloudProvider.DROPBOX -> "Dropbox" + if (syncState.dropboxEmail.isNotBlank()) " · ${syncState.dropboxEmail}" else ""
           CloudProvider.WEBDAV -> "WebDAV" + if (syncState.webDavUrl.isNotBlank()) " · ${syncState.webDavUrl}" else ""
           CloudProvider.NONE -> tr("Not connected","غير متصل")
         }
@@ -695,7 +695,7 @@ private fun CloudSyncSetupDialog(
     )
   }
   var googleId by remember(state.googleClientId) { mutableStateOf(state.googleClientId) }
-  var oneDriveId by remember(state.oneDriveClientId) { mutableStateOf(state.oneDriveClientId) }
+  var dropboxKey by remember(state.dropboxAppKey) { mutableStateOf(state.dropboxAppKey) }
   var webDavUrl by remember(state.webDavUrl) { mutableStateOf(state.webDavUrl) }
   var webDavUser by remember(state.webDavUser) { mutableStateOf(state.webDavUser) }
   var webDavPass by remember { mutableStateOf("") }
@@ -712,7 +712,7 @@ private fun CloudSyncSetupDialog(
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
           listOf(
             CloudProvider.GOOGLE_DRIVE to "Drive",
-            CloudProvider.ONEDRIVE to "OneDrive",
+            CloudProvider.DROPBOX to "Dropbox",
             CloudProvider.WEBDAV to "WebDAV",
           ).forEach { (provider, label) ->
             FilterChip(
@@ -788,7 +788,7 @@ private fun CloudSyncSetupDialog(
               ) { Text(tr("Sign in with Google","تسجيل الدخول عبر Google")) }
             }
           }
-          CloudProvider.ONEDRIVE -> {
+          CloudProvider.DROPBOX -> {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
               Text(
                 tr("Redirect URI: ${CloudSyncManager.REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.REDIRECT_URI}"),
@@ -802,22 +802,22 @@ private fun CloudSyncSetupDialog(
               }) { Text(tr("Copy","نسخ")) }
             }
             TextButton(onClick = { showGuide = !showGuide }) {
-              Text(if (showGuide) tr("Hide setup guide","إخفاء دليل الإعداد") else tr("How to get Azure Client ID?","كيف تحصل على معرّف Microsoft Azure؟"))
+              Text(if (showGuide) tr("Hide setup guide","إخفاء دليل الإعداد") else tr("How to get Dropbox App Key?","كيف تحصل على مفتاح Dropbox؟"))
             }
             if (showGuide) {
               Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Text(
                   tr(
-                    "1. Open Azure Portal → App registrations → New registration.\n" +
-                      "2. Supported accounts: Any org directory + personal Microsoft accounts.\n" +
-                      "3. Redirect URI: Mobile & desktop → com.subtitleedit.android://oauth2redirect.\n" +
-                      "4. API permissions: Files.ReadWrite, User.Read, offline_access.\n" +
-                      "5. Copy Application (client) ID, paste below & Sign in with OneDrive.",
-                    "1. افتح بوابة Azure ← App registrations ← New registration.\n" +
-                      "2. نوع الحسابات: جميع المؤسسات + حسابات Microsoft الشخصية.\n" +
-                      "3. Redirect URI: اختر Mobile & desktop وأدخل com.subtitleedit.android://oauth2redirect.\n" +
-                      "4. الأذونات: Files.ReadWrite و User.Read و offline_access.\n" +
-                      "5. انسخ Application (client) ID والصقه أدناه."
+                    "1. Open dropbox.com/developers/apps → Create app.\n" +
+                      "2. Choose Scoped access → App folder → name it SEA Editor.\n" +
+                      "3. Permissions: enable files.content.write, files.content.read, account_info.read.\n" +
+                      "4. Settings → Redirect URIs: add com.subtitleedit.android://oauth2redirect.\n" +
+                      "5. Copy App key below and tap Sign in with Dropbox.",
+                    "1. افتح dropbox.com/developers/apps ← Create app.\n" +
+                      "2. اختر Scoped access ← App folder باسم SEA Editor.\n" +
+                      "3. من Permissions فعّل files.content.write و files.content.read و account_info.read.\n" +
+                      "4. في Redirect URIs أضف com.subtitleedit.android://oauth2redirect.\n" +
+                      "5. انسخ App key أدناه واضغط تسجيل الدخول عبر Dropbox."
                   ),
                   style = MaterialTheme.typography.bodySmall,
                   modifier = Modifier.padding(10.dp),
@@ -825,34 +825,34 @@ private fun CloudSyncSetupDialog(
               }
             }
             OutlinedTextField(
-              value = oneDriveId,
-              onValueChange = { oneDriveId = it },
-              label = { Text(tr("Microsoft Azure Client ID","معرّف عميل Microsoft Azure")) },
+              value = dropboxKey,
+              onValueChange = { dropboxKey = it },
+              label = { Text(tr("Dropbox App Key","مفتاح تطبيق Dropbox")) },
               singleLine = true,
               modifier = Modifier.fillMaxWidth(),
             )
-            if (state.oneDriveConnected) {
-              Text(tr("Connected: ${state.oneDriveEmail.ifBlank { "OneDrive" }}","متصل: ${state.oneDriveEmail.ifBlank { "OneDrive" }}"),
+            if (state.dropboxConnected) {
+              Text(tr("Connected: ${state.dropboxEmail.ifBlank { "Dropbox" }}","متصل: ${state.dropboxEmail.ifBlank { "Dropbox" }}"),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
               Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { CloudSyncManager.signOut(context, CloudProvider.ONEDRIVE) }) {
+                OutlinedButton(onClick = { CloudSyncManager.signOut(context, CloudProvider.DROPBOX) }) {
                   Text(tr("Sign Out","تسجيل الخروج"))
                 }
-                if (state.activeProvider != CloudProvider.ONEDRIVE) {
-                  Button(onClick = { CloudSyncManager.setActiveProvider(context, CloudProvider.ONEDRIVE); onDismiss() }) {
-                    Text(tr("Use OneDrive","استخدام OneDrive"))
+                if (state.activeProvider != CloudProvider.DROPBOX) {
+                  Button(onClick = { CloudSyncManager.setActiveProvider(context, CloudProvider.DROPBOX); onDismiss() }) {
+                    Text(tr("Use Dropbox","استخدام Dropbox"))
                   }
                 }
               }
             } else {
               Button(
-                enabled = oneDriveId.isNotBlank(),
+                enabled = dropboxKey.isNotBlank(),
                 onClick = {
-                  runCatching { CloudSyncManager.startOAuthLogin(context, CloudProvider.ONEDRIVE, oneDriveId) }
+                  runCatching { CloudSyncManager.startOAuthLogin(context, CloudProvider.DROPBOX, dropboxKey) }
                     .onFailure { dialogMsg = it.message ?: "Failed" }
                 },
                 modifier = Modifier.fillMaxWidth(),
-              ) { Text(tr("Sign in with OneDrive","تسجيل الدخول عبر OneDrive")) }
+              ) { Text(tr("Sign in with Dropbox","تسجيل الدخول عبر Dropbox")) }
             }
           }
           CloudProvider.WEBDAV -> {

@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 enum class CloudProvider(val id: String) {
   NONE("none"),
   GOOGLE_DRIVE("gdrive"),
-  ONEDRIVE("onedrive"),
+  DROPBOX("dropbox"),
   WEBDAV("webdav");
 
   companion object {
@@ -39,9 +39,9 @@ data class CloudSyncState(
   val googleClientId: String = "",
   val googleEmail: String = "",
   val googleConnected: Boolean = false,
-  val oneDriveClientId: String = "",
-  val oneDriveEmail: String = "",
-  val oneDriveConnected: Boolean = false,
+  val dropboxAppKey: String = "",
+  val dropboxEmail: String = "",
+  val dropboxConnected: Boolean = false,
   val webDavUrl: String = "",
   val webDavUser: String = "",
   val webDavConnected: Boolean = false,
@@ -54,6 +54,8 @@ data class CloudSyncState(
 
 object CloudSyncManager {
   const val REDIRECT_URI = "com.subtitleedit.android://oauth2redirect"
+  const val DEFAULT_GOOGLE_CLIENT_ID = "1006618309621-grast7q1kae24u5h6e9oje1m9jn64ohe.apps.googleusercontent.com"
+  const val DEFAULT_DROPBOX_APP_KEY = "95l7v493aslcil3"
   private const val PREFS_NAME = "cloud_sync"
   private const val BACKUP_FILENAME = "SEA-Editor-Backup.zip"
 
@@ -72,14 +74,14 @@ object CloudSyncManager {
     val p = prefs(context)
     val next = CloudSyncState(
       activeProvider = CloudProvider.fromId(p.getString("provider", "none")),
-      googleClientId = p.getString("gdrive_client_id", "") ?: "",
+      googleClientId = p.getString("gdrive_client_id", "").orEmpty().ifBlank { DEFAULT_GOOGLE_CLIENT_ID },
       googleEmail = p.getString("gdrive_email", "") ?: "",
       googleConnected = !p.getString("gdrive_refresh_token", "").isNullOrBlank() ||
         !p.getString("gdrive_access_token", "").isNullOrBlank(),
-      oneDriveClientId = p.getString("onedrive_client_id", "") ?: "",
-      oneDriveEmail = p.getString("onedrive_email", "") ?: "",
-      oneDriveConnected = !p.getString("onedrive_refresh_token", "").isNullOrBlank() ||
-        !p.getString("onedrive_access_token", "").isNullOrBlank(),
+      dropboxAppKey = p.getString("dropbox_client_id", "").orEmpty().ifBlank { DEFAULT_DROPBOX_APP_KEY },
+      dropboxEmail = p.getString("dropbox_email", "") ?: "",
+      dropboxConnected = !p.getString("dropbox_refresh_token", "").isNullOrBlank() ||
+        !p.getString("dropbox_access_token", "").isNullOrBlank(),
       webDavUrl = p.getString("webdav_url", "") ?: "",
       webDavUser = p.getString("webdav_user", "") ?: "",
       webDavConnected = !p.getString("webdav_url", "").isNullOrBlank() &&
@@ -110,8 +112,8 @@ object CloudSyncManager {
 
   fun startOAuthLogin(context: Context, provider: CloudProvider, clientId: String) {
     val trimmedId = clientId.trim()
-    require(trimmedId.isNotBlank()) { "Client ID is required" }
-    require(provider == CloudProvider.GOOGLE_DRIVE || provider == CloudProvider.ONEDRIVE)
+    require(trimmedId.isNotBlank()) { "Client ID / App Key is required" }
+    require(provider == CloudProvider.GOOGLE_DRIVE || provider == CloudProvider.DROPBOX)
 
     val verifier = generateCodeVerifier()
     val challenge = generateCodeChallenge(verifier)
@@ -121,7 +123,7 @@ object CloudSyncManager {
       .putString("pending_provider", provider.id)
       .putString("pending_verifier", verifier)
       .putString("pending_state", oauthState)
-      .putString(if (provider == CloudProvider.GOOGLE_DRIVE) "gdrive_client_id" else "onedrive_client_id", trimmedId)
+      .putString(if (provider == CloudProvider.GOOGLE_DRIVE) "gdrive_client_id" else "dropbox_client_id", trimmedId)
       .apply()
     refreshState(context)
 
@@ -138,13 +140,13 @@ object CloudSyncManager {
         .appendQueryParameter("state", oauthState)
         .build()
     } else {
-      Uri.parse("https://login.microsoftonline.com/common/oauth2/v2.0/authorize").buildUpon()
+      Uri.parse("https://www.dropbox.com/oauth2/authorize").buildUpon()
         .appendQueryParameter("client_id", trimmedId)
         .appendQueryParameter("redirect_uri", REDIRECT_URI)
         .appendQueryParameter("response_type", "code")
-        .appendQueryParameter("scope", "Files.ReadWrite offline_access User.Read")
         .appendQueryParameter("code_challenge", challenge)
         .appendQueryParameter("code_challenge_method", "S256")
+        .appendQueryParameter("token_access_type", "offline")
         .appendQueryParameter("state", oauthState)
         .build()
     }
@@ -172,14 +174,14 @@ object CloudSyncManager {
         error("OAuth state mismatch")
       }
 
-      val prefix = if (provider == CloudProvider.GOOGLE_DRIVE) "gdrive" else "onedrive"
+      val prefix = if (provider == CloudProvider.GOOGLE_DRIVE) "gdrive" else "dropbox"
       val clientId = p.getString("${prefix}_client_id", "")?.trim().orEmpty()
-      if (clientId.isBlank()) error("Missing Client ID")
+      if (clientId.isBlank()) error("Missing Client ID / App Key")
 
       val tokenUrl = if (provider == CloudProvider.GOOGLE_DRIVE) {
         "https://oauth2.googleapis.com/token"
       } else {
-        "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+        "https://api.dropboxapi.com/oauth2/token"
       }
 
       val form = FormBody.Builder()
@@ -221,20 +223,22 @@ object CloudSyncManager {
   }
 
   private fun fetchUserEmail(provider: CloudProvider, accessToken: String): String? = runCatching {
-    val url = if (provider == CloudProvider.GOOGLE_DRIVE) {
-      "https://www.googleapis.com/oauth2/v2/userinfo"
+    val req = if (provider == CloudProvider.GOOGLE_DRIVE) {
+      Request.Builder()
+        .url("https://www.googleapis.com/oauth2/v2/userinfo")
+        .header("Authorization", "Bearer $accessToken")
+        .build()
     } else {
-      "https://graph.microsoft.com/v1.0/me"
+      Request.Builder()
+        .url("https://api.dropboxapi.com/2/users/get_current_account")
+        .header("Authorization", "Bearer $accessToken")
+        .post("".toRequestBody(null))
+        .build()
     }
-    val req = Request.Builder().url(url).header("Authorization", "Bearer $accessToken").build()
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) return@use null
       val json = JSONObject(resp.body?.string().orEmpty())
-      if (provider == CloudProvider.GOOGLE_DRIVE) {
-        json.optString("email", "")
-      } else {
-        json.optString("userPrincipalName", "").ifBlank { json.optString("mail", "") }
-      }
+      json.optString("email", "")
     }
   }.getOrNull()
 
@@ -245,8 +249,8 @@ object CloudSyncManager {
       CloudProvider.GOOGLE_DRIVE -> {
         ed.remove("gdrive_access_token").remove("gdrive_refresh_token").remove("gdrive_expires_at").remove("gdrive_email")
       }
-      CloudProvider.ONEDRIVE -> {
-        ed.remove("onedrive_access_token").remove("onedrive_refresh_token").remove("onedrive_expires_at").remove("onedrive_email")
+      CloudProvider.DROPBOX -> {
+        ed.remove("dropbox_access_token").remove("dropbox_refresh_token").remove("dropbox_expires_at").remove("dropbox_email")
       }
       CloudProvider.WEBDAV -> {
         ed.remove("webdav_url").remove("webdav_user").remove("webdav_pass")
@@ -315,7 +319,7 @@ object CloudSyncManager {
 
   private fun ensureValidAccessToken(context: Context, provider: CloudProvider): String {
     val p = prefs(context)
-    val prefix = if (provider == CloudProvider.GOOGLE_DRIVE) "gdrive" else "onedrive"
+    val prefix = if (provider == CloudProvider.GOOGLE_DRIVE) "gdrive" else "dropbox"
     val access = p.getString("${prefix}_access_token", "").orEmpty()
     val expiresAt = p.getLong("${prefix}_expires_at", 0L)
     if (access.isNotBlank() && System.currentTimeMillis() < expiresAt - 60_000L) {
@@ -330,7 +334,7 @@ object CloudSyncManager {
     val tokenUrl = if (provider == CloudProvider.GOOGLE_DRIVE) {
       "https://oauth2.googleapis.com/token"
     } else {
-      "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      "https://api.dropboxapi.com/oauth2/token"
     }
     val form = FormBody.Builder()
       .add("client_id", clientId)
@@ -359,7 +363,7 @@ object CloudSyncManager {
       when (st.activeProvider) {
         CloudProvider.NONE -> error("No cloud provider configured")
         CloudProvider.GOOGLE_DRIVE -> uploadToGoogleDrive(context, zipFile)
-        CloudProvider.ONEDRIVE -> uploadToOneDrive(context, zipFile)
+        CloudProvider.DROPBOX -> uploadToDropbox(context, zipFile)
         CloudProvider.WEBDAV -> uploadToWebDav(context, zipFile)
       }
     }
@@ -380,7 +384,7 @@ object CloudSyncManager {
       when (st.activeProvider) {
         CloudProvider.NONE -> error("No cloud provider configured")
         CloudProvider.GOOGLE_DRIVE -> downloadFromGoogleDrive(context, out)
-        CloudProvider.ONEDRIVE -> downloadFromOneDrive(context, out)
+        CloudProvider.DROPBOX -> downloadFromDropbox(context, out)
         CloudProvider.WEBDAV -> downloadFromWebDav(context, out)
       }
       out
@@ -447,32 +451,40 @@ object CloudSyncManager {
     }
   }
 
-  private fun uploadToOneDrive(context: Context, zipFile: File): String {
-    val token = ensureValidAccessToken(context, CloudProvider.ONEDRIVE)
-    val url = "https://graph.microsoft.com/v1.0/me/drive/root:/SEA-Editor/$BACKUP_FILENAME:/content"
+  private fun uploadToDropbox(context: Context, zipFile: File): String {
+    val token = ensureValidAccessToken(context, CloudProvider.DROPBOX)
+    val apiArg = JSONObject()
+      .put("path", "/$BACKUP_FILENAME")
+      .put("mode", "overwrite")
+      .put("autorename", false)
+      .put("mute", true)
+      .toString()
     val req = Request.Builder()
-      .url(url)
+      .url("https://content.dropboxapi.com/2/files/upload")
       .header("Authorization", "Bearer $token")
-      .put(zipFile.asRequestBody("application/zip".toMediaType()))
+      .header("Dropbox-API-Arg", apiArg)
+      .post(zipFile.asRequestBody("application/octet-stream".toMediaType()))
       .build()
     client.newCall(req).execute().use { resp ->
-      if (!resp.isSuccessful) error("OneDrive HTTP ${resp.code}: ${resp.body?.string().orEmpty()}")
+      if (!resp.isSuccessful) error("Dropbox HTTP ${resp.code}: ${resp.body?.string().orEmpty()}")
     }
-    return "Uploaded to OneDrive (SEA-Editor/$BACKUP_FILENAME)"
+    return "Uploaded to Dropbox (/$BACKUP_FILENAME)"
   }
 
-  private fun downloadFromOneDrive(context: Context, destFile: File) {
-    val token = ensureValidAccessToken(context, CloudProvider.ONEDRIVE)
-    val url = "https://graph.microsoft.com/v1.0/me/drive/root:/SEA-Editor/$BACKUP_FILENAME:/content"
+  private fun downloadFromDropbox(context: Context, destFile: File) {
+    val token = ensureValidAccessToken(context, CloudProvider.DROPBOX)
+    val apiArg = JSONObject().put("path", "/$BACKUP_FILENAME").toString()
     val req = Request.Builder()
-      .url(url)
+      .url("https://content.dropboxapi.com/2/files/download")
       .header("Authorization", "Bearer $token")
+      .header("Dropbox-API-Arg", apiArg)
+      .post("".toRequestBody(null))
       .build()
     client.newCall(req).execute().use { resp ->
-      if (!resp.isSuccessful) error("OneDrive download HTTP ${resp.code}")
+      if (!resp.isSuccessful) error("Dropbox download HTTP ${resp.code}")
       resp.body?.byteStream()?.use { input ->
         destFile.outputStream().use { input.copyTo(it) }
-      } ?: error("Empty response from OneDrive")
+      } ?: error("Empty response from Dropbox")
     }
   }
 

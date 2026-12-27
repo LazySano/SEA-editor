@@ -32,23 +32,23 @@ Because Google Drive and Microsoft OneDrive require each app build/publisher to 
 
 ---
 
-## 2. Microsoft OneDrive (OAuth 2.0 + PKCE)
+## 2. Dropbox (OAuth 2.0 + PKCE)
 
-1. Open the [Microsoft Entra / Azure App Registrations](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) portal and click **New registration**.
-2. Name it `SEA Editor`.
-3. Under **Supported account types**, choose:
-   - **Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant) and personal Microsoft accounts (e.g. Skype, Xbox)**
-4. Under **Redirect URI**:
-   - Select platform: **Public client/native (mobile & desktop)**
-   - Enter: `com.subtitleedit.android://oauth2redirect`
-5. Click **Register**, then copy the **Application (client) ID** from the Overview page.
-6. Go to **API permissions → Add a permission → Microsoft Graph → Delegated permissions** and ensure these are added:
-   - `Files.ReadWrite`
-   - `User.Read`
-   - `offline_access`
-7. In **SEA Editor → Settings → Cloud Login → OneDrive**:
-   - Paste your **Microsoft Azure Client ID**.
-   - Tap **Sign in with OneDrive**, sign in with your Microsoft account, and you will be redirected back into SEA Editor automatically.
+1. Open [Dropbox App Console](https://www.dropbox.com/developers/apps) and click **Create app**.
+2. Choose **Scoped access** → **App folder**, name it `SEA Editor` (or `SEA-Editor-Backup`), and click **Create app**.
+3. Open the **Permissions** tab and enable:
+   - `account_info.read`
+   - `files.content.write`
+   - `files.content.read`
+   Click **Submit**.
+4. Open the **Settings** tab → **OAuth 2 → Redirect URIs**, add:
+   ```text
+   com.subtitleedit.android://oauth2redirect
+   ```
+5. Copy the **App key** from the **Settings** tab.
+6. In **SEA Editor → Settings → Cloud Login → Dropbox**:
+   - Paste your **Dropbox App Key**.
+   - Tap **Sign in with Dropbox**, approve access in the browser, and you will be redirected back into SEA Editor automatically.
 
 ---
 
