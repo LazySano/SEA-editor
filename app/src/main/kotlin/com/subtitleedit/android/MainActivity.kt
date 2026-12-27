@@ -11,13 +11,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import com.subtitleedit.android.subtitle.CloudSyncManager
 import com.subtitleedit.android.ui.theme.SubtitleEditTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
   private val tabs by viewModels<ProjectTabs>()
 
   private fun accept(intent: Intent) {
     val uri = intent.data ?: return
+    if (uri.scheme == "com.subtitleedit.android" && uri.host == "oauth2redirect") {
+      lifecycleScope.launch {
+        CloudSyncManager.handleAuthRedirect(this@MainActivity, uri)
+      }
+      return
+    }
     if (intent.action != Intent.ACTION_VIEW || uri.scheme != "content" || uri.authority == "$packageName.fileprovider") return
     tabs.incoming.add(uri)
   }

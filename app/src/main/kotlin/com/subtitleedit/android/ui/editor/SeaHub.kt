@@ -329,6 +329,10 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
   val repo = "https://github.com/" + UpdateChecker.DEFAULT_GITHUB_REPO
   val version = BuildConfig.VERSION_NAME
   var showCustomColorPicker by remember { mutableStateOf(false) }
+  var showCloudSetup by remember { mutableStateOf(false) }
+  var cloudBusy by remember { mutableStateOf(false) }
+  val syncState by CloudSyncManager.state.collectAsState()
+  LaunchedEffect(Unit) { CloudSyncManager.refreshState(context) }
   var backupStatus by remember { mutableStateOf("") }
   val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
     if (uri != null) scope.launch {
@@ -344,8 +348,8 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
     if (uri != null) scope.launch {
       backupStatus = runCatching {
         val res = withContext(Dispatchers.IO) { CloudBackupManager.restoreBackupZip(context, uri) }
-        tr("Restored ${res.projectsRestored} project file(s), ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s)",
-          "تمت استعادة ${res.projectsRestored} ملف مشروع و${res.autosavesRestored} نسخة و${res.fontsRestored} خط")
+        tr("Restored ${res.projectsRestored} project(s), ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s), ${res.extensionsRestored} script(s)",
+          "تمت استعادة ${res.projectsRestored} مشروع و${res.autosavesRestored} نسخة و${res.fontsRestored} خط و${res.extensionsRestored} سكربت")
       }.getOrElse { tr("Restore failed", "تعذّرت الاستعادة") }
     }
   }
@@ -411,6 +415,109 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
     Section(tr("Editing","التحرير"))
     Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
+    Section(tr("Cloud Sync & Auto Backup","المزامنة السحابية والنسخ التلقائي"))
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+      Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val providerLabel = when (syncState.activeProvider) {
+          CloudProvider.GOOGLE_DRIVE -> "Google Drive" + if (syncState.googleEmail.isNotBlank()) " · ${syncState.googleEmail}" else ""
+          CloudProvider.ONEDRIVE -> "OneDrive" + if (syncState.oneDriveEmail.isNotBlank()) " · ${syncState.oneDriveEmail}" else ""
+          CloudProvider.WEBDAV -> "WebDAV" + if (syncState.webDavUrl.isNotBlank()) " · ${syncState.webDavUrl}" else ""
+          CloudProvider.NONE -> tr("Not connected","غير متصل")
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          Icon(Icons.Default.CloudSync, null, tint = MaterialTheme.colorScheme.primary)
+          Column(Modifier.weight(1f)) {
+            Text(providerLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            if (syncState.lastBackupStatus.isNotBlank()) {
+              Text(syncState.lastBackupStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+          }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          OutlinedButton(onClick = { showCloudSetup = true }, modifier = Modifier.weight(1f)) {
+            Text(tr("Cloud Login","تسجيل الدخول السحابي"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+          }
+          Button(
+            enabled = !cloudBusy && syncState.activeProvider != CloudProvider.NONE,
+            onClick = {
+              scope.launch {
+                cloudBusy = true
+                backupStatus = runCatching {
+                  val (zipFile, _) = withContext(Dispatchers.IO) {
+                    CloudBackupManager.exportBackupZipToCache(context, state.document, state.encoding, state.assStyleConfig)
+                  }
+                  CloudSyncManager.uploadBackupFile(context, zipFile).getOrThrow()
+                }.getOrElse { it.message ?: tr("Cloud upload failed","فشل الرفع السحابي") }
+                cloudBusy = false
+              }
+            },
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(if (cloudBusy) tr("Syncing...","جارٍ المزامنة...") else tr("Backup Now","نسخ الآن"), maxLines = 1)
+          }
+        }
+        if (syncState.activeProvider != CloudProvider.NONE) {
+          FilledTonalButton(
+            enabled = !cloudBusy,
+            onClick = {
+              scope.launch {
+                cloudBusy = true
+                backupStatus = runCatching {
+                  val file = CloudSyncManager.downloadLatestBackupToCache(context).getOrThrow()
+                  val res = withContext(Dispatchers.IO) { CloudBackupManager.restoreBackupZipFromFile(context, file) }
+                  tr("Restored ${res.projectsRestored} project(s), ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s), ${res.extensionsRestored} script(s)",
+                    "تمت استعادة ${res.projectsRestored} مشروع و${res.autosavesRestored} نسخة و${res.fontsRestored} خط و${res.extensionsRestored} سكربت")
+                }.getOrElse { it.message ?: tr("Cloud restore failed","فشلت الاستعادة السحابية") }
+                cloudBusy = false
+              }
+            },
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Icon(Icons.Default.CloudDownload, null)
+            Spacer(Modifier.width(8.dp))
+            Text(tr("Restore Latest from Cloud","استعادة أحدث نسخة من السحابة"))
+          }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+          Column(Modifier.weight(1f)) {
+            Text(tr("Automatic scheduled backups","نسخ احتياطي تلقائي مجدول"), style = MaterialTheme.typography.titleSmall)
+            Text(tr("Uploads projects, autosaves, fonts, Lua scripts & settings in background","يرفع المشاريع والنسخ والخطوط وسكربتات Lua والإعدادات في الخلفية"),
+              style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          }
+          Switch(
+            checked = syncState.autoBackupEnabled,
+            enabled = syncState.activeProvider != CloudProvider.NONE,
+            onCheckedChange = { enabled ->
+              CloudSyncManager.setAutoBackup(context, enabled, syncState.autoBackupIntervalHours, syncState.autoBackupWifiOnly)
+            },
+          )
+        }
+        if (syncState.autoBackupEnabled) {
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(6, 12, 24).forEach { hrs ->
+              FilterChip(
+                selected = syncState.autoBackupIntervalHours == hrs,
+                onClick = { CloudSyncManager.setAutoBackup(context, true, hrs, syncState.autoBackupWifiOnly) },
+                label = { Text("${hrs}h") },
+              )
+            }
+            Spacer(Modifier.weight(1f))
+            FilterChip(
+              selected = syncState.autoBackupWifiOnly,
+              onClick = { CloudSyncManager.setAutoBackup(context, true, syncState.autoBackupIntervalHours, !syncState.autoBackupWifiOnly) },
+              label = { Text(tr("Wi-Fi only","Wi-Fi فقط")) },
+            )
+          }
+        }
+      }
+    }
+    if (showCloudSetup) {
+      CloudSyncSetupDialog(
+        state = syncState,
+        onDismiss = { showCloudSetup = false },
+        onStatus = { backupStatus = it },
+      )
+    }
     Tile(
       Icons.Default.CloudUpload,
       tr("Upload to Drive / OneDrive (.zip)","رفع إلى Drive / OneDrive (.zip)"),
@@ -551,4 +658,178 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
     Tile(Icons.Default.History,tr("All SEA Editor releases","كل إصدارات SEA Editor")) { links.openUri("$repo/releases") }
     Tile(Icons.Default.Code,tr("Source and contributors","المصدر والمساهمون"),UpdateChecker.DEFAULT_GITHUB_REPO) { links.openUri(repo) }
   }
+}
+
+@Composable
+private fun CloudSyncSetupDialog(
+  state: CloudSyncState,
+  onDismiss: () -> Unit,
+  onStatus: (String) -> Unit,
+) {
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+  var tab by remember {
+    mutableStateOf(
+      if (state.activeProvider != CloudProvider.NONE) state.activeProvider else CloudProvider.WEBDAV
+    )
+  }
+  var googleId by remember(state.googleClientId) { mutableStateOf(state.googleClientId) }
+  var oneDriveId by remember(state.oneDriveClientId) { mutableStateOf(state.oneDriveClientId) }
+  var webDavUrl by remember(state.webDavUrl) { mutableStateOf(state.webDavUrl) }
+  var webDavUser by remember(state.webDavUser) { mutableStateOf(state.webDavUser) }
+  var webDavPass by remember { mutableStateOf("") }
+  var dialogMsg by remember { mutableStateOf("") }
+  var testing by remember { mutableStateOf(false) }
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(tr("Cloud Account Setup","إعداد الحساب السحابي")) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+          listOf(
+            CloudProvider.GOOGLE_DRIVE to "Drive",
+            CloudProvider.ONEDRIVE to "OneDrive",
+            CloudProvider.WEBDAV to "WebDAV",
+          ).forEach { (provider, label) ->
+            FilterChip(
+              selected = tab == provider,
+              onClick = { tab = provider; dialogMsg = "" },
+              label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+            )
+          }
+        }
+        when (tab) {
+          CloudProvider.GOOGLE_DRIVE -> {
+            Text(
+              tr("Redirect URI: ${CloudSyncManager.REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.REDIRECT_URI}"),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+              value = googleId,
+              onValueChange = { googleId = it },
+              label = { Text(tr("Google OAuth Client ID","معرّف عميل Google OAuth")) },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth(),
+            )
+            if (state.googleConnected) {
+              Text(tr("Connected: ${state.googleEmail.ifBlank { "Google Drive" }}","متصل: ${state.googleEmail.ifBlank { "Google Drive" }}"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { CloudSyncManager.signOut(context, CloudProvider.GOOGLE_DRIVE) }) {
+                  Text(tr("Sign Out","تسجيل الخروج"))
+                }
+                if (state.activeProvider != CloudProvider.GOOGLE_DRIVE) {
+                  Button(onClick = { CloudSyncManager.setActiveProvider(context, CloudProvider.GOOGLE_DRIVE); onDismiss() }) {
+                    Text(tr("Use Drive","استخدام Drive"))
+                  }
+                }
+              }
+            } else {
+              Button(
+                enabled = googleId.isNotBlank(),
+                onClick = {
+                  runCatching { CloudSyncManager.startOAuthLogin(context, CloudProvider.GOOGLE_DRIVE, googleId) }
+                    .onFailure { dialogMsg = it.message ?: "Failed" }
+                },
+                modifier = Modifier.fillMaxWidth(),
+              ) { Text(tr("Sign in with Google","تسجيل الدخول عبر Google")) }
+            }
+          }
+          CloudProvider.ONEDRIVE -> {
+            Text(
+              tr("Redirect URI: ${CloudSyncManager.REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.REDIRECT_URI}"),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+              value = oneDriveId,
+              onValueChange = { oneDriveId = it },
+              label = { Text(tr("Microsoft Azure Client ID","معرّف عميل Microsoft Azure")) },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth(),
+            )
+            if (state.oneDriveConnected) {
+              Text(tr("Connected: ${state.oneDriveEmail.ifBlank { "OneDrive" }}","متصل: ${state.oneDriveEmail.ifBlank { "OneDrive" }}"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { CloudSyncManager.signOut(context, CloudProvider.ONEDRIVE) }) {
+                  Text(tr("Sign Out","تسجيل الخروج"))
+                }
+                if (state.activeProvider != CloudProvider.ONEDRIVE) {
+                  Button(onClick = { CloudSyncManager.setActiveProvider(context, CloudProvider.ONEDRIVE); onDismiss() }) {
+                    Text(tr("Use OneDrive","استخدام OneDrive"))
+                  }
+                }
+              }
+            } else {
+              Button(
+                enabled = oneDriveId.isNotBlank(),
+                onClick = {
+                  runCatching { CloudSyncManager.startOAuthLogin(context, CloudProvider.ONEDRIVE, oneDriveId) }
+                    .onFailure { dialogMsg = it.message ?: "Failed" }
+                },
+                modifier = Modifier.fillMaxWidth(),
+              ) { Text(tr("Sign in with OneDrive","تسجيل الدخول عبر OneDrive")) }
+            }
+          }
+          CloudProvider.WEBDAV -> {
+            OutlinedTextField(
+              value = webDavUrl,
+              onValueChange = { webDavUrl = it },
+              label = { Text(tr("WebDAV Server URL","رابط خادم WebDAV")) },
+              placeholder = { Text("https://cloud.example.com/remote.php/dav/files/user") },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+              value = webDavUser,
+              onValueChange = { webDavUser = it },
+              label = { Text(tr("Username","اسم المستخدم")) },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+              value = webDavPass,
+              onValueChange = { webDavPass = it },
+              label = { Text(tr("Password / App Password","كلمة المرور")) },
+              singleLine = true,
+              visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+              modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              if (state.webDavConnected) {
+                OutlinedButton(onClick = { CloudSyncManager.signOut(context, CloudProvider.WEBDAV) }) {
+                  Text(tr("Disconnect","قطع الاتصال"))
+                }
+              }
+              Button(
+                enabled = !testing && webDavUrl.isNotBlank() && webDavUser.isNotBlank(),
+                onClick = {
+                  scope.launch {
+                    testing = true
+                    val res = CloudSyncManager.testAndSaveWebDav(context, webDavUrl, webDavUser, webDavPass)
+                    testing = false
+                    res.onSuccess {
+                      onStatus(it)
+                      onDismiss()
+                    }.onFailure {
+                      dialogMsg = it.message ?: tr("Connection failed","فشل الاتصال")
+                    }
+                  }
+                },
+                modifier = Modifier.weight(1f),
+              ) { Text(if (testing) tr("Testing...","جارٍ الاختبار...") else tr("Test & Connect","اختبار واتصال")) }
+            }
+          }
+          CloudProvider.NONE -> Unit
+        }
+        if (dialogMsg.isNotBlank()) {
+          Text(dialogMsg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+      }
+    },
+    confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Close","إغلاق")) } },
+  )
 }

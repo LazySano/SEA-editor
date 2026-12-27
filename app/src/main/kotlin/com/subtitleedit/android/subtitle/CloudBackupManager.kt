@@ -15,11 +15,21 @@ data class BackupRestoreSummary(
   val autosavesRestored: Int,
   val fontsRestored: Int,
   val projectsRestored: Int,
+  val extensionsRestored: Int,
   val prefsRestored: Int,
 )
 
 object CloudBackupManager {
-  private val ALLOWED_PREFS = setOf("sea.xml", "history.xml")
+  private val ALLOWED_PREFS = setOf(
+    "sea.xml",
+    "history.xml",
+    "sea-extension-state.xml",
+    "terms.xml",
+    "review.xml",
+    "workspace_layout_v1.xml",
+    "tag-bank.xml",
+    "style-shortcuts.xml",
+  )
 
   fun defaultBackupFileName(): String {
     val stamp = SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(Date())
@@ -64,6 +74,7 @@ object CloudBackupManager {
       count += addDirToZip(zip, AutosaveManager.getAutosaveDir(context), "autosave")
       count += addDirToZip(zip, FontManager.getFontsDir(context), "fonts")
       count += addDirToZip(zip, File(context.noBackupFilesDir, "projects-v1"), "projects-v1")
+      count += addDirToZip(zip, File(context.noBackupFilesDir, "sea-extensions"), "sea-extensions")
       if (currentDocument != null && currentDocument.cues.isNotEmpty()) {
         val styleOverride = if (currentDocument.format == SubtitleFormat.ASS && currentDocument.assHeader == null) fallbackStyle else null
         val text = SubtitleSerializer.serialize(currentDocument, currentDocument.format, styleOverride)
@@ -88,17 +99,26 @@ object CloudBackupManager {
   }
 
   fun restoreBackupZip(context: Context, sourceUri: Uri): BackupRestoreSummary {
+    val stream = context.contentResolver.openInputStream(sourceUri)
+      ?: error("Unable to open backup file")
+    return restoreBackupZipFromStream(context, stream)
+  }
+
+  fun restoreBackupZipFromFile(context: Context, sourceFile: File): BackupRestoreSummary =
+    restoreBackupZipFromStream(context, sourceFile.inputStream())
+
+  private fun restoreBackupZipFromStream(context: Context, stream: java.io.InputStream): BackupRestoreSummary {
     var autosaves = 0
     var fonts = 0
     var projects = 0
+    var extensions = 0
     var prefs = 0
     val autosaveDir = AutosaveManager.getAutosaveDir(context)
     val fontsDir = FontManager.getFontsDir(context)
     val projectsDir = File(context.noBackupFilesDir, "projects-v1").apply { if (!exists()) mkdirs() }
+    val extensionsDir = File(context.noBackupFilesDir, "sea-extensions").apply { if (!exists()) mkdirs() }
     val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs").apply { if (!exists()) mkdirs() }
 
-    val stream = context.contentResolver.openInputStream(sourceUri)
-      ?: error("Unable to open backup file")
     ZipInputStream(stream.buffered()).use { zip ->
       while (true) {
         val entry = zip.nextEntry ?: break
@@ -135,6 +155,15 @@ object CloudBackupManager {
             out.outputStream().use { zip.copyTo(it) }
             projects++
           }
+          name.startsWith("sea-extensions/") -> {
+            val rel = name.removePrefix("sea-extensions/").trimStart('/')
+            if (rel.isNotBlank()) {
+              val out = File(extensionsDir, rel)
+              out.parentFile?.mkdirs()
+              out.outputStream().use { zip.copyTo(it) }
+              extensions++
+            }
+          }
           name.startsWith("prefs/") && baseName in ALLOWED_PREFS -> {
             val out = File(prefsDir, baseName)
             out.outputStream().use { zip.copyTo(it) }
@@ -147,17 +176,21 @@ object CloudBackupManager {
     if (prefs > 0) {
       SeaPreferences.initialize(context)
     }
-    return BackupRestoreSummary(autosaves, fonts, projects, prefs)
+    return BackupRestoreSummary(autosaves, fonts, projects, extensions, prefs)
   }
 
   private fun addDirToZip(zip: ZipOutputStream, dir: File, prefix: String): Int {
     if (!dir.isDirectory) return 0
     var count = 0
-    dir.listFiles()?.filter { it.isFile }?.forEach { file ->
-      zip.putNextEntry(ZipEntry("$prefix/${file.name}"))
-      file.inputStream().use { it.copyTo(zip) }
-      zip.closeEntry()
-      count++
+    dir.listFiles()?.forEach { file ->
+      if (file.isDirectory) {
+        count += addDirToZip(zip, file, "$prefix/${file.name}")
+      } else if (file.isFile) {
+        zip.putNextEntry(ZipEntry("$prefix/${file.name}"))
+        file.inputStream().use { it.copyTo(zip) }
+        zip.closeEntry()
+        count++
+      }
     }
     return count
   }
