@@ -2,9 +2,10 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/SEA-Editor/releases)
 
-## Unreleased (Testing)
+## v1.0.0-beta.6
 - Merged **LazySano/SEA-editor** (`v0.25.0-alpha.1` & `v0.25.1-alpha.1`):
   - **Craft Desks:** Independent desks for visual typesetting (`VisualDesk`), timing (`TimeDesk`), karaoke (`SongDesk`), styling, and Lua (`DevDesk`) with `TimeEntry` frame/timestamp editing and ICU delimiter escaping.
+  - **In-App Release Prompt:** Added `ReleasePrompt()` checking `narutojawad/SEA-Editor` on resume alongside background release alerts.
 - **Display Scale (DPI):** Added UI scale slider (`70%`–`140%`) and presets (`75%`, `85%`, `100%`, `115%`, `130%`) in **Settings** (`Theme.kt`, `SeaHub.kt`).
 
 ## [v0.25.1-alpha.1](docs/releases/v0.25.1-alpha.1.md)
