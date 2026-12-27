@@ -2,6 +2,11 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/SEA-Editor/releases)
 
+## v1.0.0-beta.7
+- **In-App Cloud Sync & Automatic Backups:** Added in-app OAuth 2.0 + PKCE login for **Google Drive** and **Dropbox**, plus **WebDAV** support (`CloudSyncManager.kt`), and background scheduled backups via `WorkManager` (`CloudBackupWorker.kt`) with `6h` / `12h` / `24h` intervals and Wi-Fi only option.
+- **Full App Data & Customizable Backup Contents:** Added `BackupOptions` (**Customize backup contents**) so users can choose which categories to back up across cloud and manual local `.zip` exports: open projects & active subtitle, autosaves, imported fonts, external Lua scripts & extensions (`sea-extensions/`), and all user settings/glossary/tag/layout preferences.
+- **Direct Share & Local Export + Setup Guides:** Added direct **Upload to Drive / Dropbox (.zip)** share sheet export, **Save Backup to Local Storage (.zip)**, exact cloud save path display (`My Drive/SEA-Editor-Backup.zip`, `Apps/SEA Editor Backup/SEA-Editor-Backup.zip`), and in-app + [docs/CLOUD_BACKUP_GUIDE.md](docs/CLOUD_BACKUP_GUIDE.md) OAuth 2.0 + PKCE setup guides.
+
 ## v1.0.0-beta.6
 - **Cloud Backup & Restore (`.zip`):** Added 1-tap **Backup to Drive / File (.zip)** and **Restore from Backup (.zip)** in **Settings** (`CloudBackupManager.kt`) to export/import autosaves, fonts, and settings directly via Google Drive, OneDrive, or local storage.
 - Merged **LazySano/SEA-editor** (`v0.25.0-alpha.1` & `v0.25.1-alpha.1`):
