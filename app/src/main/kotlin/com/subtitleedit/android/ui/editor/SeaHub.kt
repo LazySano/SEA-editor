@@ -329,6 +329,24 @@ private fun SettingsContent(preferences: () -> Unit) {
   val repo = "https://github.com/" + UpdateChecker.DEFAULT_GITHUB_REPO
   val version = BuildConfig.VERSION_NAME
   var showCustomColorPicker by remember { mutableStateOf(false) }
+  var backupStatus by remember { mutableStateOf("") }
+  val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+    if (uri != null) scope.launch {
+      backupStatus = runCatching {
+        val count = withContext(Dispatchers.IO) { CloudBackupManager.exportBackupZip(context, uri) }
+        tr("Backed up $count file(s) to ZIP", "تم نسخ $count ملفًا احتياطيًا")
+      }.getOrElse { tr("Backup failed", "تعذّر النسخ الاحتياطي") }
+    }
+  }
+  val backupRestoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    if (uri != null) scope.launch {
+      backupStatus = runCatching {
+        val res = withContext(Dispatchers.IO) { CloudBackupManager.restoreBackupZip(context, uri) }
+        tr("Restored ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s)",
+          "تمت استعادة ${res.autosavesRestored} نسخة و${res.fontsRestored} خط")
+      }.getOrElse { tr("Restore failed", "تعذّرت الاستعادة") }
+    }
+  }
   var source by remember { mutableStateOf(UpdateSource.ORIGINAL) }
   var progress by remember { mutableStateOf<Float?>(null) }
   val system = "system" to tr("System","النظام")
@@ -391,6 +409,23 @@ private fun SettingsContent(preferences: () -> Unit) {
     Section(tr("Editing","التحرير"))
     Tile(Icons.Default.Tune,tr("Editor and backups","المحرّر والنسخ الاحتياطية"),
       tr("Reading speed, seeking and autosave","سرعة القراءة والتنقل والحفظ التلقائي"),preferences)
+    Tile(
+      Icons.Default.CloudUpload,
+      tr("Backup to Drive / File (.zip)","نسخ احتياطي إلى Drive / ملف (.zip)"),
+      tr("Save autosaves, fonts, and settings to Google Drive, OneDrive, or local storage","حفظ النسخ التلقائية والخطوط والإعدادات في Google Drive أو OneDrive أو الجهاز"),
+    ) {
+      backupExportLauncher.launch(CloudBackupManager.defaultBackupFileName())
+    }
+    Tile(
+      Icons.Default.CloudDownload,
+      tr("Restore from Backup (.zip)","استعادة من نسخة احتياطية (.zip)"),
+      tr("Import autosaves, fonts, and settings from a backup ZIP","استيراد النسخ التلقائية والخطوط والإعدادات من ملف ZIP"),
+    ) {
+      backupRestoreLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+    }
+    if (backupStatus.isNotBlank()) {
+      Text(backupStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+    }
     ReleaseAlertSettings()
     Choice(tr("Update source","مصدر التحديثات"),
       listOf("ORIGINAL" to tr("Main · Stable\nnarutojawad","الرئيسي · مستقر\nnarutojawad"),

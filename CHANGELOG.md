@@ -3,6 +3,7 @@
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/narutojawad/SEA-Editor/releases)
 
 ## v1.0.0-beta.6
+- **Cloud Backup & Restore (`.zip`):** Added 1-tap **Backup to Drive / File (.zip)** and **Restore from Backup (.zip)** in **Settings** (`CloudBackupManager.kt`) to export/import autosaves, fonts, and settings directly via Google Drive, OneDrive, or local storage.
 - Merged **LazySano/SEA-editor** (`v0.25.0-alpha.1` & `v0.25.1-alpha.1`):
   - **Craft Desks:** Independent desks for visual typesetting (`VisualDesk`), timing (`TimeDesk`), karaoke (`SongDesk`), styling, and Lua (`DevDesk`) with `TimeEntry` frame/timestamp editing and ICU delimiter escaping.
   - **In-App Release Prompt:** Added `ReleasePrompt()` checking `narutojawad/SEA-Editor` on resume alongside background release alerts.
