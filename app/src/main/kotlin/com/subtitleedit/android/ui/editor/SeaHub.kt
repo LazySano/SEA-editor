@@ -700,7 +700,9 @@ private fun CloudSyncSetupDialog(
   var webDavUser by remember(state.webDavUser) { mutableStateOf(state.webDavUser) }
   var webDavPass by remember { mutableStateOf("") }
   var dialogMsg by remember { mutableStateOf("") }
+  var showGuide by remember { mutableStateOf(false) }
   var testing by remember { mutableStateOf(false) }
+  val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
 
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -722,11 +724,39 @@ private fun CloudSyncSetupDialog(
         }
         when (tab) {
           CloudProvider.GOOGLE_DRIVE -> {
-            Text(
-              tr("Redirect URI: ${CloudSyncManager.REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.REDIRECT_URI}"),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(
+                tr("Redirect URI: ${CloudSyncManager.REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.REDIRECT_URI}"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+              )
+              TextButton(onClick = {
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString(CloudSyncManager.REDIRECT_URI))
+                dialogMsg = tr("Redirect URI copied","تم نسخ رابط إعادة التوجيه")
+              }) { Text(tr("Copy","نسخ")) }
+            }
+            TextButton(onClick = { showGuide = !showGuide }) {
+              Text(if (showGuide) tr("Hide setup guide","إخفاء دليل الإعداد") else tr("How to get Google OAuth Client ID?","كيف تحصل على معرّف Google OAuth؟"))
+            }
+            if (showGuide) {
+              Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Text(
+                  tr(
+                    "1. Open console.cloud.google.com → Enable Google Drive API.\n" +
+                      "2. OAuth consent screen → External → add your email as Test user.\n" +
+                      "3. Credentials → Create OAuth client ID (Android: package com.subtitleedit.android + SHA-1).\n" +
+                      "4. Paste the Client ID below and tap Sign in with Google.",
+                    "1. افتح console.cloud.google.com وفعّل Google Drive API.\n" +
+                      "2. في OAuth consent screen اختر External وأضف بريدك ضمن Test users.\n" +
+                      "3. من Credentials أنشئ OAuth client ID (Android: الحزمة com.subtitleedit.android + SHA-1).\n" +
+                      "4. الصق Client ID أدناه واضغط تسجيل الدخول عبر Google."
+                  ),
+                  style = MaterialTheme.typography.bodySmall,
+                  modifier = Modifier.padding(10.dp),
+                )
+              }
+            }
             OutlinedTextField(
               value = googleId,
               onValueChange = { googleId = it },
@@ -759,11 +789,41 @@ private fun CloudSyncSetupDialog(
             }
           }
           CloudProvider.ONEDRIVE -> {
-            Text(
-              tr("Redirect URI: ${CloudSyncManager.REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.REDIRECT_URI}"),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(
+                tr("Redirect URI: ${CloudSyncManager.REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.REDIRECT_URI}"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+              )
+              TextButton(onClick = {
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString(CloudSyncManager.REDIRECT_URI))
+                dialogMsg = tr("Redirect URI copied","تم نسخ رابط إعادة التوجيه")
+              }) { Text(tr("Copy","نسخ")) }
+            }
+            TextButton(onClick = { showGuide = !showGuide }) {
+              Text(if (showGuide) tr("Hide setup guide","إخفاء دليل الإعداد") else tr("How to get Azure Client ID?","كيف تحصل على معرّف Microsoft Azure؟"))
+            }
+            if (showGuide) {
+              Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Text(
+                  tr(
+                    "1. Open Azure Portal → App registrations → New registration.\n" +
+                      "2. Supported accounts: Any org directory + personal Microsoft accounts.\n" +
+                      "3. Redirect URI: Mobile & desktop → com.subtitleedit.android://oauth2redirect.\n" +
+                      "4. API permissions: Files.ReadWrite, User.Read, offline_access.\n" +
+                      "5. Copy Application (client) ID, paste below & Sign in with OneDrive.",
+                    "1. افتح بوابة Azure ← App registrations ← New registration.\n" +
+                      "2. نوع الحسابات: جميع المؤسسات + حسابات Microsoft الشخصية.\n" +
+                      "3. Redirect URI: اختر Mobile & desktop وأدخل com.subtitleedit.android://oauth2redirect.\n" +
+                      "4. الأذونات: Files.ReadWrite و User.Read و offline_access.\n" +
+                      "5. انسخ Application (client) ID والصقه أدناه."
+                  ),
+                  style = MaterialTheme.typography.bodySmall,
+                  modifier = Modifier.padding(10.dp),
+                )
+              }
+            }
             OutlinedTextField(
               value = oneDriveId,
               onValueChange = { oneDriveId = it },
