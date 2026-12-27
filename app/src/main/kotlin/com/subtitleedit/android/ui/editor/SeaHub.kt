@@ -663,7 +663,11 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
           }, color = MaterialTheme.colorScheme.primary)
           val parts = release.releaseNotes.split("## English")
           val notes = if (SeaPreferences.arabic && parts.first().isNotBlank()) parts.first() else parts.last()
-          if (notes.isNotBlank()) Text(notes.removePrefix("## العربية").replace("### ", "").trim(), maxLines = 8, overflow = TextOverflow.Ellipsis)
+          if (notes.isNotBlank()) Text(
+            notes.replace("<div dir=\"rtl\">", "").replace("</div>", "").replace("## العربية", "").replace("### ", "").trim(),
+            maxLines = 8,
+            overflow = TextOverflow.Ellipsis,
+          )
           TextButton(onClick = { links.openUri(release.htmlUrl) }) {
             Text(tr("View release on GitHub","عرض الإصدار على GitHub"))
           }
