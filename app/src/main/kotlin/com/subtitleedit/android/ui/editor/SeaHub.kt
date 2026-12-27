@@ -726,13 +726,13 @@ private fun CloudSyncSetupDialog(
           CloudProvider.GOOGLE_DRIVE -> {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
               Text(
-                tr("Redirect URI: ${CloudSyncManager.REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.REDIRECT_URI}"),
+                tr("Redirect URI: ${CloudSyncManager.GOOGLE_REDIRECT_URI}", "رابط إعادة التوجيه: ${CloudSyncManager.GOOGLE_REDIRECT_URI}"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
               )
               TextButton(onClick = {
-                clipboard.setText(androidx.compose.ui.text.AnnotatedString(CloudSyncManager.REDIRECT_URI))
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString(CloudSyncManager.GOOGLE_REDIRECT_URI))
                 dialogMsg = tr("Redirect URI copied","تم نسخ رابط إعادة التوجيه")
               }) { Text(tr("Copy","نسخ")) }
             }

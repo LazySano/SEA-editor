@@ -54,6 +54,7 @@ data class CloudSyncState(
 
 object CloudSyncManager {
   const val REDIRECT_URI = "com.subtitleedit.android://oauth2redirect"
+  const val GOOGLE_REDIRECT_URI = "com.subtitleedit.android:/oauth2redirect"
   const val DEFAULT_GOOGLE_CLIENT_ID = "1006618309621-grast7q1kae24u5h6e9oje1m9jn64ohe.apps.googleusercontent.com"
   const val DEFAULT_DROPBOX_APP_KEY = "95l7v493aslcil3"
   private const val PREFS_NAME = "cloud_sync"
@@ -130,7 +131,7 @@ object CloudSyncManager {
     val authUri = if (provider == CloudProvider.GOOGLE_DRIVE) {
       Uri.parse("https://accounts.google.com/o/oauth2/v2/auth").buildUpon()
         .appendQueryParameter("client_id", trimmedId)
-        .appendQueryParameter("redirect_uri", REDIRECT_URI)
+        .appendQueryParameter("redirect_uri", GOOGLE_REDIRECT_URI)
         .appendQueryParameter("response_type", "code")
         .appendQueryParameter("scope", "https://www.googleapis.com/auth/drive.file openid email")
         .appendQueryParameter("code_challenge", challenge)
@@ -184,11 +185,13 @@ object CloudSyncManager {
         "https://api.dropboxapi.com/oauth2/token"
       }
 
+      val redirectUri = if (provider == CloudProvider.GOOGLE_DRIVE) GOOGLE_REDIRECT_URI else REDIRECT_URI
+
       val form = FormBody.Builder()
         .add("client_id", clientId)
         .add("code", code)
         .add("code_verifier", verifier)
-        .add("redirect_uri", REDIRECT_URI)
+        .add("redirect_uri", redirectUri)
         .add("grant_type", "authorization_code")
         .build()
 

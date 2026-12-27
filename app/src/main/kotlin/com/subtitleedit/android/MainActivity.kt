@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
 
   private fun accept(intent: Intent) {
     val uri = intent.data ?: return
-    if (uri.scheme == "com.subtitleedit.android" && uri.host == "oauth2redirect") {
+    if (uri.scheme == "com.subtitleedit.android" && (uri.host == "oauth2redirect" || uri.path == "/oauth2redirect")) {
       lifecycleScope.launch {
         CloudSyncManager.handleAuthRedirect(this@MainActivity, uri)
       }
