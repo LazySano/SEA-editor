@@ -11,6 +11,22 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
+data class BackupOptions(
+  val includeProjects: Boolean = true,
+  val includeAutosaves: Boolean = true,
+  val includeFonts: Boolean = true,
+  val includeExtensions: Boolean = true,
+  val includePrefs: Boolean = true,
+) {
+  fun selectedCount(): Int = listOf(
+    includeProjects,
+    includeAutosaves,
+    includeFonts,
+    includeExtensions,
+    includePrefs,
+  ).count { it }
+}
+
 data class BackupRestoreSummary(
   val autosavesRestored: Int,
   val fontsRestored: Int,
@@ -36,16 +52,38 @@ object CloudBackupManager {
     return "SEA-Editor-Backup-$stamp.zip"
   }
 
+  fun getBackupOptions(context: Context): BackupOptions {
+    val p = context.getSharedPreferences("cloud_sync", Context.MODE_PRIVATE)
+    return BackupOptions(
+      includeProjects = p.getBoolean("opt_projects", true),
+      includeAutosaves = p.getBoolean("opt_autosaves", true),
+      includeFonts = p.getBoolean("opt_fonts", true),
+      includeExtensions = p.getBoolean("opt_extensions", true),
+      includePrefs = p.getBoolean("opt_prefs", true),
+    )
+  }
+
+  fun saveBackupOptions(context: Context, options: BackupOptions) {
+    context.getSharedPreferences("cloud_sync", Context.MODE_PRIVATE).edit()
+      .putBoolean("opt_projects", options.includeProjects)
+      .putBoolean("opt_autosaves", options.includeAutosaves)
+      .putBoolean("opt_fonts", options.includeFonts)
+      .putBoolean("opt_extensions", options.includeExtensions)
+      .putBoolean("opt_prefs", options.includePrefs)
+      .apply()
+  }
+
   fun exportBackupZip(
     context: Context,
     destUri: Uri,
     currentDocument: SubtitleDocument? = null,
     encoding: TextEncodingOption = TextEncodingOption.UTF8_BOM,
     fallbackStyle: AssStyleConfig = AssStyleConfig(),
+    options: BackupOptions = getBackupOptions(context),
   ): Int {
     val stream = context.contentResolver.openOutputStream(destUri)
       ?: error("Unable to open destination file")
-    return exportBackupZipToStream(context, stream, currentDocument, encoding, fallbackStyle)
+    return exportBackupZipToStream(context, stream, currentDocument, encoding, fallbackStyle, options)
   }
 
   fun exportBackupZipToCache(
@@ -53,12 +91,13 @@ object CloudBackupManager {
     currentDocument: SubtitleDocument? = null,
     encoding: TextEncodingOption = TextEncodingOption.UTF8_BOM,
     fallbackStyle: AssStyleConfig = AssStyleConfig(),
+    options: BackupOptions = getBackupOptions(context),
   ): Pair<File, Int> {
     val dir = File(context.cacheDir, "backups").apply {
       if (exists()) listFiles()?.forEach { it.delete() } else mkdirs()
     }
     val outFile = File(dir, defaultBackupFileName())
-    val count = exportBackupZipToStream(context, outFile.outputStream(), currentDocument, encoding, fallbackStyle)
+    val count = exportBackupZipToStream(context, outFile.outputStream(), currentDocument, encoding, fallbackStyle, options)
     return outFile to count
   }
 
@@ -68,30 +107,41 @@ object CloudBackupManager {
     currentDocument: SubtitleDocument?,
     encoding: TextEncodingOption,
     fallbackStyle: AssStyleConfig,
+    options: BackupOptions,
   ): Int {
     var count = 0
     ZipOutputStream(stream.buffered()).use { zip ->
-      count += addDirToZip(zip, AutosaveManager.getAutosaveDir(context), "autosave")
-      count += addDirToZip(zip, FontManager.getFontsDir(context), "fonts")
-      count += addDirToZip(zip, File(context.noBackupFilesDir, "projects-v1"), "projects-v1")
-      count += addDirToZip(zip, File(context.noBackupFilesDir, "sea-extensions"), "sea-extensions")
-      if (currentDocument != null && currentDocument.cues.isNotEmpty()) {
-        val styleOverride = if (currentDocument.format == SubtitleFormat.ASS && currentDocument.assHeader == null) fallbackStyle else null
-        val text = SubtitleSerializer.serialize(currentDocument, currentDocument.format, styleOverride)
-        val bytes = BatchConvertTools.encodeText(text, encoding)
-        val name = currentDocument.fileName.ifBlank { "untitled.${currentDocument.format.extension}" }
-        zip.putNextEntry(ZipEntry("current/$name"))
-        zip.write(bytes)
-        zip.closeEntry()
-        count++
+      if (options.includeAutosaves) {
+        count += addDirToZip(zip, AutosaveManager.getAutosaveDir(context), "autosave")
       }
-      val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
-      if (prefsDir.isDirectory) {
-        prefsDir.listFiles()?.filter { it.isFile && it.name in ALLOWED_PREFS }?.forEach { file ->
-          zip.putNextEntry(ZipEntry("prefs/${file.name}"))
-          file.inputStream().use { it.copyTo(zip) }
+      if (options.includeFonts) {
+        count += addDirToZip(zip, FontManager.getFontsDir(context), "fonts")
+      }
+      if (options.includeProjects) {
+        count += addDirToZip(zip, File(context.noBackupFilesDir, "projects-v1"), "projects-v1")
+        if (currentDocument != null && currentDocument.cues.isNotEmpty()) {
+          val styleOverride = if (currentDocument.format == SubtitleFormat.ASS && currentDocument.assHeader == null) fallbackStyle else null
+          val text = SubtitleSerializer.serialize(currentDocument, currentDocument.format, styleOverride)
+          val bytes = BatchConvertTools.encodeText(text, encoding)
+          val name = currentDocument.fileName.ifBlank { "untitled.${currentDocument.format.extension}" }
+          zip.putNextEntry(ZipEntry("current/$name"))
+          zip.write(bytes)
           zip.closeEntry()
           count++
+        }
+      }
+      if (options.includeExtensions) {
+        count += addDirToZip(zip, File(context.noBackupFilesDir, "sea-extensions"), "sea-extensions")
+      }
+      if (options.includePrefs) {
+        val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
+        if (prefsDir.isDirectory) {
+          prefsDir.listFiles()?.filter { it.isFile && it.name in ALLOWED_PREFS }?.forEach { file ->
+            zip.putNextEntry(ZipEntry("prefs/${file.name}"))
+            file.inputStream().use { it.copyTo(zip) }
+            zip.closeEntry()
+            count++
+          }
         }
       }
     }

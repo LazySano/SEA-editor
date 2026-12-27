@@ -330,6 +330,8 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
   val version = BuildConfig.VERSION_NAME
   var showCustomColorPicker by remember { mutableStateOf(false) }
   var showCloudSetup by remember { mutableStateOf(false) }
+  var showBackupCustomize by remember { mutableStateOf(false) }
+  var backupOptions by remember { mutableStateOf(CloudBackupManager.getBackupOptions(context)) }
   var cloudBusy by remember { mutableStateOf(false) }
   val syncState by CloudSyncManager.state.collectAsState()
   LaunchedEffect(Unit) { CloudSyncManager.refreshState(context) }
@@ -518,6 +520,25 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
         onStatus = { backupStatus = it },
       )
     }
+    if (showBackupCustomize) {
+      BackupCustomizeDialog(
+        options = backupOptions,
+        onDismiss = { showBackupCustomize = false },
+        onSave = { updated ->
+          backupOptions = updated
+          CloudBackupManager.saveBackupOptions(context, updated)
+          showBackupCustomize = false
+        },
+      )
+    }
+    Tile(
+      Icons.Default.Checklist,
+      tr("Customize backup contents","تخصيص محتوى النسخة الاحتياطية"),
+      tr("${backupOptions.selectedCount()} / 5 categories selected (applies to cloud & local backups)",
+        "تم تحديد ${backupOptions.selectedCount()} من 5 فئات (ينطبق على النسخ السحابي والمحلي)"),
+    ) {
+      showBackupCustomize = true
+    }
     Tile(
       Icons.Default.CloudUpload,
       tr("Upload to Drive / OneDrive (.zip)","رفع إلى Drive / OneDrive (.zip)"),
@@ -551,8 +572,8 @@ private fun SettingsContent(state: EditorUiState, preferences: () -> Unit) {
     }
     Tile(
       Icons.Default.SaveAlt,
-      tr("Save Backup to Files (.zip)","حفظ النسخة في الملفات (.zip)"),
-      tr("Pick a local folder, Google Drive, or OneDrive location in the file picker","اختر مجلدًا محليًا أو Google Drive أو OneDrive من منتقي الملفات"),
+      tr("Save Backup to Local Storage (.zip)","حفظ النسخة في وحدة التخزين المحلية (.zip)"),
+      tr("Save a manual .zip backup to Downloads or any local folder","حفظ نسخة يدوية بصيغة ‎.zip في التنزيلات أو أي مجلد محلي"),
     ) {
       backupExportLauncher.launch(CloudBackupManager.defaultBackupFileName())
     }
@@ -831,5 +852,63 @@ private fun CloudSyncSetupDialog(
       }
     },
     confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Close","إغلاق")) } },
+  )
+}
+
+@Composable
+private fun BackupCustomizeDialog(
+  options: BackupOptions,
+  onDismiss: () -> Unit,
+  onSave: (BackupOptions) -> Unit,
+) {
+  var current by remember(options) { mutableStateOf(options) }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(tr("Customize Backup","تخصيص النسخة الاحتياطية")) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val items = listOf(
+          Triple(
+            current.includeProjects,
+            tr("Open projects & active subtitle","المشاريع المفتوحة والترجمة الحالية"),
+          ) { v: Boolean -> current = current.copy(includeProjects = v) },
+          Triple(
+            current.includeAutosaves,
+            tr("Autosaves","النسخ التلقائية"),
+          ) { v: Boolean -> current = current.copy(includeAutosaves = v) },
+          Triple(
+            current.includeFonts,
+            tr("Imported fonts","الخطوط المستوردة"),
+          ) { v: Boolean -> current = current.copy(includeFonts = v) },
+          Triple(
+            current.includeExtensions,
+            tr("External Lua scripts & extensions","سكربتات Lua والإضافات الخارجية"),
+          ) { v: Boolean -> current = current.copy(includeExtensions = v) },
+          Triple(
+            current.includePrefs,
+            tr("Settings, glossary, tags & layouts","الإعدادات والقاموس والوسوم والتخطيطات"),
+          ) { v: Boolean -> current = current.copy(includePrefs = v) },
+        )
+        items.forEach { (checked, label, onToggle) ->
+          Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Checkbox(checked = checked, onCheckedChange = onToggle)
+          }
+        }
+      }
+    },
+    confirmButton = {
+      Button(
+        enabled = current.selectedCount() > 0,
+        onClick = { onSave(current) },
+      ) { Text(tr("Save","حفظ")) }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) { Text(tr("Cancel","إلغاء")) }
+    },
   )
 }
