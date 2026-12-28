@@ -152,7 +152,7 @@ class SeaNavigationTest {
     ui.onNodeWithText("العربية").performClick()
     ui.onNodeWithText("لغة التطبيق").assertExists()
     snapshot("settings")
-    ui.onNodeWithText("النسخ الاحتياطي والاستعادة").performScrollTo().performClick()
+    ui.onNode(hasText("النسخ الاحتياطي والاستعادة") and !hasAnyAncestor(hasTestTag("release-highlights"))).performScrollTo().performClick()
     ui.onNodeWithText("تخصيص محتوى النسخة الاحتياطية").performScrollTo().assertIsDisplayed()
     ui.onNodeWithContentDescription("إغلاق").performClick()
     ui.onNodeWithTag("release-highlights").performScrollTo()
