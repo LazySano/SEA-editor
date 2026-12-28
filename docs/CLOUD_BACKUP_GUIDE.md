@@ -1,6 +1,6 @@
 # SEA Editor · النسخ الاحتياطي والاستعادة
 
-**في فرع التطوير** افتح الإعدادات ← النسخ الاحتياطي والاستعادة. لا تحتاج إلى حساب لحفظ نسخة محلية أو مشاركتها.
+**من الإصدار v0.26.0-alpha.1** افتح الإعدادات ← النسخ الاحتياطي والاستعادة. لا تحتاج إلى حساب لحفظ نسخة محلية أو مشاركتها.
 
 1. اختر **تخصيص محتوى النسخة الاحتياطية**. يمكنك تضمين المشاريع المفتوحة والنسخ التلقائية والخطوط والإضافات وإعدادات التحرير والتخطيطات.
 2. اختر **حفظ النسخة في وحدة التخزين المحلية** وحدّد المكان، أو **مشاركة ملف ZIP** لإرساله عبر تطبيق من اختيارك. الأرشيف غير مشفّر، وقد يحتوي على نصوص خاصة وسكربتات. لا يشمل بيانات الدخول السحابي أو ملفات الفيديو.
@@ -12,7 +12,7 @@
 
 ## English
 
-From the development build, open **Settings → Backup and restore**. Use **Share ZIP** or save locally without linking an account. ZIP files are unencrypted. Review their contents before sharing. Video files and cloud login credentials are excluded.
+In v0.26.0-alpha.1 or later, open **Settings → Backup and restore**. Use **Share ZIP** or save locally without linking an account. ZIP files are unencrypted. Review their contents before sharing. Video files and cloud login credentials are excluded.
 
 Restore only trusted backups. Projects open as new tabs alongside your work. Relink videos manually. Matching fonts, scripts and portable preferences may be replaced. Reopen the editor to reload cached preferences. Restore supports up to 4,096 entries and 256 MiB of expanded data. Use separate local archives for large collections.
 

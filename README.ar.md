@@ -2,9 +2,9 @@
 <h1 align="center">SEA Editor</h1>
 <p align="center"><strong>تحرير الترجمة وضبط التوقيت والكاريوكي على أندرويد</strong><br>Android 8.0+ · ASS / SRT / VTT · libass · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.1-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق · v0.25.1-alpha.1</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.25.1-alpha.1">تفاصيل الإصدار</a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.1-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.26.0-alpha.1/SEA-editor.apk"><strong>تحميل التطبيق · v0.26.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.26.0-alpha.1">تفاصيل الإصدار</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.26.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
 
@@ -21,14 +21,20 @@
 <a id="new"></a>
 <a id="whats-new--v0250-alpha1"></a>
 
-## الجديد · v0.25.1-alpha.1
+<a id="whats-new--v0251-alpha1"></a>
 
-- **التراجع والإعادة** أصبحت الكتابة المتصلة في السطر نفسه خطوة واحدة. يبدأ لصق عدة أحرف خطوة مستقلة، ويُعاد جدولة الحفظ التلقائي بعد التراجع والإعادة.
-- **التوقيت** اضغط على البداية أو النهاية لإدخال الوقت بصيغة ASS أو SRT بالأرقام العربية أو الإنجليزية. لإدخال رقم الإطار، افحص الفيديو أو استورد توقيت الإطارات أولًا. مرّر صف التوقيت أفقيًا على الشاشات الصغيرة.
-- **التنبيهات** تظهر نافذة داخل التطبيق عند توفر تحديث من LazySano حتى دون إذن إشعارات أندرويد. يمكنك تخطّي الإصدار أو تعطيل التنبيهات.
-- **التنزيل** يعطي التطبيق الأولوية لملف SEA-editor.apk ويقبل بديلًا واحدًا يطابق شروط الاسم ورابط الإصدار. قد يمنع اختلاف التوقيع تثبيت نسخة المصدر الأصلي فوق نسختك.
+## الجديد · v0.26.0-alpha.1
 
-[جميع التغييرات والقيود](docs/releases/v0.25.1-alpha.1.md) · [دليل مساحات العمل والأدوات](docs/releases/v0.25.0-alpha.1.md) · [سكربتات Aegisub](#lua)
+افتح **الإعدادات ← النسخ الاحتياطي والاستعادة** وجرّب حفظ نسخة محلية قبل ربط أي حساب.
+
+- **اختر محتويات النسخة.** احفظ المشاريع المفتوحة والترجمة الحالية والنسخ التلقائية والخطوط والإضافات والتفضيلات في ملف ZIP. يمكنك مشاركته مع تطبيق تخزين دون تسجيل دخول داخل SEA Editor.
+- **استعد عملك في تبويبات منفصلة.** يبقى المشروع النشط مفتوحًا. أعد ربط الفيديو يدويًا، وراجع الملفات المطابقة قبل الاستعادة لأنها قد تُستبدل.
+- **جدوِل النسخ السحابي.** اربط Google Drive أو Dropbox أو WebDAV واختر كل ٦ أو ١٢ أو ٢٤ ساعة. يمكنك حصر الرفع بشبكة غير محدودة. تتوقف الجدولة عند تغيير الحساب.
+- **اضبط مقياس العرض** بين ٧٠٪ و١٤٠٪ من الإعدادات. تعرض نافذة التحديث النص دون وسوم تنسيق GitHub، وتبقى تنبيهاتك مرتبطة بمستودع LazySano.
+
+> ملفات ZIP غير مشفّرة ولا تتضمن الفيديو أو بيانات الدخول السحابي. يتطلب الربط المباشر مع Google أو Dropbox إعداد معرّف عميل أو مفتاح تطبيق. اختُبرت الاستعادة المحلية على المحاكي، ولم تُختبر حسابات سحابية حقيقية.
+
+[دليل النسخ والاستعادة](docs/CLOUD_BACKUP_GUIDE.md) · [جميع التغييرات والقيود](docs/releases/v0.26.0-alpha.1.md) · [مساحات العمل](docs/releases/v0.25.0-alpha.1.md) · [سكربتات Aegisub](#lua)
 
 <p align="center"><a href="docs/screenshots/sea-settings.png"><img width="30%" src="docs/screenshots/sea-settings.png" alt="الإعدادات"></a> &nbsp; <a href="docs/screenshots/sea-whats-new.png"><img width="30%" src="docs/screenshots/sea-whats-new.png" alt="بطاقات الجديد في هذا الإصدار"></a> &nbsp; <a href="docs/extensions/images/preview.png"><img width="30%" src="docs/extensions/images/preview.png" alt="معاينة طبقات libass"></a></p>
 
@@ -74,8 +80,6 @@
 | kara-templater.lua | توليد تأثيرات من قالب مقاطع |
 
 </details>
-
-**في فرع التطوير** · [دليل النسخ الاحتياطي والاستعادة](docs/CLOUD_BACKUP_GUIDE.md) · من الإعدادات يمكنك أيضًا ضبط مقياس الواجهة بين ٧٠٪ و١٤٠٪.
 
 <a id="workspace"></a>
 

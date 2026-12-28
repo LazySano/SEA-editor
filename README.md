@@ -2,9 +2,9 @@
 <h1 align="center">SEA Editor</h1>
 <p align="center"><strong>Subtitle editing, timing and karaoke on Android</strong><br>Android 8.0+ · ASS / SRT / VTT · libass · Material 3 Expressive</p>
 <p align="center">
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.1-alpha.1/SEA-editor.apk"><strong>Download APK · v0.25.1-alpha.1</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.25.1-alpha.1">Release notes</a> &nbsp; · &nbsp;
-  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.25.1-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.26.0-alpha.1/SEA-editor.apk"><strong>Download APK · v0.26.0-alpha.1</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/tag/v0.26.0-alpha.1">Release notes</a> &nbsp; · &nbsp;
+  <a href="https://github.com/LazySano/SEA-editor/releases/download/v0.26.0-alpha.1/SHA256SUMS">SHA-256</a> &nbsp; · &nbsp;
   <a href="README.ar.md">العربية</a>
 </p>
 
@@ -19,14 +19,20 @@ Open a subtitle file or extract a text track from MKV. Edit alongside video, dra
 <a id="new"></a>
 <a id="whats-new--v0250-alpha1"></a>
 
-## What’s new · v0.25.1-alpha.1
+<a id="whats-new--v0251-alpha1"></a>
 
-- **Undo and redo** now group consecutive typing on one line. Pasting several characters starts a separate step. Undo and redo reschedule autosave.
-- **Timing** lets you tap Start or End to enter ASS or SRT timestamps with Arabic or Western digits. Scan the video or import timecodes to enter a frame number. Scroll the timing row horizontally on small screens.
-- **Update alerts** appear in the app for new LazySano releases even without Android notification permission. Skip a version or disable alerts in Settings.
-- **Downloads** prefer SEA-editor.apk and accept a single alternative matching the filename and release URL rules. A different signing key may prevent installing the upstream build over this app.
+## What’s new · v0.26.0-alpha.1
 
-[Full notes and limitations](docs/releases/v0.25.1-alpha.1.md#english) · [Workspace and tool guide](docs/releases/v0.25.0-alpha.1.md#english) · [Aegisub macros](#lua)
+Open **Settings → Backup and restore** and try a local backup before linking an account.
+
+- **Choose what to save.** Include open projects and the current subtitle, autosaves, fonts, extensions and preferences in a ZIP. Share it with a storage app without signing in through SEA Editor.
+- **Restore into separate tabs.** Your active project stays open. Relink videos manually and review matching files before restoring, as they may be replaced.
+- **Schedule cloud backups.** Connect Google Drive, Dropbox or WebDAV and choose 6, 12 or 24 hours. Optionally require an unmetered network. Switching accounts turns scheduling off.
+- **Adjust display scale** from 70% to 140% in Settings. Release previews hide GitHub formatting tags. Automatic alerts still come only from LazySano.
+
+> ZIP files are unencrypted and exclude videos and cloud credentials. Direct Google or Dropbox sign-in requires a configured client ID or app key. Local restore was tested on the emulator. Live cloud accounts have not been tested.
+
+[Backup and restore guide](docs/CLOUD_BACKUP_GUIDE.md#english) · [Full notes and limitations](docs/releases/v0.26.0-alpha.1.md#english) · [Workspaces](docs/releases/v0.25.0-alpha.1.md#english) · [Aegisub macros](#lua)
 
 <p align="center"><a href="docs/screenshots/sea-settings.png"><img width="30%" src="docs/screenshots/sea-settings.png" alt="Settings"></a> &nbsp; <a href="docs/screenshots/sea-whats-new.png"><img width="30%" src="docs/screenshots/sea-whats-new.png" alt="Interactive release notes"></a> &nbsp; <a href="docs/extensions/images/preview.png"><img width="30%" src="docs/extensions/images/preview.png" alt="libass preview of generated layers"></a></p>
 
@@ -72,8 +78,6 @@ The tests cover specific inputs using the original scripts. They do not guarante
 | kara-templater.lua | Generate effects from a syllable template |
 
 </details>
-
-**Development branch** · [Backup and restore guide](docs/CLOUD_BACKUP_GUIDE.md#english) · Settings also includes display scaling from 70% to 140%.
 
 <a id="workspace"></a>
 
