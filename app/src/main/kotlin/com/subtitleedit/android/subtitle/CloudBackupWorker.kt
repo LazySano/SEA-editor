@@ -24,6 +24,8 @@ class CloudBackupWorker(
       CloudBackupManager.exportBackupZipToCache(applicationContext)
     }.getOrElse { return Result.retry() }
 
+    val current = CloudSyncManager.refreshState(applicationContext)
+    if(isStopped || !current.autoBackupEnabled || current.activeProvider != st.activeProvider){zipFile.delete();return Result.success()}
     val upload = try { CloudSyncManager.uploadBackupFile(applicationContext, zipFile) } finally { zipFile.delete() }
     return if (upload.isSuccess) Result.success() else Result.retry()
   }

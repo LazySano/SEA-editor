@@ -25,6 +25,41 @@ class ProjectTest {
   }
   private fun tabs(activity: MainActivity) = ViewModelProvider(activity)[ProjectTabs::class.java]
 
+  @Test fun settingsRoundTripAndInvalidArchive() {
+    val prefs=ctx.getSharedPreferences("sea",0)
+    val previous=prefs.all["uiScale"] as? Float
+    val cloud=ctx.getSharedPreferences("cloud_sync",0)
+    val bad=File.createTempFile("bad-archive",".zip",ctx.cacheDir)
+    try {
+      cloud.edit().putString("test_value","not-exported").commit()
+      prefs.edit().putFloat("uiScale",1.15f).commit()
+      val archive=CloudBackupManager.exportBackupZipToCache(ctx,options=BackupOptions(false,false,false,false,true)).first
+      try {
+        java.util.zip.ZipFile(archive).use { zip ->
+          assertNull(zip.getEntry("prefs/cloud_sync.xml"))
+          assertNotNull(zip.getEntry("prefs/sea.xml"))
+        }
+        prefs.edit().putFloat("uiScale",1f).commit()
+        CloudBackupManager.restoreBackupZipFromFile(ctx,archive)
+        assertEquals(1.15f,prefs.getFloat("uiScale",0f),0.001f)
+      }finally {archive.delete()}
+      java.util.zip.ZipOutputStream(bad.outputStream()).use { out ->
+        out.putNextEntry(java.util.zip.ZipEntry("autosave/test-incomplete.srt"))
+        out.write("test".toByteArray())
+        out.closeEntry()
+        out.putNextEntry(java.util.zip.ZipEntry("../invalid"))
+        out.closeEntry()
+      }
+      assertTrue(runCatching { CloudBackupManager.restoreBackupZipFromFile(ctx,bad) }.isFailure)
+      assertFalse(File(AutosaveManager.getAutosaveDir(ctx),"test-incomplete.srt").exists())
+    }finally {
+      bad.delete()
+      cloud.edit().remove("test_value").commit()
+      if(previous==null)prefs.edit().remove("uiScale").commit() else prefs.edit().putFloat("uiScale",previous).commit()
+      io.runOnMainSync { com.subtitleedit.android.ui.theme.SeaPreferences.initialize(ctx) }
+    }
+  }
+
   @Test fun externalOpenTrackEditsAndColdRestore() {
     val resolver = ctx.contentResolver
     val uri = requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,ContentValues().apply {

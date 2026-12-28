@@ -715,7 +715,7 @@ private fun CloudSyncSetupDialog(
                       onStatus(it)
                       onDismiss()
                     }.onFailure {
-                      dialogMsg = it.message ?: tr("Connection failed","فشل الاتصال")
+                      dialogMsg = tr("Check HTTPS address and credentials","تحقق من عنوان HTTPS وبيانات الدخول")
                     }
                   }
                 },
@@ -745,7 +745,7 @@ private fun BackupCustomizeDialog(
     onDismissRequest = onDismiss,
     title = { Text(tr("Customize Backup","تخصيص النسخة الاحتياطية")) },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val items = listOf(
           Triple(
             current.includeProjects,
@@ -827,8 +827,8 @@ private fun BackupScreen(tabs:ProjectTabs,state:EditorUiState,close:()->Unit){
       backupStatus = runCatching {
         val res = withContext(Dispatchers.IO) { CloudBackupManager.restoreBackupZip(context, uri) }
         tabs.importProjects(res.tabs)
-        tr("Restored ${res.projectsRestored} project(s), ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s), ${res.extensionsRestored} script(s)",
-          "تمت استعادة ${res.projectsRestored} مشروع و${res.autosavesRestored} نسخة و${res.fontsRestored} خط و${res.extensionsRestored} سكربت")
+        tr("Restored ${res.projectsRestored} project(s), ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s), ${res.extensionsRestored} script(s), ${res.prefsRestored} settings file(s)",
+          "تمت استعادة ${res.projectsRestored} مشروع و${res.autosavesRestored} نسخة و${res.fontsRestored} خط و${res.extensionsRestored} سكربت و${res.prefsRestored} ملف إعدادات")
       }.getOrElse { tr("Restore failed", "تعذّرت الاستعادة") }
     } }
   }
@@ -914,7 +914,7 @@ private fun BackupScreen(tabs:ProjectTabs,state:EditorUiState,close:()->Unit){
             Text(providerLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             val remotePath = when (syncState.activeProvider) {
               CloudProvider.GOOGLE_DRIVE -> "My Drive/SEA-Editor-Backup.zip"
-              CloudProvider.DROPBOX -> "Apps/SEA Editor Backup/SEA-Editor-Backup.zip"
+              CloudProvider.DROPBOX -> tr("Apps/<app name>/SEA-Editor-Backup.zip","Apps/<اسم التطبيق>/SEA-Editor-Backup.zip")
               CloudProvider.WEBDAV -> "${syncState.webDavUrl.trimEnd('/')}/SEA-Editor/SEA-Editor-Backup.zip"
               CloudProvider.NONE -> ""
             }
@@ -945,7 +945,7 @@ private fun BackupScreen(tabs:ProjectTabs,state:EditorUiState,close:()->Unit){
                     CloudBackupManager.exportBackupZipToCache(context, state.document, state.encoding, state.assStyleConfig)
                   }
                   try { CloudSyncManager.uploadBackupFile(context, zipFile).getOrThrow() } finally { zipFile.delete() }
-                }.getOrElse { it.message ?: tr("Cloud upload failed","فشل الرفع السحابي") }
+                }.getOrElse { tr("Check connection, account and backup size.","تحقّق من الاتصال والحساب وحجم النسخة.") }
                 cloudBusy = false
               }
             },
@@ -964,9 +964,9 @@ private fun BackupScreen(tabs:ProjectTabs,state:EditorUiState,close:()->Unit){
                   val file = CloudSyncManager.downloadLatestBackupToCache(context).getOrThrow()
                   val res = withContext(Dispatchers.IO) { try { CloudBackupManager.restoreBackupZipFromFile(context, file) } finally { file.delete() } }
                   tabs.importProjects(res.tabs)
-                  tr("Restored ${res.projectsRestored} project(s), ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s), ${res.extensionsRestored} script(s)",
-                    "تمت استعادة ${res.projectsRestored} مشروع و${res.autosavesRestored} نسخة و${res.fontsRestored} خط و${res.extensionsRestored} سكربت")
-                }.getOrElse { it.message ?: tr("Cloud restore failed","فشلت الاستعادة السحابية") }
+                  tr("Restored ${res.projectsRestored} project(s), ${res.autosavesRestored} backup(s), ${res.fontsRestored} font(s), ${res.extensionsRestored} script(s), ${res.prefsRestored} settings file(s)",
+                    "تمت استعادة ${res.projectsRestored} مشروع و${res.autosavesRestored} نسخة و${res.fontsRestored} خط و${res.extensionsRestored} سكربت و${res.prefsRestored} ملف إعدادات")
+                }.getOrElse { tr("Cloud restore failed","فشلت الاستعادة السحابية") }
                 cloudBusy = false
               } }
             },
@@ -980,7 +980,7 @@ private fun BackupScreen(tabs:ProjectTabs,state:EditorUiState,close:()->Unit){
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
           Column(Modifier.weight(1f)) {
             Text(tr("Automatic scheduled backups","نسخ احتياطي تلقائي مجدول"), style = MaterialTheme.typography.titleSmall)
-            Text(tr("Uploads projects, autosaves, fonts, Lua scripts & settings in background","يرفع المشاريع والنسخ والخطوط وسكربتات Lua والإعدادات في الخلفية"),
+            Text(tr("Uploads selected categories. Switching accounts turns scheduling off.","يرفع الفئات المحددة فقط. عند تغيير الحساب تتوقف الجدولة حتى تعيد تفعيلها."),
               style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
           }
           Switch(
@@ -992,19 +992,18 @@ private fun BackupScreen(tabs:ProjectTabs,state:EditorUiState,close:()->Unit){
           )
         }
         if (syncState.autoBackupEnabled) {
-          Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+          Strip {
             listOf(6, 12, 24).forEach { hrs ->
               FilterChip(
                 selected = syncState.autoBackupIntervalHours == hrs,
                 onClick = { CloudSyncManager.setAutoBackup(context, true, hrs, syncState.autoBackupWifiOnly) },
-                label = { Text("${hrs}h") },
+                label = { Text(tr("${hrs}h","$hrs س")) },
               )
             }
-            Spacer(Modifier.weight(1f))
             FilterChip(
               selected = syncState.autoBackupWifiOnly,
               onClick = { CloudSyncManager.setAutoBackup(context, true, syncState.autoBackupIntervalHours, !syncState.autoBackupWifiOnly) },
-              label = { Text(tr("Wi-Fi only","Wi-Fi فقط")) },
+              label = { Text(tr("Unmetered network only","شبكة غير محدودة فقط")) },
             )
           }
         }

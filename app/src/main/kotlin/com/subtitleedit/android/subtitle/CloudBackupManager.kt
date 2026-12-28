@@ -39,6 +39,7 @@ internal data class BackupRestoreSummary(
 )
 
 internal object CloudBackupManager {
+  private val portableSettings=setOf("cps","autoSeek","autosave","appearance","themeAccent","customColorArgb","uiScale","language")
   private val ALLOWED_PREFS = setOf(
     "sea.xml",
     "history.xml",
@@ -84,9 +85,12 @@ internal object CloudBackupManager {
     fallbackStyle: AssStyleConfig = AssStyleConfig(),
     options: BackupOptions = getBackupOptions(context),
   ): Int {
-    val stream = context.contentResolver.openOutputStream(destUri)
-      ?: error("Unable to open destination file")
-    return exportBackupZipToStream(context, stream, currentDocument, encoding, fallbackStyle, options)
+    val (archive,count)=exportBackupZipToCache(context,currentDocument,encoding,fallbackStyle,options)
+    try {
+      val stream=context.contentResolver.openOutputStream(destUri,"wt") ?: error("Unable to open destination file")
+      stream.use { out->archive.inputStream().use { it.copyTo(out) } }
+      return count
+    } finally { archive.delete() }
   }
 
   fun exportBackupZipToCache(
@@ -101,8 +105,11 @@ internal object CloudBackupManager {
       listFiles()?.filter { it.isFile && System.currentTimeMillis()-it.lastModified()>86400000L }?.forEach { it.delete() }
     }
     val outFile = File.createTempFile("SEA-Backup-", ".zip", dir)
-    val count = exportBackupZipToStream(context, outFile.outputStream(), currentDocument, encoding, fallbackStyle, options)
-    return outFile to count
+    try {
+      val count = exportBackupZipToStream(context, outFile.outputStream(), currentDocument, encoding, fallbackStyle, options)
+      check(count>0)
+      return outFile to count
+    }catch(e:Throwable){outFile.delete();throw e}
   }
 
   private fun exportBackupZipToStream(
@@ -138,17 +145,42 @@ internal object CloudBackupManager {
         count += addDirToZip(zip, File(context.noBackupFilesDir, "sea-extensions"), "sea-extensions")
       }
       if (options.includePrefs) {
-        val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
-        if (prefsDir.isDirectory) {
-          prefsDir.listFiles()?.filter { it.isFile && it.name in ALLOWED_PREFS }?.forEach { file ->
-            zip.putNextEntry(ZipEntry("prefs/${file.name}"))
-            file.inputStream().use { it.copyTo(zip) }
-            zip.closeEntry()
-            count++
+        for(name in ALLOWED_PREFS) {
+          val entries=context.getSharedPreferences(name.removeSuffix(".xml"),0).all
+            .filterKeys { name!="sea.xml" || it in portableSettings }
+          if(entries.isEmpty())continue
+          zip.putNextEntry(ZipEntry("prefs/$name"))
+          val xml=android.util.Xml.newSerializer()
+          xml.setOutput(zip,"UTF-8")
+          xml.startDocument("UTF-8",true)
+          xml.startTag(null,"map")
+          for((key,value) in entries){
+            val tag=when(value){
+              is Boolean->"boolean"
+              is Int->"int"
+              is Long->"long"
+              is Float->"float"
+              is String->"string"
+              is Set<*>->"set"
+              else->continue
+            }
+            xml.startTag(null,tag).attribute(null,"name",key)
+            when(value){
+              is String->xml.text(value)
+              is Set<*>->value.filterIsInstance<String>().forEach { xml.startTag(null,"string").text(it).endTag(null,"string") }
+              else->xml.attribute(null,"value",value.toString())
+            }
+            xml.endTag(null,tag)
           }
+          xml.endTag(null,"map")
+          xml.endDocument()
+          xml.flush()
+          zip.closeEntry()
+          count++
         }
       }
     }
+    require(count>0)
     return count
   }
 
@@ -262,7 +294,7 @@ internal object CloudBackupManager {
         catch(e:Throwable){atomic.failWrite(out);throw e}
       }
       settings.forEach { check(it.commit()) }
-      if(settings.isNotEmpty())SeaPreferences.initialize(context)
+      if(settings.isNotEmpty())android.os.Handler(android.os.Looper.getMainLooper()).post { SeaPreferences.initialize(context.applicationContext) }
       return BackupRestoreSummary(autosaves,fonts,tabs.size,extensions,settings.size,tabs)
     }finally {stage.deleteRecursively()}
   }
@@ -277,7 +309,7 @@ internal object CloudBackupManager {
     while(xml.next()!=org.xmlpull.v1.XmlPullParser.END_DOCUMENT){
       if(xml.eventType!=org.xmlpull.v1.XmlPullParser.START_TAG || xml.depth!=2) continue
       val key=xml.getAttributeValue(null,"name") ?: continue
-      if(file.name=="sea.xml" && key !in setOf("cps","autoSeek","autosave","appearance","themeAccent","customColorArgb","uiScale","language"))continue
+      if(file.name=="sea.xml" && key !in portableSettings)continue
       val v=xml.getAttributeValue(null,"value")
       val expected=when(key){
         "uiScale"->"float"

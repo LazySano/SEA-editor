@@ -23,6 +23,8 @@ on:
       - '**/PanelPlan.kt'
       - '**/WorkspaceTest.kt'
       - '**/Project*.kt'
+      - '**/Cloud*.kt'
+      - '**/Theme.kt'
       - '**/Extension*.kt'
       - '**/extensions/*.kt'
       - '**/sea-api-*.js'

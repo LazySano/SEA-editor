@@ -1,8 +1,22 @@
-# Cloud Sync & Automatic Backup Guide (OAuth 2.0 + PKCE)
+# SEA Editor · النسخ الاحتياطي والاستعادة
 
-SEA Editor supports **in-app login, direct upload/restore, and automatic scheduled backups** for **Google Drive**, **Dropbox**, **WebDAV**, and **manual local `.zip` storage**.
+**في فرع التطوير** افتح الإعدادات ← النسخ الاحتياطي والاستعادة. لا تحتاج إلى حساب لحفظ نسخة محلية أو مشاركتها.
 
-Because Google Drive and Dropbox require each app build/publisher to register its own OAuth 2.0 Client ID / App Key, follow the exact steps below for your chosen provider.
+1. اختر **تخصيص محتوى النسخة الاحتياطية**. يمكنك تضمين المشاريع المفتوحة والنسخ التلقائية والخطوط والإضافات وإعدادات التحرير والتخطيطات.
+2. اختر **حفظ النسخة في وحدة التخزين المحلية** وحدّد المكان، أو **مشاركة ملف ZIP** لإرساله عبر تطبيق من اختيارك. الأرشيف غير مشفّر، وقد يحتوي على نصوص خاصة وسكربتات. لا يشمل بيانات الدخول السحابي أو ملفات الفيديو.
+3. للاستعادة اختر **استعادة من نسخة احتياطية** أو **استعادة أحدث نسخة من السحابة**. احفظ عملك ثم أكّد الاستعادة من ملف موثوق. تُفتح المشاريع في تبويبات جديدة وتتطلب إعادة ربط الفيديو. الملفات المتطابقة مثل الخطوط والإضافات والإعدادات المختارة قد تُستبدل. أعد فتح المحرّر لتحديث التفضيلات المحفوظة مؤقتًا.
+4. للنسخ الدوري اربط حسابًا من **تسجيل الدخول السحابي**. استخدم معرّف Google المتوافق مع توقيع نسختك أو مفتاح تطبيق Dropbox المسجّل لديك، أو خادم WebDAV عبر HTTPS. لا تدخل سرّ عميل OAuth. إذا لم يتوفر معرّف مناسب، استخدم مشاركة ZIP مع تطبيق التخزين.
+5. جرّب **نسخ الآن** قبل تشغيل الجدولة كل ٦ أو ١٢ أو ٢٤ ساعة. تُحدّث النسخة السحابية الأخيرة في المكان المعروض. تتوقف الجدولة عند تبديل الحساب. اختَر شبكة غير محدودة عند الحاجة.
+
+حد الاستعادة ٤٠٩٦ ملفًا و٢٥٦ ميبيبايت بعد فك الضغط. تجنّب الأرشيفات الكبيرة وقسّم المحتويات على نسخ محلية منفصلة.
+
+## English
+
+From the development build, open **Settings → Backup and restore**. Use **Share ZIP** or save locally without linking an account. ZIP files are unencrypted. Review their contents before sharing. Video files and cloud login credentials are excluded.
+
+Restore only trusted backups. Projects open as new tabs alongside your work. Relink videos manually. Matching fonts, scripts and portable preferences may be replaced. Reopen the editor to reload cached preferences. Restore supports up to 4,096 entries and 256 MiB of expanded data. Use separate local archives for large collections.
+
+Try **Backup Now** before scheduling. Remote uploads replace the latest backup. Changing accounts turns scheduling off. Configure a compatible OAuth client for direct Drive or Dropbox access, or share the ZIP through the provider’s Android app.
 
 > **Redirect URIs used by SEA Editor:**
 > - **Google Drive (Android OAuth):** `com.subtitleedit.android:/oauth2redirect` *(single slash `:/`)*
@@ -52,7 +66,7 @@ Because Google Drive and Dropbox require each app build/publisher to register it
 6. In **SEA Editor → Settings → Backup and restore → Cloud Login → Dropbox**:
    - Paste your **Dropbox App Key**.
    - Tap **Sign in with Dropbox**, approve access in the browser, and you will be redirected back into SEA Editor (`com.subtitleedit.android://oauth2redirect`).
-   - Backups are saved to **`Apps/SEA Editor Backup/SEA-Editor-Backup.zip`**.
+   - Backups are saved to **`Apps/<your Dropbox app name>/SEA-Editor-Backup.zip`**.
 
 ---
 
@@ -74,5 +88,5 @@ If you use **Nextcloud**, **ownCloud**, **pCloud**, **Koofr**, **Synology NAS**,
   3. **Imported fonts** (`fonts/`)
   4. **External Lua scripts & extensions** (`sea-extensions/`)
   5. **Settings, glossary, tags & layouts** (`sea.xml`, `history.xml`, `sea-extension-state.xml`, `terms.xml`, `review.xml`, `workspace_layout_v1.xml`, `tag-bank.xml`, `style-shortcuts.xml`)
-- Toggle **Automatic scheduled backups** (`6h`, `12h`, `24h`, optional **Wi-Fi only**) to upload automatically in the background.
+- Toggle **Automatic scheduled backups** (`6h`, `12h`, `24h`, optional **unmetered network only**) to upload automatically in the background.
 - Use **Save Backup to Local Storage (.zip)** at any time to save a manual `.zip` archive to `Downloads` or any local folder.

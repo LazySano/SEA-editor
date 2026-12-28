@@ -73,6 +73,8 @@ The tests cover specific inputs using the original scripts. They do not guarante
 
 </details>
 
+**Development branch** · [Backup and restore guide](docs/CLOUD_BACKUP_GUIDE.md#english) · Settings also includes display scaling from 70% to 140%.
+
 <a id="workspace"></a>
 
 ## Editor tools

@@ -1,6 +1,7 @@
 package com.subtitleedit.android.subtitle
 
 import android.content.Context
+import com.subtitleedit.android.ui.theme.tr
 import android.content.Intent
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
@@ -214,6 +215,7 @@ object CloudSyncManager {
 
       val email = fetchUserEmail(provider, accessToken).orEmpty()
 
+      stopSchedule(context)
       p.edit()
         .putString("provider", provider.id)
         .putString("${prefix}_access_token", accessToken)
@@ -268,6 +270,7 @@ object CloudSyncManager {
       CloudProvider.NONE -> Unit
     }
     if (CloudProvider.fromId(p.getString("provider", "none")) == provider) {
+      stopSchedule(context)
       ed.putString("provider", CloudProvider.NONE.id)
     }
     ed.apply()
@@ -293,11 +296,12 @@ object CloudSyncManager {
         .build()
 
       client.newCall(req).execute().use { resp ->
-        if (!resp.isSuccessful && resp.code != 405 && resp.code != 207) {
+        if (!resp.isSuccessful) {
           error("WebDAV server returned HTTP ${resp.code}")
         }
       }
 
+      stopSchedule(context)
       prefs(context).edit()
         .putString("provider", CloudProvider.WEBDAV.id)
         .putString("webdav_url", baseUrl)
@@ -305,11 +309,17 @@ object CloudSyncManager {
         .putString("webdav_pass", password)
         .apply()
       refreshState(context)
-      "Connected to WebDAV ($baseUrl)"
+      tr("Connected to WebDAV ($baseUrl)","تم الاتصال بـ WebDAV ($baseUrl)")
     }
   }
 
+  private fun stopSchedule(context:Context) {
+    prefs(context).edit().putBoolean("auto_backup_enabled",false).remove("last_backup_time").remove("last_backup_status").apply()
+    CloudBackupWorker.schedule(context,false,12,true)
+  }
+
   fun setActiveProvider(context: Context, provider: CloudProvider) {
+    if(refreshState(context).activeProvider!=provider) stopSchedule(context)
     prefs(context).edit().putString("provider", provider.id).apply()
     refreshState(context)
   }
@@ -366,6 +376,7 @@ object CloudSyncManager {
 
   suspend fun uploadBackupFile(context: Context, zipFile: File): Result<String> = withContext(Dispatchers.IO) {
     val result = runCatching {
+      require(zipFile.length() in 1L..268435456L)
       val st = refreshState(context)
       when (st.activeProvider) {
         CloudProvider.NONE -> error("No cloud provider configured")
@@ -374,7 +385,7 @@ object CloudSyncManager {
         CloudProvider.WEBDAV -> uploadToWebDav(context, zipFile)
       }
     }
-    val msg = result.getOrElse { "Upload failed: ${it.message ?: "error"}" }
+    val msg = result.getOrElse { tr("Upload failed. Check the account and connection.","تعذّر الرفع. تحقّق من الحساب والاتصال.") }
     prefs(context).edit()
       .putLong("last_backup_time", System.currentTimeMillis())
       .putString("last_backup_status", msg)
@@ -388,6 +399,7 @@ object CloudSyncManager {
       val st = refreshState(context)
       val dir = File(context.cacheDir, "backups").apply { if (!exists()) mkdirs() }
       val out = File.createTempFile("restore-", ".zip", dir)
+      try {
       when (st.activeProvider) {
         CloudProvider.NONE -> error("No cloud provider configured")
         CloudProvider.GOOGLE_DRIVE -> downloadFromGoogleDrive(context, out)
@@ -395,19 +407,21 @@ object CloudSyncManager {
         CloudProvider.WEBDAV -> downloadFromWebDav(context, out)
       }
       out
+      } catch(e:Throwable){ out.delete();throw e }
     }
   }
 
   private fun findGoogleDriveFileId(token: String): String? {
     val url = Uri.parse("https://www.googleapis.com/drive/v3/files").buildUpon()
-      .appendQueryParameter("q", "name='$BACKUP_FILENAME' and trashed=false")
+      .appendQueryParameter("q", "name='$BACKUP_FILENAME' and trashed=false and 'root' in parents")
       .appendQueryParameter("spaces", "drive")
+      .appendQueryParameter("orderBy", "modifiedTime desc")
       .appendQueryParameter("fields", "files(id,name)")
       .build()
       .toString()
     val req = Request.Builder().url(url).header("Authorization", "Bearer $token").build()
     client.newCall(req).execute().use { resp ->
-      if (!resp.isSuccessful) return null
+      check(resp.isSuccessful) { "Drive HTTP "+resp.code }
       val files = JSONObject(resp.body?.string().orEmpty()).optJSONArray("files") ?: return null
       return if (files.length() > 0) files.getJSONObject(0).getString("id") else null
     }
@@ -427,7 +441,7 @@ object CloudSyncManager {
       val metadata = JSONObject().put("name", BACKUP_FILENAME).toString()
         .toRequestBody("application/json; charset=utf-8".toMediaType())
       val body = MultipartBody.Builder()
-        .setType(MultipartBody.FORM)
+        .setType("multipart/related".toMediaType())
         .addPart(metadata)
         .addPart(zipFile.asRequestBody(zipMedia))
         .build()
@@ -440,7 +454,7 @@ object CloudSyncManager {
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) error("Google Drive HTTP ${resp.code}")
     }
-    return "Uploaded to My Drive/$BACKUP_FILENAME"
+    return tr("Uploaded to My Drive/$BACKUP_FILENAME","تم الرفع إلى My Drive/$BACKUP_FILENAME")
   }
 
   private fun downloadFromGoogleDrive(context: Context, destFile: File) {
@@ -475,7 +489,7 @@ object CloudSyncManager {
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) error("Dropbox HTTP ${resp.code}")
     }
-    return "Uploaded to Dropbox (Apps/SEA Editor Backup/$BACKUP_FILENAME)"
+    return tr("Uploaded to Dropbox · Apps/<app>/$BACKUP_FILENAME","تم الرفع إلى Dropbox · Apps/<اسم التطبيق>/$BACKUP_FILENAME")
   }
 
   private fun downloadFromDropbox(context: Context, destFile: File) {
@@ -518,7 +532,7 @@ object CloudSyncManager {
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) error("WebDAV HTTP ${resp.code}")
     }
-    return "Uploaded to WebDAV (SEA-Editor/$BACKUP_FILENAME)"
+    return tr("Uploaded to WebDAV · SEA-Editor/$BACKUP_FILENAME","تم الرفع إلى WebDAV · SEA-Editor/$BACKUP_FILENAME")
   }
 
   private fun downloadFromWebDav(context: Context, destFile: File) {
