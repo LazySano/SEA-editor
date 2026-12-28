@@ -116,6 +116,27 @@ internal class ProjectTabs(private val app: Application) : AndroidViewModel(app)
     pending = viewModelScope.launch { delay(650); flush() }
   }
 
+  suspend fun prepareBackup() {
+    check(!loading && !ask && !cleared)
+    val snapshots = all.filter { it.hasContent }.map { it.snapshot() }
+    val selected = active.id
+    withContext(storage) { files.save(selected, snapshots) }
+  }
+
+  fun importProjects(items:List<EditorUiState>) {
+    for(item in items) {
+      val tab=ProjectTab(app)
+      tab.opened=true
+      tab.editor.restoreTab(item.copy(document=item.document.copy(isDirty=true)))
+      all.add(tab)
+      observe(tab)
+    }
+    if(items.isNotEmpty()){
+      distinguishBackups()
+      flush()
+    }
+  }
+
   fun flush() {
     if (loading || ask || cleared) return
     lastWrite = android.os.SystemClock.elapsedRealtime()

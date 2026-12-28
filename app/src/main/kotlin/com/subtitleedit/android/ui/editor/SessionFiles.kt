@@ -38,8 +38,7 @@ private data class SessionIndex(val active: String, val tabs: List<TabInfo>)
 
 internal data class TabSnapshot(val info: TabInfo, val state: EditorUiState)
 
-internal class SessionFiles(private val app: Application) {
-  private val dir = File(app.noBackupFilesDir,"projects-v1")
+internal class SessionFiles(private val app: Application, private val dir:File = File(app.noBackupFilesDir,"projects-v1")) {
   private val index = AtomicFile(File(dir,"tabs.json"))
   private val json = Json { ignoreUnknownKeys = true }
   private class Saved(state: EditorUiState) {
@@ -104,7 +103,7 @@ internal class SessionFiles(private val app: Application) {
     }
   }
 
-  fun restore(): Pair<String,List<TabSnapshot>> {
+  fun restore(importing:Boolean=false): Pair<String,List<TabSnapshot>> {
     val stored = index.openRead().use { json.decodeFromStream<SessionIndex>(it) }
     val result = stored.tabs.map { info ->
       val draft = ZipInputStream(AtomicFile(file(info.id)).openRead().buffered()).use { zip ->
@@ -124,7 +123,7 @@ internal class SessionFiles(private val app: Application) {
         old.copy(id = id)
       }
       val doc = draft.document.copy(cues = cues).also { it.originalAss = draft.preview }
-      val video = info.video?.let(Uri::parse)?.takeIf { uri ->
+      val video = if(importing)null else info.video?.let(Uri::parse)?.takeIf { uri ->
         runCatching { app.contentResolver.openAssetFileDescriptor(uri,"r")?.use { true } == true }.getOrDefault(false)
       }
       TabSnapshot(info, EditorUiState(document = doc, selectedCueId = selected ?: cues.firstOrNull()?.id,

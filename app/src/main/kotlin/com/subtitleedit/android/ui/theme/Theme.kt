@@ -9,7 +9,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
@@ -23,6 +25,8 @@ object SeaPreferences {
     private set
   var customColorArgb by mutableIntStateOf(0xFF005E78.toInt())
     private set
+  var uiScale by mutableFloatStateOf(1.0f)
+    private set
   var arabic by mutableStateOf(false)
     private set
   private var systemArabic = false
@@ -33,6 +37,7 @@ object SeaPreferences {
     appearance = store.getString("appearance", "system") ?: "system"
     themeAccent = store.getString("themeAccent", "ocean") ?: "ocean"
     customColorArgb = store.getInt("customColorArgb", 0xFF005E78.toInt())
+    uiScale = store.getFloat("uiScale", 1.0f).coerceIn(0.70f, 1.40f)
     arabic = language == "ar" || language == "system" && systemArabic
   }
   fun chooseLanguage(code: String) {
@@ -53,6 +58,11 @@ object SeaPreferences {
     customColorArgb = opaque
     themeAccent = "custom"
     store.edit().putInt("customColorArgb", opaque).putString("themeAccent", "custom").apply()
+  }
+  fun chooseUiScale(scale: Float) {
+    val clamped = scale.coerceIn(0.70f, 1.40f)
+    uiScale = clamped
+    store.edit().putFloat("uiScale", clamped).apply()
   }
 }
 
@@ -132,8 +142,16 @@ fun SubtitleEditTheme(content: @Composable () -> Unit) {
   }
   val locale = java.util.Locale.forLanguageTag(tr("en","ar"))
   val config = android.content.res.Configuration(LocalConfiguration.current).apply { setLocale(locale) }
+  val baseDensity = LocalDensity.current
+  val scaledDensity = remember(baseDensity, SeaPreferences.uiScale) {
+    Density(
+      density = baseDensity.density * SeaPreferences.uiScale,
+      fontScale = baseDensity.fontScale,
+    )
+  }
   CompositionLocalProvider(
     LocalConfiguration provides config,
+    LocalDensity provides scaledDensity,
     LocalLayoutDirection provides if (SeaPreferences.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
   ) {
     MaterialExpressiveTheme(

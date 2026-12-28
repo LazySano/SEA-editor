@@ -1,5 +1,6 @@
 package com.subtitleedit.android
 
+import com.subtitleedit.android.subtitle.*
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
@@ -91,8 +92,26 @@ class ProjectTest {
           assertEquals(listOf("أول مشروع","ثاني مشروع"),tabs.all.map { it.editor.uiState.value.selectedCue?.text })
           assertTrue(tabs.all.all { it.editor.uiState.value.document.isDirty })
           assertTrue(tabs.all.all { it.editor.uiState.value.videoUri == Uri.fromFile(video) })
-          tabs.all.toList().forEach(tabs::close)
+
         }
+        val archive=CloudBackupManager.exportBackupZipToCache(ctx, options=BackupOptions(true,false,false,false,false)).first
+        try {
+          java.util.zip.ZipFile(archive).use { f ->
+            assertTrue(f.entries().asSequence().all { it.name.startsWith("projects-v1/") })
+          }
+          val restored=CloudBackupManager.restoreBackupZipFromFile(ctx,archive)
+          assertEquals(listOf("أول مشروع","ثاني مشروع"),restored.tabs.map { it.selectedCue?.text })
+          assertTrue(restored.tabs.all { it.videoUri==null })
+          scene.onActivity {
+            val projects=tabs(it)
+            val current=projects.active
+            projects.importProjects(restored.tabs)
+            assertEquals(4,projects.all.size)
+            assertEquals(current,projects.active)
+            assertEquals(4,projects.all.map { tab->tab.id }.distinct().size)
+          }
+        } finally { archive.delete() }
+        scene.onActivity { val t=tabs(it); t.all.toList().forEach(t::close) }
       }
     } finally { resolver.delete(uri,null,null) }
   }

@@ -376,7 +376,7 @@ internal fun SubtitleEditorScreen(
 
   if (page != Page.Editor) {
     Box(Modifier.fillMaxSize()) {
-      SeaHub(page, state, { page = it }, ::go,
+      SeaHub(tabs, page, state, { page = it }, ::go,
         reopen = { uri -> openText(uri, false) },
         reopenVideo = { uri -> Projects.rememberFile(context, uri); viewModel.setVideoUri(uri); page = Page.Editor },
         restore = { entry -> page = Page.Editor; tabs.open { it.restoreAutosave(entry) } })
