@@ -1,35 +1,39 @@
 ## العربية
 
-### التحرير والتراجع
-- الكتابة المتصلة في السطر نفسه تُحفظ كخطوة تراجع واحدة عند تقارب الإدخالات بأقل من ثانية. تغيير السطر أو اتجاه التحرير أو لصق عدة أحرف يبدأ خطوة مستقلة.
-- تتجاهل محفوظات التراجع النص المطابق، ويُعاد جدولة الحفظ التلقائي بعد التراجع والإعادة.
+### النسخ الاحتياطي والاستعادة
+- افتح الإعدادات ← النسخ الاحتياطي والاستعادة. اختر ما تريد حفظه من خمسة أقسام تشمل المشاريع المفتوحة والترجمة الحالية، والنسخ التلقائية، والخطوط، وإضافات Lua، والتفضيلات والتخطيطات والقاموس.
+- احفظ ملف ZIP في مجلد تختاره أو شاركه مع تطبيق تخزين مثل Drive أو OneDrive دون ربط حساب. ملفات الفيديو وبيانات تسجيل الدخول السحابي لا تدخل ضمن النسخة.
+- عند الاستعادة تفتح المشاريع في تبويبات جديدة ويبقى مشروعك النشط كما هو. أعد ربط الفيديو يدويًا. تُحفظ نسخة الترجمة المنفردة ضمن النسخ التلقائية.
 
-### الوقت ورقم الإطار
-- اضغط وقت البداية أو النهاية لكتابة توقيت SRT أو ASS بالأرقام العربية أو الإنجليزية. استخدم أزرار الضبط بمقدار ١٠٠ مللي ثانية أو ثانية، ومرّر صف الأدوات على الشاشات الصغيرة.
-- افحص الفيديو أو استورد توقيت الإطارات أولًا لاستخدام رقم إطار يبدأ من الصفر. تشير نهاية السطر إلى بداية الإطار المختار. لا يمكن تطبيق مدة أقل من ١٠ مللي ثانية.
+### التخزين السحابي والجدولة
+- اربط Google Drive أو Dropbox عبر المتصفح باستخدام OAuth وPKCE، أو اتصل بخادم WebDAV عبر HTTPS. يعرض التطبيق مسار الحفظ ويوفّر دليلًا للإعداد وخيار استعادة أحدث نسخة.
+- جرّب النسخ اليدوي ثم اختر التكرار كل ٦ أو ١٢ أو ٢٤ ساعة. يمكنك قصر الرفع على شبكة غير محدودة. تتوقف الجدولة عند تغيير الحساب وتراعي حالة البطارية والاتصال.
+- صُحّح رابط العودة من تسجيل الدخول إلى Google وتنسيق رفع الملفات إلى Drive. لكل عملية ملف مؤقت مستقل، ويتجنب التطبيق رفع نسخة فارغة فوق النسخة السابقة.
 
-### تنبيهات SEA Editor
-- يبحث التطبيق في مستودع LazySano عند الفتح والعودة، بفاصل لا يقل عن ١٥ دقيقة بعد الفحص الناجح في الجلسة نفسها. تظهر نافذة للإصدار الأحدث حتى دون إذن إشعارات النظام. يمكنك تخطّي الإصدار أو تعطيل التنبيهات من الإعدادات.
-- تستمر إشعارات الخلفية الدورية عند السماح بها. لا تنزيل تلقائيًا. الأولوية لملف SEA-editor.apk ثم لبديل واحد مطابق لشروط الاسم والرابط في الإصدار نفسه.
+### حجم الواجهة والتحديثات
+- اضبط مقياس العرض من ٧٠٪ إلى ١٤٠٪ دون تغيير إعدادات الجهاز. يحترم التطبيق حجم خط النظام ويطبّق المقياس مرة واحدة. يمكن تمرير خيارات القياس والجدولة على الشاشات الصغيرة.
+- تظهر ملاحظات التحديث داخل التطبيق دون وسوم تنسيق GitHub. تظل التنبيهات التلقائية خاصة بمستودع LazySano، ويظل تصفّح إصدارات المصدر الأصلي يدويًا.
 
-### التوافق والقيود
-- التوافق جزئي مع إضافات Aegisub كما في الإصدار السابق. يحتفظ التطبيق بمساحات العمل وتخصيص التخطيط.
-- قد يمنع اختلاف مفتاح التوقيع تثبيت نسخة المصدر الأصلي فوق هذه النسخة. احتفظ بنسخة احتياطية قبل الانتقال. لا ترسل إصدارات المصدر الأصلي تنبيهات تلقائية إلى مستخدمي هذه النسخة.
+### قبل الاستعادة
+- ملفات ZIP غير مشفّرة. اختر نسخة موثوقة واحفظ عملك قبل التأكيد، فقد تُستبدل الخطوط والإضافات والإعدادات المطابقة. يفحص التطبيق مسارات الملفات وأحجامها قبل الاستعادة. الحد ٤٠٩٦ ملفًا و٢٥٦ ميبيبايت بعد فك الضغط.
+- الربط المباشر يتطلب معرّف عميل Google متوافقًا مع توقيع النسخة أو مفتاح تطبيق Dropbox. اختُبرت الاستعادة المحلية على المحاكي، ولم يُختبر الرفع والاسترجاع بحسابات سحابية حقيقية.
 
 ## English
 
-### Editing and undo
-- Adjacent keystrokes on one line less than a second apart share an undo step. Switching lines, changing between insertion and deletion or pasting multiple characters starts a separate step.
-- Unchanged text no longer consumes history. Undo and redo reschedule autosave.
+### Backup and restore
+- Open Settings → Backup and restore. Choose from five categories covering open projects and the current subtitle, autosaves, fonts, Lua extensions, and preferences including layouts and glossary entries.
+- Save a ZIP to a folder you choose or share it with a storage app such as Drive or OneDrive without linking an account. Videos and cloud sign-in credentials are excluded.
+- Restored projects open in new tabs while your active project stays selected. Relink videos manually. The standalone subtitle copy goes into autosaves.
 
-### Time and frame entry
-- Tap Start or End to enter SRT or ASS timestamps using Arabic or Western digits. Adjust by 100 ms or one second. Scroll the timing row on smaller screens.
-- Scan video or import timecodes to enter a zero-based frame number. End times use the start of the chosen frame. The minimum duration is 10 ms.
+### Cloud storage and scheduling
+- Connect Google Drive or Dropbox through browser-based OAuth with PKCE, or use WebDAV over HTTPS. View the destination, follow the setup guide and restore the latest backup.
+- Try a manual backup, then schedule uploads every 6, 12 or 24 hours. Optionally require an unmetered network. Scheduling stops when you switch accounts and respects battery and connectivity constraints.
+- Fixed Google sign-in redirects and Drive multipart uploads. Separate temporary files prevent backup jobs from interfering with each other. Empty backups no longer overwrite the previous upload.
 
-### SEA Editor alerts
-- On open and resume, check the LazySano repository with a 15-minute cooldown after a successful check in the same session. In-app prompts work without notification permission. Skip a version or turn alerts off in Settings.
-- Periodic background notifications continue with permission. No automatic downloads. Prefer SEA-editor.apk, then a single matching alternative with a verified repository and release URL.
+### Display and updates
+- Adjust display scale from 70% to 140% without changing device settings. Scaling respects system font size and applies once. Scroll through scale and scheduling options on small screens.
+- Release previews hide GitHub formatting tags. Automatic alerts remain exclusive to LazySano releases. Browsing upstream releases stays manual.
 
-### Compatibility and limits
-- Aegisub compatibility remains partial. Workspace layouts and customization are preserved.
-- Different signing keys can prevent installing an upstream build over this app. Back up projects before switching. Upstream releases never trigger automatic alerts in this build.
+### Before restoring
+- ZIP archives are unencrypted. Save your work and confirm only trusted backups. Matching fonts, extensions and preferences may be replaced. The app checks paths and sizes before restoring up to 4,096 entries and 256 MiB of expanded data.
+- Direct sign-in requires a compatible Google OAuth client or a Dropbox app key. Local restore was tested on the emulator. Cloud uploads and restores have not been verified with live accounts.

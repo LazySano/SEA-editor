@@ -2,6 +2,11 @@
 
 [English guide](README.md) · [الدليل بالعربية](README.ar.md) · [Downloads](https://github.com/LazySano/SEA-editor/releases)
 
+## [v0.26.0-alpha.1](docs/releases/v0.26.0-alpha.1.md)
+
+- نسخ احتياطي محلي وسحابي واستعادة في تبويبات منفصلة ومقياس عرض قابل للتعديل وإصلاح عرض ملاحظات التحديث.
+- Local and scheduled cloud backups, separate restored tabs, adjustable display scale and cleaner release previews.
+
 ## [v0.25.1-alpha.1](docs/releases/v0.25.1-alpha.1.md)
 
 - تراجع مجمّع، تحرير الوقت والإطارات، وتنبيهات التحديث داخل التطبيق.

@@ -36,7 +36,7 @@ internal fun ReleaseHighlights(version:String, repo:String) {
   }
   var open by rememberSaveable(version) { mutableIntStateOf(-1) }
   val colors = MaterialTheme.colorScheme
-  val icons = listOf(Icons.Default.MusicNote,Icons.Default.FolderOpen,Icons.Default.CheckCircle,Icons.Default.Info)
+  val icons = listOf(Icons.Default.FolderOpen,Icons.Default.CloudUpload,Icons.Default.Tune,Icons.Default.Info)
   Column(Modifier.fillMaxWidth().testTag("release-highlights"),verticalArrangement=Arrangement.spacedBy(4.dp)) {
     Surface(shape=MaterialTheme.shapes.extraLarge, color=colors.primaryContainer) {
       Row(Modifier.fillMaxWidth().padding(18.dp),verticalAlignment=Alignment.CenterVertically,
@@ -79,12 +79,11 @@ internal fun ReleaseHighlights(version:String, repo:String) {
       }
     }
     FilledTonalButton(onClick={
-      val guide=if(ar) "STUDIO.ar.md" else "STUDIO.md"
-      links.openUri("$repo/blob/main/docs/extensions/$guide")
+      links.openUri("$repo/blob/main/docs/CLOUD_BACKUP_GUIDE.md"+if(ar) "" else "#english")
     },modifier=Modifier.fillMaxWidth()) {
       Icon(Icons.Default.MenuBook,null,Modifier.size(18.dp))
       Spacer(Modifier.width(8.dp))
-      Text(tr("Illustrated Lua guide","دليل Lua بالصور"))
+      Text(tr("Backup and restore guide","دليل النسخ الاحتياطي والاستعادة"))
     }
   }
 }

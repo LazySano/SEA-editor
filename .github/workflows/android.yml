@@ -105,4 +105,14 @@ jobs:
         run: |
           version=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
           test -n "$version"
-          gh release create "v$version" SEA-editor.apk SHA256SUMS --draft --prerelease --target "$GITHUB_SHA" --title "SEA Editor v$version" --notes-file "docs/releases/v$version.md"
+          # Only GitHub Releases needs the HTML direction wrapper.
+          notes="$RUNNER_TEMP/github-release.md"
+          python3 - "docs/releases/v$version.md" "$notes" <<'PY'
+          from pathlib import Path
+          import sys
+          text = Path(sys.argv[1]).read_text(encoding="utf-8-sig")
+          ar, marker, en = text.partition("## English")
+          assert ar.startswith("## العربية") and marker and en.strip() and "<div" not in text
+          Path(sys.argv[2]).write_text('<div dir="rtl">\n\n' + ar.strip() + '\n\n</div>\n\n' + marker + en, encoding="utf-8")
+          PY
+          gh release create "v$version" SEA-editor.apk SHA256SUMS --draft --prerelease --target "$GITHUB_SHA" --title "SEA Editor v$version" --notes-file "$notes"
